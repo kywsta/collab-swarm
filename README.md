@@ -289,12 +289,36 @@ The `to-rules` skill reads the repository — its manifests and the exact versio
 
 ```text
 .collab-swarm/rules/api/
-├── STACK.md                  # Laravel 12 on PHP 8.4, what it is built with, the conventions everywhere
+├── STACK.md                  # Laravel 12 on PHP 8.4: what it is built with, its architecture and patterns, the conventions everywhere
 ├── rules/
 │   ├── http-endpoints.md     # app/Http/**, routes/api.php
 │   └── queue-jobs.md         # app/Jobs/**
 └── research.json             # what api depended on when this was researched
 ```
+
+### Architecture, and how much of it
+
+`STACK.md` records how the repository is shaped: its layers and which way their imports point, where the business rules live, each design pattern in use with the case that earns it ("Strategy for payment providers: there are three"), and what the repository deliberately goes without ("no repository layer over Eloquent"). A layered or "clean" architecture is recorded when the code holds to one or you agree to adopt it — never assumed from the stack.
+
+The same rule keeps both directions in check through every stage:
+
+| Stage | What it does with the architecture |
+| --- | --- |
+| `to-spec` | Reviews the feature's scenarios, uses the rule set's pattern for a case it lists, and adds a new **seam** — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — only for a second real case, now or in a planned feature; a test double is not one. Each seam it adds or left out is named with its case, and anything the rule set says otherwise is put to you under *Departures from the rule set*, so you see it before any code. |
+| `implement` | Builds what the specification decided. A function, a data type, a module split or a short branch is its own call, and so is a seam with a second real case already in the feature; a seam with one case is never added, and a departure goes back to the specification. |
+| `code-review` | Reports design that is **over-built** (a seam with one case the rule set does not list, something it excludes, an import the diff adds against the layers) or **under-built** (the rule set's pattern or convention for the same case done another way). Where the rule set misdescribes the code already there, the finding corrects the rule set instead. |
+
+A seam is judged by its role, not its syntax, so data types, sealed unions, generated classes, callbacks and the props that configure a component or widget never count. Where state lives — a store, a context or provider, the URL, browser storage — is a convention of the rule set, and a new kind is a departure. A small change adds no seam and makes no departure; one that needs either is planned instead.
+
+Every agent also loads one golden rule, *built for the requirements in hand*, from the moment the project is set up — it names no stack, so it holds while the product requirements are still being written.
+
+### Before the code exists
+
+Nothing is researched while the stack is undecided: there are no versions to read. Once a technical document or you name it, `to-rules` can write a **provisional** set from the technical documents and the official guidance, so the first feature follows agreed conventions instead of setting them by accident. Its `STACK.md` lists what no code shows yet, and writes "not decided yet" where the documents leave a choice open rather than inventing one. When a feature builds something on that list, `deliver-change` names the pass that checks it, and `npx collab-swarm rules` reports the set as provisional until the list is empty.
+
+`deliver-change` checks before planning: a repository the feature touches with no rule set, whose stack is decided, gets `to-rules` proposed first. `whats-next` mentions the same when it proposes a row there.
+
+### What makes a rule worth loading
 
 The rule that separates a useful rule from a wasted one is that **it names your code** — the form request every endpoint validates through, the action class that holds the work — not "validate your input". A rule that restates the framework's documentation costs tokens on every matching file and teaches nothing.
 

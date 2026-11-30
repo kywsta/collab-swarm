@@ -532,7 +532,7 @@ describe('step map', () => {
     const steps = skill('deliver-change').steps;
     assert.deepEqual(
       steps.map((step) => step.number),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6],
     );
     assert.equal(steps[0].title, 'Open the plan');
     assert.equal(steps[0].doneWhen, 'one package owns the feature and its current stage is known');
@@ -541,8 +541,8 @@ describe('step map', () => {
   it('follows delegation but not a handback, so the call graph is the real one', () => {
     const deliver = skill('deliver-change').steps;
     // "Use `to-requirements` to write…" is a delegation, in the order named.
-    assert.deepEqual(deliver[1].calls, ['to-requirements', 'to-spec', 'to-tickets']);
-    assert.deepEqual(deliver[3].calls, ['implement']);
+    assert.deepEqual(deliver[2].calls, ['to-requirements', 'to-spec', 'to-tickets']);
+    assert.deepEqual(deliver[4].calls, ['implement']);
 
     // "Report readiness … to `deliver-change`" is a return, not a call.
     const handBack = skill('to-requirements').steps.at(-1);

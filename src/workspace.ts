@@ -54,7 +54,11 @@ function stackRule(set: RuleSet, packs: Pack[]): RuleEntry | null {
   if (set.stack === null && baselines.length === 0) return null;
   const lines = [`# The ${scope.name} stack`, '', `\`${scope.path}\` is its own repository. What it is built with, and what holds everywhere in it.`, ''];
   if (set.stack !== null) lines.push(set.stack.body, '');
-  for (const pack of baselines) lines.push(`## Baseline: ${pack.title}`, '', ...describeStack(pack));
+  for (const pack of baselines) {
+    lines.push(`## Baseline: ${pack.title}`, '');
+    if (set.stack !== null) lines.push('Where this baseline and the profile above disagree, the profile holds.', '');
+    lines.push(...describeStack(pack));
+  }
   return scopeRule(
     {
       file: 'stack.md',

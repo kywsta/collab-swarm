@@ -131,6 +131,23 @@ describe('a hub with rule sets', () => {
     assert.match(stack.content, /Laravel 12 on PHP 8\.4/);
   });
 
+  it('puts the researched profile above a pack baseline that disagrees with it', () => {
+    const flutter = tempDir();
+    writeText(join(flutter, '.collab-swarm/rules/app/STACK.md'), '---\ndescription: App.\n---\n\nFlutter web.\n');
+    const config = parseConfig(`version: 1
+project: Hub
+targets: [claude]
+plans: plans
+repositories:
+  app:
+    path: repositories/app
+    defaultBranch: develop
+    packs: ["${resolve('assets/packs/flutter')}"]
+`);
+    const published = loadWorkspace(flutter, config).rules.find((entry) => entry.file === 'app-stack.md');
+    assert.match(published.content, /Flutter web\.[\s\S]*## Baseline: .*\n\nWhere this baseline and the profile above disagree, the profile holds\./);
+  });
+
   it('writes each target\'s rules in its own dialect', () => {
     const files = new Map(planSync(root, config, '0').files.map((file) => [file.path, file.content]));
     assert.match(files.get('.claude/rules/api-queues.md'), /paths:\n {2}- repositories\/api\/app\/Jobs\/\*\*/);
@@ -190,6 +207,28 @@ describe('knowing when a rule set has fallen behind', () => {
     writeText(join(root, '.collab-swarm/rules/api/rules/jobs.md'), rule(['app/Jobs/**']));
     assert.equal(status().verdict, 'stale');
     assert.deepEqual(status().dead, ['jobs.md']);
+  });
+
+  it('keeps a provisional set provisional, reporting what moved and what matches no file yet', () => {
+    const stack = join(root, '.collab-swarm/rules/api/STACK.md');
+    writeText(stack, '---\ndescription: api\n---\n\nLaravel.\n\n## Provisional\n\nWritten before the code.\n');
+    writeResearch(join(root, '.collab-swarm/rules/api'), fingerprint(api));
+    assert.equal(status().verdict, 'provisional');
+    assert.equal(status().provisional, true);
+    assert.deepEqual(status().dead, ['jobs.md']);
+
+    writeText(join(api, 'composer.json'), JSON.stringify({ require: { 'laravel/framework': '^13.0' } }));
+    assert.equal(status().verdict, 'provisional');
+    assert.equal(status().drift.upgraded[0].name, 'composer:laravel/framework');
+    writeText(stack, '---\ndescription: api\n---\n\nLaravel.\n');
+  });
+
+  it('has nothing to research before the repository has a manifest', () => {
+    const empty = tempDir();
+    const single = parseConfig('version: 1\n');
+    const status = ruleSetStatus(empty, single, scopes(single)[0]);
+    assert.equal(status.verdict, 'unstarted');
+    assert.match(status.detail, /once .* names its stack/);
   });
 
   it('cannot judge a repository that is not checked out', () => {

@@ -212,7 +212,8 @@ export async function run(args: Args): Promise<number> {
             holder: row.claim?.holder ?? null,
             ref: row.claim?.ref ?? null,
             stage: row.claim?.stage ?? null,
-            repositories: row.claim?.repositories ?? [],
+            // A claim names the branches it opened; an unclaimed row, the repositories its register cell names.
+            repositories: row.claim?.repositories ?? row.row.repositories,
             blockers: row.blockers,
           })),
           proposals: board.proposals({ lane, count }).map((row) => row.row.slug),

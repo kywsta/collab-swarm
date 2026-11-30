@@ -20,7 +20,7 @@ import { TARGETS, targetIds } from '../targets/index.js';
 import { exists, readTextOrNull, writeText } from '../util/fs.js';
 import { CliError, heading, info, ok, out, style, warn } from '../util/log.js';
 import { confirm, input, interactive, multiSelect, select } from '../util/prompt.js';
-import { ROOT_SCOPE } from '../core/rulesets.js';
+import { ROOT_SCOPE, ruleSetStatus } from '../core/rulesets.js';
 import { loadWorkspace } from '../workspace.js';
 import { isSlug, slugify } from '../util/yaml.js';
 
@@ -510,8 +510,12 @@ function applyAndReport(
 
   // A hub's own rule set matters only when it holds code; its repositories' always do.
   const hub = Object.keys(config.repositories).length > 0;
+  // A repository with no manifest has no stack to research yet.
   const unresearched = loadWorkspace(root, config).ruleSets.filter(
-    (set) => !set.exists && (set.scope.name !== ROOT_SCOPE || !hub),
+    (set) =>
+      !set.exists &&
+      (set.scope.name !== ROOT_SCOPE || !hub) &&
+      ['none', 'baseline'].includes(ruleSetStatus(root, config, set.scope).verdict),
   );
   if (unresearched.length > 0) {
     const first = unresearched[0]!.scope.name;

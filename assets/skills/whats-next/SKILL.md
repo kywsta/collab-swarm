@@ -49,7 +49,8 @@ Relay the output in [plain names](../../workflow/WORKFLOW.md#plain-names), in th
 - the one-line summary (milestone, counts);
 - who holds what, with plan stage and how long since their last commit, and any **stale** claim or **unpushed** plan visible only in this checkout;
 - the gates blocking rows of the current milestone, each as what it waits for and who owns it, such as "Firebase projects per flavor, owned by Dev 1 (G4)";
-- the top three, each with what it unblocks and what lets it start, and one sentence on which you recommend and why. When fewer than three are available, say what would free the next row.
+- the top three, each with what it unblocks and what lets it start, and one sentence on which you recommend and why. When fewer than three are available, say what would free the next row;
+- one line when a repository the top three would touch has **no rule set** or **pack baseline only** in `npx collab-swarm rules`, or **no stack yet** though a technical document [decides](../../workflow/WORKFLOW.md#rule-sets) it: researching it first with `to-rules` means the first feature there follows agreed conventions instead of setting them by accident. The text board does not list a row's repositories: run `npx collab-swarm next --json` and read the `repositories` of each row whose slug is in `proposals`, then `npx collab-swarm rules`. Skip both when the project has no `repositories:`; then the one rule set is `root`.
 
 Never propose a row the tool lists as claimed or blocked. When the output looks wrong against the backlog (a row missing, a gate misread), say so and point at the table cell; the parser reads the register tables, the gate tracker, and the decisions register verbatim.
 

@@ -49,6 +49,8 @@ export async function run(args: Args): Promise<number> {
     for (const status of statuses) describe(status).forEach((line) => out(line));
     // A stale set misleads the agents following it; a missing one only leaves
     // them to their priors. So the first suggestion is the one doing harm.
+    // A provisional set waits for a feature, and a repository with no stack
+    // has nothing to research, so neither is suggested.
     const urgency: RuleSetStatus['verdict'][] = ['stale', 'unrecorded', 'baseline', 'none'];
     const behind = statuses
       .filter((status) => urgency.includes(status.verdict))
@@ -88,6 +90,8 @@ export async function run(args: Args): Promise<number> {
 }
 
 const VERDICT: Record<RuleSetStatus['verdict'], string> = {
+  unstarted: style.dim('no stack yet'),
+  provisional: style.yellow('provisional — check its list when a feature builds something on it'),
   none: style.yellow('no rule set — agents build from their own priors'),
   baseline: style.yellow('pack baseline only, nothing researched yet'),
   unrecorded: style.yellow('written, but the research was never recorded'),
@@ -122,7 +126,9 @@ function describe(status: RuleSetStatus, detailed = false): string[] {
     }
     if (moved.manifests.added.length) notes.push(`new manifests: ${moved.manifests.added.join(', ')}`);
   }
-  if (status.dead.length) notes.push(`rules matching no file: ${status.dead.join(', ')}`);
+  if (status.dead.length) {
+    notes.push(`rules matching no file${status.provisional ? ' yet' : ''}: ${status.dead.join(', ')}`);
+  }
   for (const pack of status.fits) {
     const where = status.name === ROOT_SCOPE ? '' : ` --repo ${status.name}`;
     notes.push(`a default pack fits as its baseline, if you want one: ${PROGRAM} add ${pack}${where}`);
