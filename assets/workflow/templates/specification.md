@@ -4,6 +4,10 @@
 
 ## Architecture and domain
 
+### Departures from the rule set
+
+None.
+
 ## Data and integrations
 
 ## State and lifecycle

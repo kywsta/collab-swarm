@@ -21,6 +21,8 @@ Use `tdd` for each changed behaviour. Before editing a concern, read the skill t
 
 When an installed pack provides a router — a skill whose role is *routes a ticket to its concerns* — use it once per slice to select the smallest applicable set, rather than reading every concern skill the pack ships. Accumulate the completion checks the selected skills name; this skill owns running them. Run the smallest relevant test after each slice. Change annotated sources before regenerating their outputs.
 
+Build the structure the specification decided, in the form the repository's rule set uses. What adds no new [seam](../../workflow/WORKFLOW.md#rule-sets) is yours to choose: a function, a data type, a component or widget prop, a module split the way the rule set splits others, a branch per variant while the branches stay short. A seam the specification did not decide is yours too when it already has a second real case in this feature, or the rule set lists that pattern for the same case — name it in the handback. Once branches over the same variants grow long or repeat in a second place, that is such a case: take the rule set's pattern for it; when it lists none, keep the branches and raise the seam with `deliver-change`. A seam with a single case is never added, and a [departure](../../workflow/WORKFLOW.md#rule-sets) from the rule set goes back to `deliver-change` to update the specification.
+
 Documentation, generated output, mechanical configuration, and visual-only token changes may skip a new failing test when the ticket records why and another check demonstrates correctness.
 
 Done when the ticket's behaviour is observable through the specification's public test boundaries and all focused tests pass.

@@ -18,7 +18,8 @@ It is small only when every one of these holds:
 - it fits one ticket: one outcome, one focused agent context;
 - it changes no behaviour that no source describes, or only behaviour the user has just stated exactly and a source does not contradict;
 - it needs no new secret, external permission, destructive migration, or operation another team owes;
-- it does not continue an open feature plan — work that belongs to a plan under `<plans>/` goes to `deliver-change`.
+- it does not continue an open feature plan — work that belongs to a plan under `<plans>/` goes to `deliver-change`;
+- it adds no new [seam](../../workflow/WORKFLOW.md#rule-sets) and nothing the repository's rule set says otherwise — read its `STACK.md` and the rules for the files it touches. A change that needs either is decided in a specification.
 
 When one fails, say which in [plain names](../../workflow/WORKFLOW.md#plain-names) and hand the request to `deliver-change`, or to `new-feature` when no source describes the behaviour. Do not start a plan the user did not ask for.
 

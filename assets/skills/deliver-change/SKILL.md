@@ -19,7 +19,15 @@ Run `npx collab-swarm validate` before resuming an existing plan. When it warns 
 
 Done when one package owns the feature and its current stage is known.
 
-## 2. Build the complete plan
+## 2. Check the rule set
+
+Run `npx collab-swarm rules` for each repository the feature will touch — in a hub, the ones its register row names; otherwise `root`. A repository reported with **no rule set** or **pack baseline only** will be built from each agent's own priors; so will one reported with **no stack yet** whose stack a technical document has since [decided](../../workflow/WORKFLOW.md#rule-sets). Propose running `to-rules` for it before planning, since the specification decides its patterns against that set. Plan anyway when the user declines, and say in the presented plan that the repository has no rule set.
+
+Say nothing when every set is current, provisional, or has no decided stack. A set reported behind its code, or written but never recorded, exists: mention it in one line, and it does not hold up planning.
+
+Done when every repository the feature touches has a rule set or no decided stack, or the user has chosen to plan without one.
+
+## 3. Build the complete plan
 
 Run all planning stages in one pass:
 
@@ -33,7 +41,7 @@ Stop when a required source is missing or contradictory. Continue through local 
 
 Done when the user can judge the whole plan without opening a register: every sentence still says what it means with its ids removed, and no internal workflow state is shown.
 
-## 3. Respect the requested boundary
+## 4. Respect the requested boundary
 
 When the user asked only to plan, stop after presenting the complete plan. Start implementation when the request already includes delivery or the user says to implement or proceed.
 
@@ -41,9 +49,9 @@ Before code changes, record the current Git SHA as `implementation_base_sha`, th
 
 Done when either the plan is ready for the user or implementation has a stable review base.
 
-## 4. Implement tickets
+## 5. Implement tickets
 
-Select the next ticket whose named dependencies are `done`. Mark it `in-progress`, use `implement`, then mark it `done` only after its behaviour and checks pass. In a hub, a ticket is built in its `repository`, on the feature's branch there; plan and status changes are committed in the hub.
+Select the next ticket whose named dependencies are `done`. Mark it `in-progress`, use `implement`, then mark it `done` only after its behaviour and checks pass. Add any seam its handback names to the specification's `Architecture and domain`, with its case, so review judges it against a decision. In a hub, a ticket is built in its `repository`, on the feature's branch there; plan and status changes are committed in the hub.
 
 Mark a ticket `blocked` when it cannot proceed, record the decision it needs under `## Blocked`, and report that decision to the user. Mark it `deferred` with a `## Deferred` section when it waits on an external gate the feature can ship without, such as an API another team owes; deferred tickets do not block review. A contract this repository owns (`owned: true`) is never such a gate — the operation it lacks is this feature's work.
 
@@ -51,11 +59,11 @@ Work sequentially in the current checkout by default. Use separate branches or w
 
 Done when every ticket is done or deferred, or a concrete user decision blocks the feature.
 
-## 5. Review and finish
+## 6. Review and finish
 
 Set `stage: review`. Run `code-review` over the full diff from `implementation_base_sha` — in a hub, over each repository's diff from its own `base_sha` as well. Then run every skill an installed pack provides whose role is *reviews one surface*, for the surfaces the diff touched — `npx collab-swarm packs` lists them with their roles. Fix every blocking finding and repeat affected checks and reviews.
 
-Run the full [project checks](../../workflow/WORKFLOW.md#project-checks) with `npx collab-swarm check`. Synchronise affected domain, architecture, routing, and design documentation when the delivered change altered those contracts. A source marked `owned: true` is part of the deliverable rather than documentation about it: its file carries every operation or surface this feature added before the plan is complete.
+Run the full [project checks](../../workflow/WORKFLOW.md#project-checks) with `npx collab-swarm check`. Synchronise affected domain, architecture, routing, and design documentation when the delivered change altered those contracts. When the feature added a pattern or layer to a repository, or built something its `STACK.md` lists under `## Provisional`, name `to-rules` for that repository as the follow-up in the report: its set should now record what this feature built. A source marked `owned: true` is part of the deliverable rather than documentation about it: its file carries every operation or surface this feature added before the plan is complete.
 
 Set `stage: complete` and `status: complete`. Report, in [plain names](../../workflow/WORKFLOW.md#plain-names), the delivered behaviour, tests and checks, review outcome, advisory follow-ups, deferred tickets with what each waits for and who owns it, and any merge or deployment action still owned by the user. In a hub that includes one merge request per repository the plan lists, beside the hub's own: the row shows done only once every one of them has merged, and `npx collab-swarm repos <slug>` says which are still open.
 

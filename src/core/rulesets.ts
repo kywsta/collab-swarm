@@ -393,7 +393,18 @@ export const deadRules = (rules: RuleEntry[], files: string[]): string[] =>
     .filter((rule) => !files.some((file) => rule.paths.some((glob) => matchesGlob(file, scopeGlob('', glob)))))
     .map((rule) => rule.file);
 
-export type RuleSetVerdict = 'none' | 'baseline' | 'unrecorded' | 'stale' | 'current' | 'unavailable';
+export type RuleSetVerdict =
+  | 'unstarted'
+  | 'none'
+  | 'baseline'
+  | 'unrecorded'
+  | 'provisional'
+  | 'stale'
+  | 'current'
+  | 'unavailable';
+
+/** A `STACK.md` heading marking a set researched before the code it governs existed. */
+export const PROVISIONAL_HEADING = /^## Provisional\s*$/m;
 
 export interface RuleSetStatus {
   name: string;
@@ -406,6 +417,8 @@ export interface RuleSetStatus {
   /** Rule counts by who wrote them. */
   origins: Record<string, number>;
   hasStack: boolean;
+  /** `STACK.md` still lists what no built feature has confirmed. */
+  provisional: boolean;
   recordedAt: string | null;
   drift: Drift | null;
   /** Rule files whose globs match nothing in the repository. */
@@ -419,9 +432,11 @@ export interface RuleSetStatus {
 /**
  * Where one rule set stands:
  *
+ * - `unstarted`: no rule set and no manifest — nothing to research until the stack is decided.
  * - `none`: no rule set and no pack — the repository is built from priors.
  * - `baseline`: a pack and nothing researched on top of it yet.
  * - `unrecorded`: written, but nobody recorded what it was researched against.
+ * - `provisional`: `STACK.md` still lists lines no built feature has settled; rules that match no file yet are expected.
  * - `stale`: the repository's dependencies moved, or a rule matches no file.
  * - `current`: nothing changed since the research was recorded.
  * - `unavailable`: the repository is not checked out here.
@@ -438,6 +453,7 @@ export function ruleSetStatus(root: string, config: Config, scope: Scope): RuleS
     skills: set.skills.length,
     origins,
     hasStack: set.stack !== null,
+    provisional: set.stack !== null && PROVISIONAL_HEADING.test(set.stack.body),
     recordedAt: set.research?.recordedAt ?? null,
   };
 
@@ -455,6 +471,16 @@ export function ruleSetStatus(root: string, config: Config, scope: Scope): RuleS
         : bundledPacks()
             .filter((pack) => pack.detect.some((file) => exists(join(dir, file))))
             .map((pack) => pack.name);
+    if (fingerprint(dir).manifests.length === 0) {
+      return {
+        ...base,
+        verdict: 'unstarted',
+        drift: null,
+        dead: [],
+        detail: 'no manifest yet: research it once a technical document or the user names its stack',
+        fits,
+      };
+    }
     return { ...base, verdict: scope.packs.length > 0 ? 'baseline' : 'none', drift: null, dead: [], detail: null, fits };
   }
 
@@ -463,6 +489,8 @@ export function ruleSetStatus(root: string, config: Config, scope: Scope): RuleS
     return { ...base, verdict: 'unrecorded', drift: null, dead, detail: null, fits: [] };
   }
   const moved = drift(set.research, fingerprint(dir));
-  const verdict = noDrift(moved) && dead.length === 0 ? 'current' : 'stale';
+  // A provisional set is checked line by line as features land, which is the
+  // pass that also catches up with what moved, so it stays provisional.
+  const verdict = base.provisional ? 'provisional' : noDrift(moved) && dead.length === 0 ? 'current' : 'stale';
   return { ...base, verdict, drift: moved, dead, detail: null, fits: [] };
 }

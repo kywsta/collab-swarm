@@ -30,7 +30,7 @@ Done when the requested behaviour and scope are explicit.
 
 ## 3. Load standards
 
-Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule files installed for this repository, contributor guidance, documented coding standards, and the domain vocabulary and architecture decisions when they exist. Also use these Fowler-style smell heuristics as judgement calls, with repository rules taking precedence:
+Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule set's stack profile with its `## Architecture` section, the rule files installed for this repository, contributor guidance, documented coding standards, and the domain vocabulary and architecture decisions when they exist. Also use these Fowler-style smell heuristics as judgement calls, with repository rules taking precedence:
 
 - **Mysterious Name:** a name hides its purpose.
 - **Duplicated Code:** the same logic shape occurs more than once.
@@ -45,13 +45,20 @@ Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule files inst
 - **Middle Man:** a type mainly delegates without adding policy.
 - **Refused Bequest:** inheritance supplies behaviour the subtype rejects.
 
+Check the design both ways against the specification — or a small change's contract, which decides no seam and no departure — and the rule set's architecture, with the pack baseline under it:
+
+- **Over-built:** a new [seam](../../workflow/WORKFLOW.md#rule-sets) — a place built so behaviour can vary by substitution — with a single case (a test double is not a second one) that the rule set does not list for that case; something the rule set lists under `Not used here`; an import the diff adds that points against the layers. Judge a seam by its role, not its syntax: data types, unions, generated classes, constant holders, callbacks, and props or constructor parameters that configure what is rendered are not seams. A seam the specification did not decide and the handback did not name is advisory too, as unrecorded.
+- **Under-built:** a pattern or convention the rule set lists for the same case, done another way; a scenario the specification gave a pattern for, built without it; dispatch over the same variants repeated in several places where the rule set lists a pattern for it; a near copy of an existing module for a new variant, where generalising the original was the plain form.
+
+Judge only lines the diff adds; code it moves unchanged is not new. Before raising a rule-set finding, look at two or three places the existing code does the same thing: where the existing code already does otherwise on that point — an exception its layers do not state, a slot the base code left for exactly this, a rule the code consistently breaks — the finding is a correction to the rule set, not to the diff.
+
 Skip findings a passing formatter or analyzer already enforces.
 
 Done when both documented rules and relevant design smells are available to the Standards reviewer.
 
 ## 4. Run parallel read-only reviews
 
-The Standards reviewer receives the fixed diff, untracked files, commit list, standards sources, and smell list. It reports every documented-rule violation and relevant smell with file and hunk.
+The Standards reviewer receives the fixed diff, untracked files, commit list, standards sources, and smell list. It reports every documented-rule violation, over- or under-built design, and relevant smell with file and hunk. An import the diff adds against the layers, or a pattern the rule set excludes, is blocking when the rule set describes the existing code accurately on that point and the specification does not decide it — under `Departures from the rule set` or explicitly elsewhere; a small change decides none; otherwise it is advisory, with the rule-set correction it calls for. The rest is advisory unless a rule says otherwise.
 
 The Feature reviewer receives the same diff plus requirements, specification, and tickets — or the small change's contract. It reports missing or partial behaviour, work outside scope, incorrect implementation, and missing tests or required states. It cites descriptive headings or criterion names rather than workflow ids.
 

@@ -15,7 +15,7 @@ Done when technical design can proceed without guessing product intent.
 
 ## 2. Design the implementation
 
-Prefer the deep modules and boundaries the codebase already has over new ones. Read the relevant concern skills of the installed packs before deciding a concern they own — `npx collab-swarm packs` lists them — so the specification and the implementation use the same vocabulary.
+Prefer the deep modules and boundaries the codebase already has over new ones. Read the rule set of each repository the feature touches — its `STACK.md` and the rules for the directories it will change — and design within its layers and its patterns. Before following a rule, look at two or three places the existing code already does what it governs: where the existing code already does otherwise on that point — consistently, or by a slot the code left for exactly this — follow the code and list the mismatch as a correction to the rule set, rather than building the first instance of a rule nobody follows. Read the relevant concern skills of the installed packs before deciding a concern they own — `npx collab-swarm packs` lists them — so the specification and the implementation use the same vocabulary.
 
 For an operation the requirements recorded as missing, map the types and the deterministic stand-in to the shape the feature will build against, including its error cases.
 
@@ -25,7 +25,15 @@ Decide only relevant concerns: domain rules and interfaces, data and integration
 
 Consult `codebase-design` as a reference when a public interface remains genuinely unsettled; it is a vocabulary, not a stage. Use descriptive headings and names; do not create decision or seam numbers.
 
-Done when implementation requires no important unrecorded technical choice.
+Then review the feature's **scenarios** for structure the plain form handles badly: one behaviour with several variants today (payment providers, notification channels), the same conditional dispatch repeated across modules, an object with a lifecycle of states, a slow or failing collaborator to isolate. For each:
+
+- Use the pattern or convention the rule set lists for that case — the same case, not one that merely looks like it — including the shapes its rules fix, such as how a refusal is returned. Where it lists a port for time or I/O, a new collaborator of that kind takes the same form.
+- Add a new [seam](../../workflow/WORKFLOW.md#rule-sets) — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — only when the requirements give it a second real case now, or name one coming in a planned feature. A test double is not a second case. A case that may come one day gets the plain form, and the specification says what would justify the seam later.
+- Do nothing the rule set says otherwise — a `Not used here` line, a layer rule, a rule's invariant — unless the feature genuinely needs it. Then it is a [departure](../../workflow/WORKFLOW.md#rule-sets): write it under `Departures from the rule set` as a question for the user, whose answer becomes a change to the rule set.
+
+Record under `Architecture and domain` each seam the feature adds, with the case that earns it; each module other modules will import; each seam it considered and left out, with what would justify it later; and `Departures from the rule set`, or "None". A new entry in a pattern the rule set lists — another job handler, another table owner — is not an addition: list it in a line as within the rule set.
+
+Done when implementation requires no important unrecorded technical choice, every seam the feature adds is named with the case that earns it, and every departure is a question for the user.
 
 ## 3. Define the test plan
 

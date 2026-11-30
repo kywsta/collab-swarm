@@ -163,6 +163,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       : '**Grounded, not invented.** Behaviour comes from the request and the code already here. A question neither answers is asked, never guessed.',
     "**Red before green.** Every behaviour change starts with a failing test at a public boundary named in the specification's test plan. Generated output, docs, and mechanical config may skip it; the ticket says why.",
     '**One owner per concern.** A second module owning the same state is a duplicate owner. Capture failures at the seam and return them as values; callers render loading, empty, failure, and content as distinct states.',
+    "**Built for the requirements in hand.** A new seam — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — is added only for a second real case, now or in a planned feature (a test double is not one), or where the rule set lists that pattern for the same case; the specification names each one and why. Anything else is a function, a class, a component or a data type.",
     '**Machine-owned files stay machine-owned.** Edit the annotated source and regenerate; never hand-edit generated output.',
     '**Secrets stay out.** Keys, tokens, and hashes never enter Git or a plan document.',
     config.checks.length > 0 || repositories.some((repository) => repository.checks.length > 0)
