@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **Architecture is decided by phase, and kept no bigger than the requirements.** Agents chose their own layers and patterns: one would add a repository, a factory and an interface for a single caller, the next would put a third payment provider in a switch, and nothing they all read said which was wanted.
   - **A golden rule against over-engineering.** *Built for the requirements in hand*: a new seam — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — is added only for a second real case, now or in a planned feature (a test double is not one), or where the rule set lists that pattern for the same case. WORKFLOW.md defines a seam and a departure once, by role rather than syntax, and every stage uses those words: data types, sealed unions, generated classes, callbacks and component or widget props are not seams, and where state lives is a rule-set convention. A specification ends its architecture with *Departures from the rule set*; a small change makes no departure and adds no seam, so one that would is planned instead. It names no stack, so it holds from the first requirements document.
