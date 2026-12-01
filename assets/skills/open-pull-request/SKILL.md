@@ -34,6 +34,8 @@ Done when the plan is complete, the checks pass here, and nothing of the feature
 
 Push the branch the feature was built on to the remote in `git:` of `collab-swarm.yml`. Never push the default branch, and never force a push: if the remote has commits you do not have, stop and say so.
 
+Push the commits as they are. Do not squash, rebase or amend them first: `review.md` and `verification.md` name the commits that were reviewed and run, and a branch rebuilt after the review is code nobody has checked. When the commits those files name are not in the branch, stop and say so; the feature needs a new review, or its owner's word, before it goes further.
+
 Done when the remote branch is at the same commit as the checkout.
 
 ## 3. Write and open the pull request
@@ -77,7 +79,16 @@ Done when the cause is repaired and pushed, or you have said exactly why it is n
 
 Do this step only when asked to.
 
-Merge the way the repository merges. Read its history: a line of "Merge pull request" commits means a merge commit; one commit per pull request means a squash. Use the repository's own setting when it allows only one way.
+Merge the way the repository merges, in this order of what decides it:
+
+| What decides | The method |
+| --- | --- |
+| `run.mergeMethod` in `collab-swarm.yml` | The one it names: `merge-commit`, `squash` or `rebase` |
+| The repository allows only one way | That way |
+| The history of the default branch | A line of "Merge pull request" commits means a merge commit; one commit per pull request means a squash |
+| Nothing shows it, as on a first pull request | A merge commit: it keeps the commits that were reviewed |
+
+Say in your report which of these decided it.
 
 Before merging, confirm that the checks pass and that the pull request is still at the commit that was reviewed. After merging, update the local default branch. Delete no branch, make no tag and no release, and deploy nothing: those are other decisions.
 

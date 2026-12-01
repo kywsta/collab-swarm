@@ -106,6 +106,9 @@ export interface TeamConfig {
  * The loop decides the next step from the plan's own files; these settings say
  * who carries a step out, and where a person must still say yes.
  */
+export const MERGE_METHODS = ['merge-commit', 'squash', 'rebase'] as const;
+export type MergeMethod = (typeof MERGE_METHODS)[number];
+
 export interface RunConfig {
   /**
    * The command that starts one agent for one step, with `{prompt}` where the
@@ -120,6 +123,8 @@ export interface RunConfig {
   approvePullRequest: 'ask' | 'auto';
   /** Whether a pull request whose checks pass waits for a person before it is merged. */
   approveMerge: 'ask' | 'auto';
+  /** How a pull request is merged here; null leaves it to what the repository's history shows. */
+  mergeMethod: MergeMethod | null;
   /** How many times a review or a verification may send work back before a person is asked. */
   maxRounds: number;
 }
@@ -177,7 +182,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
-  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 },
+  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
 };
 
 function parsePackOptions(raw: unknown): Record<string, Selections> {
@@ -279,6 +284,7 @@ function parseRun(raw: unknown): RunConfig {
     approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
     approvePullRequest: asString(approve.pullRequest) === 'auto' ? 'auto' : 'ask',
     approveMerge: asString(approve.merge) === 'auto' ? 'auto' : 'ask',
+    mergeMethod: MERGE_METHODS.find((method) => method === asString(run.mergeMethod)) ?? null,
     maxRounds: rounds,
   };
 }
@@ -384,10 +390,11 @@ export function serializeConfig(config: Config): string {
     ...(run.approvePullRequest !== 'ask' ? { pullRequest: run.approvePullRequest } : {}),
     ...(run.approveMerge !== 'ask' ? { merge: run.approveMerge } : {}),
   };
-  if (run.command !== null || Object.keys(approve).length > 0 || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
+  if (run.command !== null || Object.keys(approve).length > 0 || run.mergeMethod !== null || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
     body.run = {
       ...(run.command !== null ? { command: run.command } : {}),
       ...(Object.keys(approve).length > 0 ? { approve } : {}),
+      ...(run.mergeMethod !== null ? { mergeMethod: run.mergeMethod } : {}),
       ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),
     };
   }

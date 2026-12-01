@@ -98,7 +98,7 @@ function project(files = {}, config = 'project: Demo\nbacklog: null\n') {
   return root;
 }
 
-const SETTINGS = { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 };
+const SETTINGS = { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 };
 const next = (files, options = {}) => {
   const root = project(files);
   const state = readDeliveryState(root, '.docs/changes', 'password-recovery', options.blockers ?? []);
@@ -312,6 +312,18 @@ describe('the way from a complete plan to the default branch', () => {
     assert.match(step.prompt, /Delete no branch, make no tag and no release, and deploy nothing/);
   });
 
+  it('never leaves the merge method to a guess, and never asks for a complete plan to be marked blocked', () => {
+    const open = { release: release(request()), approved: true };
+    const byHistory = next(COMPLETE, open).prompt;
+    assert.match(byHistory, /When the history shows none, as on a first pull request, use a merge commit: it keeps the commits that were reviewed/);
+    assert.match(next(COMPLETE, { ...open, settings: { mergeMethod: 'squash' } }).prompt, /Merge it with a squash: `run\.mergeMethod`/);
+    for (const prompt of [byHistory, next(COMPLETE, { release: release('none'), approved: true }).prompt]) {
+      assert.doesNotMatch(prompt, /status: blocked/);
+      assert.match(prompt, /the plan is complete: leave `plan\.yml` as it is/);
+      assert.match(prompt, /If you cannot finish, change nothing/);
+    }
+  });
+
   it('is finished when the pull request is merged, and asks a person when it was closed', () => {
     const merged = next(COMPLETE, { release: release(request({ state: 'merged' })) });
     assert.equal(merged.reason, 'done');
@@ -523,6 +535,13 @@ else process.exit(3);
     assert.match(openedText, /https:\/\/example\.com\/pull\/7 is ready: its checks pass, and it can be merged/);
     assert.equal(opened.status, 2, openedText);
 
+    // A merge step that merges nothing is reported as a step that changed nothing, not as a fresh question.
+    writeText(agent, 'process.exit(0);\n');
+    const idle = run('--approved');
+    assert.equal(idle.status, 1, idle.stdout + idle.stderr);
+    assert.match(idle.stderr, /The step changed nothing the loop can see/);
+    writeText(agent, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(stateFile)}, JSON.stringify({ url: 'https://example.com/pull/7', state: 'MERGED', mergeable: 'MERGEABLE', statusCheckRollup: [] }));\n`);
+
     const merged = run('--approved');
     const mergedText = merged.stdout + merged.stderr;
     assert.match(mergedText, /Step 1 · Merge the pull request/);
@@ -534,9 +553,13 @@ else process.exit(3);
 describe('the delivery loop in a project', () => {
   it('keeps its settings in collab-swarm.yml, and writes none when they are the defaults', () => {
     const config = parseConfig('project: Demo\nrun:\n  command: claude -p {prompt}\n  approve:\n    plan: auto\n  maxRounds: 2\n');
-    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 2 });
+    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 2 });
     assert.deepEqual(parseConfig(serializeConfig(config)).run, config.run);
-    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 });
+    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 });
+    const named = parseConfig('project: Demo\nrun:\n  mergeMethod: squash\n');
+    assert.equal(named.run.mergeMethod, 'squash');
+    assert.deepEqual(parseConfig(serializeConfig(named)).run, named.run);
+    assert.equal(parseConfig('project: Demo\nrun:\n  mergeMethod: fast\n').run.mergeMethod, null);
     const open = parseConfig('project: Demo\nrun:\n  approve:\n    pullRequest: auto\n    merge: auto\n');
     assert.equal(open.run.approvePullRequest, 'auto');
     assert.equal(open.run.approveMerge, 'auto');

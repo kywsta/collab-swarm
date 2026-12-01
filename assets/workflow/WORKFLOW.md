@@ -264,8 +264,11 @@ run:
     plan: ask
     pullRequest: ask
     merge: ask
+  mergeMethod: merge-commit
   maxRounds: 3
 ```
+
+`mergeMethod` is `merge-commit`, `squash` or `rebase`. Without it, a pull request is merged the way the default branch's history shows, and with a merge commit where the history shows none.
 
 One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next. Unless a project sets a gate to `auto`, nothing is built, pushed or merged without a person's yes.
 
