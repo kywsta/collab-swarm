@@ -6,18 +6,16 @@ Which kinds exist here, and where each lives, is `sources:` in `collab-swarm.yml
 
 Everything below is content, not layout. Match the shape of the documents the project already has.
 
-## Product document
+## The four linked documents
 
-The behaviour, and how it will be judged. One document per capability, named so a planner finds it by the words a user would use.
+Business requirements, product requirements, the entity relationship document and the decision table each have a skill of their own, a format, and a fixed way of linking to the others. [Project documents](../../workflow/DOCUMENTS.md) is the contract. Use the skill; do not write these by hand from here.
 
-- **Outcome** — what changes for whom, in two or three sentences. No solution design.
-- **Stories**, named in plain language, each with **acceptance criteria** that are observable: given a situation, when the user acts, then something specific is true. Name each criterion, because tickets and reviews cite it by name.
-- **States** every criterion set must cover where they affect the user: empty, loading, failure and recovery, offline, no permission, signed out.
-- **Non-goals** — the boundaries agreed in the interview, written as flatly as the goals.
-- **Data and privacy** — what is collected, what is shown to whom, what leaves the device or the service.
-- **Open questions** — each one also in the decisions register, so the board can see what it blocks.
-
-Keep architecture, type names, file layout and library choices out; those are a plan's specification, and they go stale here.
+| Document | It holds | Skill |
+| --- | --- | --- |
+| Business requirements | Why, for whom, the business rules, the priorities | `to-business-requirements` |
+| Product requirements | The behaviour of each capability, and how it is judged | `to-product-requirements` |
+| Entity relationship document | The entities, their fields and their relationships | `to-entity-relationships` |
+| Decision table | Every decision in force and every open question | `to-decision-table` |
 
 ## Design specification
 
@@ -39,12 +37,6 @@ Which way this document is written depends on `owned:` on the source, because th
 ## Domain vocabulary
 
 Every word this feature introduces, defined once, in the form the code, the tests and the plans will all use. Add the term here before inventing a synonym for something the project already names.
-
-## Decisions register
-
-One row per open question: the question in full, who asked it, who answers it, its status, and the answer when it comes. A question with a **working assumption** carries what the team is proceeding on and what a different answer would change — that pair is what lets planning continue while the answer is slow.
-
-The delivery plan's rows cite these by id, and the board reads them, so the ids stay stable and a question is never deleted once cited: it is answered.
 
 ## Keep out of all of them
 

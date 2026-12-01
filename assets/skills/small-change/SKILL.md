@@ -73,7 +73,7 @@ Fix every blocking finding and repeat affected checks and reviews. Then run the 
 npx collab-swarm check
 ```
 
-Update a source marked `owned: true` in the same diff when the change altered what it describes, and the domain vocabulary or architecture decisions when it altered those.
+Update a source marked `owned: true` in the same diff when the change altered what it describes, and the domain vocabulary when it altered that. A change that goes against a decision in force in the decision table is not small: record the new decision with `to-decision-table` first.
 
 Done when no blocking finding remains and the full check set passes.
 

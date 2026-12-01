@@ -1,0 +1,83 @@
+---
+name: to-entity-relationships
+description: Write or update the entity relationship document (ERD) — the project's entities, their fields, how records are related and how they change over time — as Mermaid diagrams with plain-word tables. Use when the product requirements name data that no document describes, when a capability or a decision adds or changes an entity, a field or a relationship, when the data model must be drawn from existing code, or when someone asks for the data model or an entity relationship diagram.
+---
+
+# Write the Entity Relationship Document
+
+The entity relationship document says **which data exists**: each entity, what one record holds, how records are related, and how a record changes over time. It is the logical model, in the project's own words. Table names, indexes and storage choices are decided in a feature plan's specification.
+
+Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [entity relationship format](ENTITY-RELATIONSHIPS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
+
+## 1. Read the ground
+
+Read `collab-swarm.yml` for `sources:`. The `data` source is where this document lives; when there is none, the default path is `docs/entity-relationships.md`.
+
+Then read, in this order:
+
+1. The product requirements: every `Data` line, every capability, every rule that mentions a record.
+2. The business requirements, for the business terms and the rules the data must make possible.
+3. The domain vocabulary, for the name each thing already has.
+4. The decision table, for decisions about data: what is kept, for how long, who may see it.
+5. The code, when it exists: models, migrations, schemas, contract files. The code shows what is stored today; it does not decide what should be.
+
+List every noun the capabilities read or write. Each is an entity, a field of an entity, or a word that needs a definition first.
+
+Done when every capability's data is on the list, and each item is marked as an entity, a field, or a question.
+
+## 2. Settle the model
+
+For each entity, work out:
+
+1. What one record is, in one sentence.
+2. What identifies a record, and whether that can ever change.
+3. Its fields: what each holds, whether it is required, and the rules for its values.
+4. Its relationships: how many of one belong to how many of the other, and what happens to them when a record is deleted.
+5. Its life cycle, when a record moves through states: which states, what causes each change, who may cause it.
+
+Where the code and the documents disagree, show both and ask. Ask only what the sources do not answer, with the answer you recommend. A question the user cannot answer today goes to the decision table with `to-decision-table`.
+
+Then show the user the overview diagram and the entity list, and get a clear yes before writing the detail.
+
+Done when every entity has one sentence, an identifier and its relationships, the user has agreed to the overview, and each remaining question is a row in the decision table.
+
+## 3. Write the document
+
+Start from [the template](../../workflow/templates/entity-relationships.md) for a new document. Extend the existing document for a change.
+
+- **One overview diagram**, a Mermaid `erDiagram` with entities and relationships only. Past about twelve entities, draw one diagram per area instead.
+- **A table under every diagram** that says each line in words: "One event has zero or more participants."
+- **One heading per entity**, in alphabetical order, named with the word from the domain vocabulary.
+- **Fields are a table**: field, type in plain words, required, rules, one real example.
+- **A life cycle is a `stateDiagram-v2`**, with every arrow labelled by its cause, and the same changes as a table under it.
+- **A change is a decision first** when it changes meaning: a removed field, a new rule, a different relationship. Record it with `to-decision-table`, then edit the entity, and cite the decision.
+
+A field that holds personal data says so in its `Rules` cell, with who may see it.
+
+When this is the project's first entity relationship document, add it under `sources:` in `collab-swarm.yml` as `data`, with a `use:` line, and run `npx collab-swarm sync`. Mark it `owned: true` when this project defines the data, and leave the flag out when another system defines it.
+
+Done when every entity on the list has a heading with its fields and relationships, every diagram has its table, and no field uses a type or a name that needs decoding.
+
+## 4. Connect it
+
+Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-documents-connect):
+
+- Under each entity, fill `Used by` with a link to every capability that reads or writes it. An entity nothing uses is a question: remove it, or find the capability that is missing.
+- Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with `to-product-requirements` where a line is missing.
+- Add each new entity name to the domain vocabulary, with the same one-sentence definition.
+- For a change, fill the decision's `Applies to` cell with a link to every entity changed here.
+
+Done when every entity links to its capabilities and every capability links back, in both files.
+
+## 5. Verify and report
+
+```bash
+npx collab-swarm impact      # the feature rows and plans the changed sections reach
+npx collab-swarm validate
+```
+
+Check that each diagram renders: every entity in a relationship line is declared, and every label is in quotation marks. Reread the document as a developer who joined today.
+
+Report in plain words: the entities added or changed, in a table; the overview diagram; where the code stores something different from the document; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog` for the features that deliver the change, or the owner who must approve the model.
+
+Done when `validate` passes, the diagrams render, the report names what changed and what it reaches, and the user knows the next action.

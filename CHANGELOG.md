@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- **Four document skills, linked to each other.** The workflow planned every feature from "the sources" and said little about how those sources are written, so each project invented its own shape and its own way of pointing from one document to the next.
+  - **`to-business-requirements`** writes the business requirements document (BRD): goals with success measures, scope, a process diagram, business rules with their reasons, and prioritised requirements — each with an identifier in full words, such as `BUSINESS-RULE-04` and `ADMIN-VOTING-01`.
+  - **`to-product-requirements`** writes the product requirements document (PRD): one heading per capability, with `Traces to`, `Data` and `Decisions` link lines, stories, named acceptance criteria, a table of states, rules with real examples, and a `Traceability` table with one row per business requirement.
+  - **`to-entity-relationships`** writes the entity relationship document (ERD): a Mermaid `erDiagram` with every relationship repeated in words, one heading per entity with a field table in plain type words, and a `stateDiagram-v2` for a record that moves through states.
+  - **`to-decision-table`** looks up, asks, decides, replaces and gathers decisions, then updates every document a decision applies to.
+  - **`DOCUMENTS.md`**, installed beside `WORKFLOW.md`, is the contract for all four: what each document answers, how each links to the others in both directions, where each kind of fact lives, the identifier forms, the shape every document shares, and the order a change is applied in. Templates for the four ship in `workflow/templates/`.
+  - `new-feature`, `to-backlog` and `to-requirements` hand off to these skills instead of describing the documents themselves, and `to-requirements` reads the `business` and `data` sources.
+
+- **The decision table has a file of its own.** Decisions lived in a table inside the delivery plan, and in practice also in change requests and requirement documents, so an agent had no single place to learn what was settled.
+  - `init` seeds `docs/decisions.md` — open questions, decisions in force, replaced decisions — declares it under `sources: decisions:`, and no longer seeds a decisions table inside the delivery plan. A project that already has a decisions source, or decision rows in its backlog, is left as it is.
+  - **Architecture decisions are rows too.** A decision that is hard to reverse, surprising without context and a real trade-off gets a `DECISION-<number>` row like any other; the former ADR format is now `to-decision-table`'s decision record format, the optional long form a row links to, kept in `docs/architecture-decisions/decision-<number>-<short-name>.md`. `domain-modeling`, `compact-history`, `tdd`, `code-review`, `small-change` and `quick-question` point at the decision table instead of `docs/adr/`. Existing records stay where they are and are gathered as rows.
+  - `history` offers to retire an answered question only when it is kept inside the delivery plan; a row in the decision table is never retired.
+  - The agent guide gains a **Decision table** section naming the file, and the sources table says which skill writes each document and which documents are not written yet.
+  - The board reads the new shape: a row with a `What was decided` cell is answered, a `Topic` cell names a decision that was never a question, a working assumption may sit in a column of the same table, and a cell holding only `None`, a dash or `TBD` counts as empty. Decision tables inside a delivery plan are still read and merged.
+  - `init` also detects business requirements (`docs/business-requirements`, `docs/brd`) and an entity relationship document (`docs/entity-relationships.md`, `docs/erd.md`, `docs/data-model.md`) as sources. `docs/architecture-decisions` and `docs/adr` are offered as decision records, the long form of rows, rather than as the decision table. `validate` reports `owned` on a `business` source, as it does on `product`.
+
+- **Identifiers and sizes in full words.** `DECISION-12`, `GATE-2` and `MILESTONE-1` (also written `Decision 12`, `Gate 2`, `Milestone 1`) are read as the same rows as `D12`, `G2` and `M1`, and sizes may be written `Small`, `Medium`, `Large`. `status`, `next` and `history` show an identifier the way the document that defines it spells it. The backlog template, the backlog format and the README use the full forms; nothing written with the short forms changes.
+
+- **Readability rules in every agent guide.** The managed block of `AGENTS.md` and `CLAUDE.md` gains a **Readability and visuals** section: structure and visual aids, B2-level English, the no-decoding rule with what to avoid and what to do instead, check and repair, and ending on a next action. It applies to chat replies, files, tables, diagrams, comments and commit messages. Run `npx collab-swarm sync` to add it to a project that is already set up.
+
 ## 0.4.0
 
 - **Architecture is decided by phase, and kept no bigger than the requirements.** Agents chose their own layers and patterns: one would add a repository, a factory and an interface for a single caller, the next would put a third payment provider in a switch, and nothing they all read said which was wanted.

@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: Shape a capability nobody has written down yet — research what the codebase already does, interview the user until the behaviour is settled, write the product, design and API documents it needs, then place it in the delivery plan. Use when a capability is asked for in conversation and no source document describes it, when the request is broad or ambiguous enough that its behaviour is still being invented, or when it contradicts what is already built. A change whose behaviour is already settled — moving a control, fixing a defect, adding a field to a screen that exists — is delivered by `deliver-change` without this skill.
+description: Shape a capability nobody has written down yet — research what the codebase already does, interview the user until the behaviour is settled, write the product, data, design and API documents it needs, then place it in the delivery plan. Use when a capability is asked for in conversation and no source document describes it, when the request is broad or ambiguous enough that its behaviour is still being invented, or when it contradicts what is already built. A change whose behaviour is already settled — moving a control, fixing a defect, adding a field to a screen that exists — is delivered by `deliver-change` without this skill.
 ---
 
 # Shape a New Feature
@@ -28,7 +28,7 @@ Questions the repository already answers spend the user's attention for nothing,
 
 - Read `collab-swarm.yml` for `sources:`, `lanes:` and `backlog:`, then the sources themselves for every area the request touches.
 - Follow the same behaviour through the code: the surfaces it would change, the data it would read, the flows it joins, the terms the codebase already uses for them.
-- Check the feature register for a row that already covers this outcome, and the decisions register for a question that already asks about it.
+- Check the feature register for a row that already covers this outcome, and the decision table for a question that already asks about it.
 - List every **contradiction**: where the request disagrees with a document, with the code, or with a decision already taken. Each becomes a question, written with both readings, not resolved quietly.
 
 Done when the request's surfaces, data and neighbours are named from the repository, any overlapping register row is found, and every contradiction is written down with both readings.
@@ -44,7 +44,7 @@ Ask only what neither the sources nor the code answer. Ask in small batches, eac
 - the rules that decide the edge cases the research turned up;
 - how the team will judge it done.
 
-A question whose answers all lead to the same build is not worth asking — make the call, record it as an assumption, and move on. A question the user cannot answer today goes to the decisions register with a working assumption and what a different answer would change.
+A question whose answers all lead to the same build is not worth asking — make the call, record it as an assumption, and move on. A question the user cannot answer today goes to the decision table with a working assumption and what a different answer would change.
 
 Then write the settled requirement back in short prose — outcome, scope, the states, what is out of scope, what is assumed — and get an explicit yes. Nothing is written into a document before that yes.
 
@@ -52,19 +52,25 @@ Done when no remaining question would change what gets built, and the user has a
 
 ## 4. Write the documents
 
-Write what was settled into the project's own sources, following [source documents](SOURCE-DOCUMENTS.md). Which documents exist is `sources:` in `collab-swarm.yml`; typically:
+Write what was settled into the project's own sources, following [source documents](SOURCE-DOCUMENTS.md). Which documents exist is `sources:` in `collab-swarm.yml`:
 
-- the **product** document — the outcome, the stories, the named acceptance criteria, the non-goals;
-- the **design** specification for each surface the feature presents, with its states and its references into the design tool — a service that renders nothing writes none, and its surfaces are the operations and events below;
-- the **API** contract: for a contract this repository owns (`owned: true`), the operations this feature defines, in full; for one it consumes, the shape it will build against, marked proposed against the team that owns it;
-- the **domain** vocabulary, for any word this feature introduces;
-- the **decisions** register, for every question left open, with its working assumption.
+| Document | What goes in it | Written with |
+| --- | --- | --- |
+| **Business requirements** | A new business rule, goal or priority the interview settled. Most features add none | `to-business-requirements` |
+| **Product requirements** | The capability: its stories, named acceptance criteria, states, rules and non-goals | `to-product-requirements` |
+| **Entity relationship document** | Every entity, field and relationship the capability adds or changes | `to-entity-relationships` |
+| **Decision table** | Every decision the interview made, and every question left open with its working assumption | `to-decision-table` |
+| **Design** specification | Each surface the feature presents, with its states and its references into the design tool. A service that renders nothing writes none, and its surfaces are the operations and events below | this skill |
+| **API** contract | For a contract this repository owns (`owned: true`), the operations this feature defines, in full; for one it consumes, the shape it will build against, marked proposed against the team that owns it | this skill |
+| **Domain** vocabulary | Any word this feature introduces | `domain-modeling` |
+
+Write them in that order, because each links to the one above it: a capability traces to its business requirement, names its entities, and cites its decisions. [Project documents](../../workflow/DOCUMENTS.md) is the contract for those links.
 
 Extend the document that already owns the area rather than starting a rival one; write a new document only for a genuinely new capability. Where the project has no source configured for a kind this feature now needs, propose the path, write the document, add it under `sources:` in `collab-swarm.yml`, and run `npx collab-swarm sync` so every agent reads it.
 
 Nothing enters a document that the user did not confirm. Everything confirmed enters one, because what is not written down is not planned from.
 
-Done when every confirmed statement lives at a path an agent will read, each open question is in the decisions register with its assumption, and no document contains a decision the user never saw.
+Done when every confirmed statement lives at a path an agent will read, each open question is in the decision table with its assumption, and no document contains a decision the user never saw.
 
 ## 5. Place it in the delivery plan
 

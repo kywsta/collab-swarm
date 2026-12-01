@@ -36,9 +36,9 @@ Done when the kind, the owning repository and its branch are known.
 Read `collab-swarm.yml`. The records are what it names:
 
 - **`sources:`** — pick by each source's `use:` line, not its key: a project names its own kinds. The vocabulary and the contract are first for a term and a fact; the product and technical sources say what a flow or a value is meant to be.
-- **The backlog** — its decisions register holds the answered questions and working assumptions that often fix a value or explain a choice.
+- **The decision table** — `sources: decisions:` names it. Its rows are the decisions in force, the open questions and the working assumptions that often fix a value or explain a choice. A project set up before it had a file of its own keeps the same tables inside the backlog.
 - **`plans:`** — a plan whose slug matches the checked-out branch, after any prefix such as `feat/` or `change/`, says what that branch changes and why; `HISTORY.md` beside the plans says what was delivered, and when.
-- **Beside the code** — `CONTEXT.md` (layout in [`domain-modeling`](../domain-modeling/SKILL.md#file-structure)), `docs/adr/`, the rule set's `STACK.md` under `.collab-swarm/rules/<repository>/`, and the owning repository's README and contract files (an OpenAPI or schema file), which stand in for a contract `sources:` does not name. A hand-written README section usually explains a flow better than a generated contract does.
+- **Beside the code** — `CONTEXT.md` (layout in [`domain-modeling`](../domain-modeling/SKILL.md#file-structure)), any decision record a row of the decision table links to, the rule set's `STACK.md` under `.collab-swarm/rules/<repository>/`, and the owning repository's README and contract files (an OpenAPI or schema file), which stand in for a contract `sources:` does not name. A hand-written README section usually explains a flow better than a generated contract does.
 
 Search the records in the project's own words, which may not be the asker's — "auth" is "sign-in", "session" or "token" in one project and "login" in another — and open only the sections that match. A register or change log may hold paragraphs on one line, so cap each hit: `grep -o '.\{0,150\}<term>.\{0,150\}'`.
 

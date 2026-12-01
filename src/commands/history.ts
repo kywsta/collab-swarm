@@ -6,6 +6,9 @@ import { CliError, out, style } from '../util/log.js';
 import { freshnessJson, printNotices, readBoard, type BoardRead } from './board.js';
 import { describeProgress } from '../core/repositories.js';
 
+/** `Gate G4`, but `GATE-4` alone: an identifier written in full already says what it names. */
+const prefixed = (word: string, id: string) => (id.toLowerCase().startsWith(word.toLowerCase()) ? id : `${word} ${id}`);
+
 const date = (at: Date | null) => (at ? at.toISOString().slice(0, 10) : 'never committed');
 
 const plural = (count: number, word: string) =>
@@ -92,15 +95,15 @@ function render(result: Survey, board: Board | null, compactCommand: string): st
     lines.push('', style.bold('Backlog'));
     for (const milestone of retire.milestones) {
       lines.push(
-        `- Milestone ${board!.register.describeMilestone(milestone.id)} is fully delivered: ` +
+        `- ${prefixed('Milestone', board!.register.describeMilestone(milestone.id))} is fully delivered: ` +
           `${plural(milestone.rows.length, 'row')} (${milestone.rows.join(', ')})`,
       );
     }
     for (const gate of retire.gates) {
-      lines.push(`- Gate ${gate.id} ${gate.name} (${gate.owner || 'no owner'}) is ${gate.status}, and nothing unfinished names it`);
+      lines.push(`- ${prefixed('Gate', gate.id)} ${gate.name} (${gate.owner || 'no owner'}) is ${gate.status}, and nothing unfinished names it`);
     }
     for (const decision of retire.decisions) {
-      lines.push(`- Decision ${decision.id} (${decision.question || 'no question recorded'}) is answered, and nothing unfinished cites it`);
+      lines.push(`- ${prefixed('Decision', decision.id)} (${decision.question || 'no question recorded'}) is answered, and nothing unfinished cites it`);
     }
   }
 

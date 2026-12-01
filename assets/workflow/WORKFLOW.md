@@ -8,9 +8,9 @@ It is deliberately language and framework agnostic. What the project uses, where
 
 ## Where features come from
 
-The backlog is one Markdown file — `backlog:` in `collab-swarm.yml` — holding the milestones, the feature register, the human gates and the decisions register. It is the swarm's queue: a row is claimed by a branch, done when its plan is complete on the default branch — or, once compacted, listed as delivered in the [history](#compacting-history) there — and, in a [hub](#code-repositories), once its code has merged in every repository the plan names; it is never offered while a dependency, an open gate or an unanswered decision stands in its way. `to-backlog` writes and reorders it from the project's sources, ordered by dependency and cut so every lane has work; `whats-next` reads it.
+The backlog is one Markdown file — `backlog:` in `collab-swarm.yml` — holding the milestones, the feature register and the human gates. The questions a row waits for are rows in the [decision table](DOCUMENTS.md), a file of its own that lists every decision the project has made. The backlog is the swarm's queue: a row is claimed by a branch, done when its plan is complete on the default branch — or, once compacted, listed as delivered in the [history](#compacting-history) there — and, in a [hub](#code-repositories), once its code has merged in every repository the plan names; it is never offered while a dependency, an open gate or an unanswered decision stands in its way. `to-backlog` writes and reorders it from the project's sources, ordered by dependency and cut so every lane has work; `whats-next` reads it.
 
-A row is planned from the [sources](#sources-of-truth), so a capability no source describes is shaped before it is registered: `new-feature` researches what exists, interviews until the behaviour is settled, writes the product, design and API documents, and hands the rows to `to-backlog`. A change to behaviour a source already describes skips that and goes straight to a plan.
+A row is planned from the [sources](#sources-of-truth), so a capability no source describes is shaped before it is registered: `new-feature` researches what exists, interviews until the behaviour is settled, writes the product, design and API documents, and hands the rows to `to-backlog`. The documents themselves — business requirements, product requirements, the entity relationship document and the decision table — each have a skill that writes them and a fixed way of linking to the others: see [project documents](DOCUMENTS.md). A change to behaviour a source already describes skips that and goes straight to a plan.
 
 Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead.
 
@@ -90,11 +90,15 @@ Requirements contain product facts, not implementation design. Where those facts
 
 A source is cited by path and heading, never summarised from memory. For each source kind:
 
+- **business** — why the project exists, the business rules and the priorities. Cite the identifier of each rule or requirement a feature must obey, such as `BUSINESS-RULE-04`.
 - **product** — the behaviour the feature must have, and how it will be judged. Cite the file and heading.
+- **data** — the entities, their fields and how records are related. Cite the entity heading.
 - **design** — which screens or components a surface must match. An index is a map to the design tool, not a substitute for the design: open the linked node during implementation or review when visual or interaction detail matters.
 - **api** — the operations, payloads and error cases the feature works with. Cite each one and where it came from, whether a local contract file or a connected server.
 - **domain** — the words to use in code, tests and plans. Add a term before inventing one.
-- **decisions** — open product questions and the working assumptions standing behind them.
+- **decisions** — the decision table: every decision in force, every open question, and the working assumptions standing behind them. It is the one place decisions are listed — business, product, data and architecture alike — so read it before planning and before building.
+
+How the business requirements, the product requirements, the entity relationship document and the decision table link to each other, and which skill writes each, is [project documents](DOCUMENTS.md).
 
 A project declares the kinds it has, and a kind with no counterpart here is omitted rather than stubbed. A service that renders nothing declares no design source and lists the operations and events it exposes as its interfaces; an app that calls a contract it does not define declares `api` and never edits it.
 
@@ -102,9 +106,9 @@ A project declares the kinds it has, and a kind with no counterpart here is omit
 
 A source marked `required: true` must be read before planning proceeds. A project that declares no sources plans from the user's request and the code already present, and says so.
 
-Write acceptance criteria as named, observable statements. Names such as **Unknown email privacy** are useful to humans and can be linked from tickets. Numeric traceability IDs are not part of this workflow.
+Write acceptance criteria as named, observable statements. Names such as **Unknown email privacy** are useful to humans and can be linked from tickets. A plan names its criteria rather than numbering them. Where a source document gives a rule or a requirement an identifier in full words, such as `ADMIN-VOTING-01`, cite it beside the heading.
 
-If a required source is missing or contradictory, write the question under `Constraints and open questions`. When the decisions register records a working assumption for that question, plan on the assumption, mark the affected criteria as assumed with the decision id, and continue; otherwise stop before technical planning. Mark unrelated concerns `Not applicable` with a short reason.
+If a required source is missing or contradictory, write the question under `Constraints and open questions`. When the decision table records a working assumption for that question, plan on the assumption, mark the affected criteria as assumed with the decision id, and continue; otherwise stop before technical planning. Mark unrelated concerns `Not applicable` with a short reason.
 
 ## When the sources change
 
@@ -189,7 +193,7 @@ Run every review-role skill an installed pack provides, for the surfaces that ch
 
 Blocking findings are correctness, security, privacy, data-loss, architecture, accessibility, requirement, or failing-check problems. Fix them before completion. Advisory findings may be reported as follow-up work.
 
-Completion requires every ticket done or deferred, no blocking review finding, generated sources current, and the full check set passing. In a [hub](#code-repositories), the review covers each repository's diff from its own base, and the feature is delivered only when each repository's branch merges; the plan's completion reports the merge request each one still needs. Update the domain vocabulary, architecture decisions, routing instructions, or design system when the delivered change alters those contracts.
+Completion requires every ticket done or deferred, no blocking review finding, generated sources current, and the full check set passing. In a [hub](#code-repositories), the review covers each repository's diff from its own base, and the feature is delivered only when each repository's branch merges; the plan's completion reports the merge request each one still needs. Update the domain vocabulary, the decision table, routing instructions, or design system when the delivered change alters those contracts.
 
 ## Compacting history
 
@@ -202,7 +206,7 @@ What compacting may touch, and what it never does:
 - **Only what Git can give back.** A directory is compacted only when it is complete and the default branch holds it exactly as it is; the history names that commit, and `npx collab-swarm history` reports a row whose commit does not hold its plan.
 - **Done survives.** The board reads `delivered` and `superseded` rows as done, so a backlog row that depends on a compacted feature stays unblocked.
 - **Owed work is lifted, not buried.** A complete plan still holding a deferred ticket keeps its directory until that ticket is moved into the backlog as a row of its own, with the gate it waits for.
-- **What lasts is promoted first.** A specification decision that still constrains the code goes to the architecture decisions, and a product fact no source holds goes to the product source the project owns. The history notes where each went; it does not become their home.
+- **What lasts is promoted first.** A specification decision that still constrains the code becomes a row in the decision table, and a product fact no source holds goes to the product source the project owns. The history notes where each went; it does not become their home.
 - **The backlog keeps what the board needs.** A milestone whose every row is delivered collapses into its history section; a gate no longer open and an answered question are retired only when nothing unfinished names them. Live rows, gates and questions are never touched.
 - **The user chooses.** What was superseded, what was dropped, and whether a document outside the plans is still wanted are the user's calls, asked once in one batch, and nothing is deleted before the answer.
 
@@ -210,24 +214,24 @@ Compact on its own branch, named outside the claim prefix, and merge it like any
 
 ## Plain names
 
-Everything said to the user in conversation — a plan presentation, the delivery board, a ticket handback, a review, or a completion report — is written for someone who has never opened the registers. The registers key their rows with short ids: document numbers, decisions such as `D6`, gates such as `G2`, milestones such as `M6`. Inside a document those keys are citations a reader can follow; in conversation they are noise. Speak in **plain names**: say what the row is about, and let the key trail once in parentheses as the handle for finding it. The check is to delete every id from the sentence: it must still tell the reader what is meant.
+Everything said to the user in conversation — a plan presentation, the delivery board, a ticket handback, a review, or a completion report — is written for someone who has never opened the registers. The registers key their rows with identifiers: document numbers, decisions such as `DECISION-6`, gates such as `GATE-2`, milestones such as `MILESTONE-6` — or, in an older register, the short forms `D6`, `G2` and `M6`, which the board reads as the same rows. Inside a document those keys are citations a reader can follow; in conversation they are noise. Speak in **plain names**: say what the row is about, and let the key trail once in parentheses as the handle for finding it. The check is to delete every id from the sentence: it must still tell the reader what is meant.
 
 | Register key | Plain name |
 | --- | --- |
 | a document and section number | the document and the heading: "the analytics requirements, under *Acceptance criteria*" |
-| `D6` | the question itself and who answers it: "Product has not yet said which unmeasured metrics the rewrite must instrument (D6)" |
-| `G2` | what is awaited and who owns it: "the customer API contract from Backend (gate G2)" |
-| `M6` | the milestone by name: "the account and measurement milestone (M6)" |
+| `DECISION-6` | the question itself and who answers it: "Product has not yet said which unmeasured metrics the rewrite must instrument (DECISION-6)" |
+| `GATE-2` | what is awaited and who owns it: "the customer API contract from Backend (GATE-2)" |
+| `MILESTONE-6` | the milestone by name: "the account and measurement milestone (MILESTONE-6)" |
 | a working assumption | what is assumed now, and what the answer would change |
 | a ticket slug | the ticket's title |
 
 A plan presentation, before and after:
 
-> Sources. Requirements 23 sections 2.2, 3.2, 4.1 and 5, plus delivery principle 5. Open questions. D6 stays open and the plan follows its working assumption. I raised D22 in the decisions register.
+> Sources. Requirements 23 sections 2.2, 3.2, 4.1 and 5, plus delivery principle 5. Open questions. DECISION-6 stays open and the plan follows its working assumption. I raised DECISION-22 in the decision table.
 
-> Sources. The analytics requirements: their acceptance criteria, the browsing events, the defects in what fires today, and the data and privacy rules, plus the delivery plan's principle that analytics is designed in from the first milestone. Nothing from the design index or the API contract, since the feature renders nothing and events leave through adapters that arrive with the account and measurement milestone. Open questions. Product has not yet said which unmeasured metrics the rewrite must instrument (D6); the plan builds on the developers' working assumption, the current taxonomy, so a different answer changes one routing row or one key. I added a question to the decisions register (D22): the requirements require failure events but never say which event family they belong to. It does not block this port, and Product must answer it before the instrumentation feature names its first failure event.
+> Sources. The analytics requirements: their acceptance criteria, the browsing events, the defects in what fires today, and the data and privacy rules, plus the delivery plan's principle that analytics is designed in from the first milestone. Nothing from the design index or the API contract, since the feature renders nothing and events leave through adapters that arrive with the account and measurement milestone. Open questions. Product has not yet said which unmeasured metrics the rewrite must instrument (DECISION-6); the plan builds on the developers' working assumption, the current taxonomy, so a different answer changes one routing row or one key. I added a question to the decision table (DECISION-22): the requirements require failure events but never say which event family they belong to. It does not block this port, and Product must answer it before the instrumentation feature names its first failure event.
 
-The names come from the sources themselves: a document's title and headings, the decisions register's question column, the gate tracker's title and owner cells, the milestone headings in the delivery plan, and ticket titles. `npx collab-swarm status` already prints them beside each id. Plan documents keep citing path, heading, and decision id, because they are looked up later; this section governs what is said to the user.
+The names come from the sources themselves: a document's title and headings, the decision table's question column, the gate tracker's title and owner cells, the milestone headings in the delivery plan, and ticket titles. `npx collab-swarm status` already prints them beside each id. Plan documents keep citing path, heading, and decision id, because they are looked up later; this section governs what is said to the user.
 
 ## Session name
 

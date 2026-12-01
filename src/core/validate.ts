@@ -52,10 +52,10 @@ const SHA = /^[0-9a-f]{7,64}$/;
  *
  * A denylist rather than a list of contract kinds, because `sources:` is open:
  * a project may declare `events`, `proto` or `schema`, and each of those can
- * genuinely be owned here or consumed from elsewhere. Only these three have no
+ * genuinely be owned here or consumed from elsewhere. Only these four have no
  * second reading to distinguish.
  */
-const INTERNAL_SOURCES = new Set(['product', 'domain', 'decisions']);
+const INTERNAL_SOURCES = new Set(['business', 'product', 'domain', 'decisions']);
 
 export interface Finding {
   /** Path shown to the user, relative to the repository root. */

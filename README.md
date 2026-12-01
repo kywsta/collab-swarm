@@ -62,6 +62,9 @@ And the skills that produce and consume them, in the place each of your agents a
 | Say to your agent | What happens |
 | --- | --- |
 | *"We need customers to be able to gift a voucher"* | Researches what exists, interviews you until the behaviour is settled, writes the product, design and API documents, and puts the feature on the board |
+| *"Write the business requirements for the participant app"* | Reads the mockups, notes and messages you point at, interviews you for what is missing, and writes the business requirements document: goals, scope, a process diagram, business rules and prioritised requirements, each with an identifier in full words |
+| *"Write the product requirements"* / *"Draw the data model"* | Turns the business requirements into capabilities with named acceptance criteria and states, and the data into an entity relationship document with Mermaid diagrams — each capability linked to the requirement it delivers and the entities it uses |
+| *"Record this decision"* / *"What is decided about check-in?"* | Adds, answers or replaces a row in the decision table — the one file that lists every decision and open question — and updates every document the decision applies to |
 | *"Turn these PRDs into a delivery plan"* | Writes the milestones, the feature register, the human gates and the open decisions — ordered by dependency, cut so every lane has work on day one |
 | *"The BRDs changed — update the delivery plan"* | Finds every row and plan the changed sections reach, and sorts them by what each has already done: delivered work gets a follow-up row, plans in flight are revised, unstarted rows are reworked or retired |
 | *"What's next?"* | Reads the board, proposes the best unclaimed features, claims the one you pick |
@@ -85,17 +88,17 @@ Two people and four agent sessions on one repository will, by default, plan the 
 ```console
 $ npx collab-swarm status
 
-Delivery board · 2026-09-16 · milestone M0 Foundation · 1 done · 1 in progress · 3 available · 1 blocked
+Delivery board · 2026-09-16 · MILESTONE-0 Foundation · 1 done · 1 in progress · 3 available · 1 blocked
 
 In progress
-- design-kit · Dev 2 · stage requirements (in-progress) · Amara · origin/feat/design-kit · last commit 2 days ago
+- design-kit · Developer 2 · stage requirements (in-progress) · Amara · origin/feat/design-kit · last commit 2 days ago
 
 Done: app-shell
 
 Next up
-1. password-recovery — Reset a forgotten PIN by email · M1 Entry · Dev 1 · S · unblocks 0
-2. guest-prices — Show list prices to a signed-out visitor · M1 Entry · Dev 2 · S · rides on the answer to D2 (Should a guest see prices before signing in?)
-3. pin-sign-in — Sign in with a mobile number and PIN · M1 Entry · Dev 1 · M · rides on G2 Customer API contract (decided: mock-first)
+1. password-recovery — Reset a forgotten PIN by email · MILESTONE-1 Entry · Developer 1 · Small · unblocks 0
+2. guest-prices — Show list prices to a signed-out visitor · MILESTONE-1 Entry · Developer 2 · Small · rides on the answer to DECISION-2 (Should a guest see prices before signing in?)
+3. pin-sign-in — Sign in with a mobile number and PIN · MILESTONE-1 Entry · Developer 1 · Medium · rides on GATE-2 Customer API contract (decided: mock-first)
 Claim one: npx collab-swarm claim <slug>
 ```
 
@@ -114,6 +117,8 @@ Claim one: npx collab-swarm claim <slug>
 
 Targets that read the same directory share one copy of the payload, so picking five agents does not write five copies of every skill.
 
+The block written into `AGENTS.md` and `CLAUDE.md` carries the workflow, the golden rules, your sources of truth, and the [readability rules](#readability-rules-for-every-agent) every agent writes by.
+
 Your `AGENTS.md` and `CLAUDE.md` are **merged, not overwritten**: only the block between `<!-- collab-swarm:start -->` and `<!-- collab-swarm:end -->` is managed, and everything you write around it survives every upgrade.
 
 ## Configuration
@@ -129,11 +134,19 @@ backlog: docs/delivery-plan.md
 
 # Where this project's truth lives. Agents cite these; they never invent behaviour.
 sources:
+  business:
+    label: Business requirements
+    paths: ["docs/business-requirements/**/*.md"]
+    use: Why the project exists, and the business rules and priorities the product answers to
   product:
     label: Product requirements
-    paths: ["docs/prd/**/*.md"]
+    paths: ["docs/product-requirements/**/*.md"]
     use: What the feature must do, and how it is judged
     required: true
+  data:
+    label: Entity relationship document
+    paths: ["docs/entity-relationships.md"]
+    use: The entities, fields and relationships every feature shares
   design:
     label: Figma index
     paths: ["docs/ui-nodes.md"]
@@ -143,8 +156,9 @@ sources:
     paths: ["docs/openapi.yaml"]
     use: The operations, payloads and error cases a feature may use
   decisions:
-    label: Decisions register
+    label: Decision table
     paths: ["docs/decisions.md"]
+    use: Every decision in force and every question still open, one row each
 
 # The one check set. A human, an agent and CI all run exactly these.
 checks:
@@ -257,23 +271,91 @@ The board reads the backlog, decisions and history — and the settings in `coll
 A Markdown file your team edits — or asks an agent to write from your product documents (`to-backlog`). Columns are matched **by header name**, so name and order them however you like; only `Slug` and `Title` are required.
 
 ```markdown
-### M1 · Entry
+### MILESTONE-1 · Entry
 
 | Slug | Title | Sources | Owner | Size | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| `pin-sign-in` | Sign in with a mobile number and PIN | docs/prd/01-auth.md | Dev 1 | M | `app-shell`, G2 |
-| `voucher-redeem` | Redeem a voucher at checkout | docs/prd/02-vouchers.md | Dev 1 | L | D1, G1 |
+| `pin-sign-in` | Sign in with a mobile number and PIN | docs/product-requirements/sign-in.md | Developer 1 | Medium | `app-shell`, GATE-2 |
+| `voucher-redeem` | Redeem a voucher at checkout | docs/product-requirements/vouchers.md | Developer 1 | Large | DECISION-1, GATE-1 |
 ```
 
 `Depends on` mixes three kinds of blocker, and the board resolves each:
 
 - **`slug`** — another feature, freed when its plan completes on the default branch;
-- **`G<n>`** — a human gate (an account, a credential, a contract another team owes), freed when the gate tracker's status stops saying `open`;
-- **`D<n>`** — a product decision, freed by an answer *or* by a recorded working assumption, so planning is never held hostage to a slow reply.
+- **`GATE-<number>`** — a human gate (an account, a credential, a contract another team owes), freed when the gate tracker's status stops saying `open`;
+- **`DECISION-<number>`** — a question in the [decision table](#the-decision-table), freed by an answer *or* by a recorded working assumption, so planning is never held hostage to a slow reply.
+
+Identifiers are written in full words so nobody has to decode them. A plan written with the short forms `M1`, `G2` and `D1`, or with sizes `S`, `M`, `L`, keeps working: the board reads both as the same rows.
 
 Proposals are ranked by earliest milestone, then the asker's lane, then how many rows the work unblocks, then size.
 
 A capability none of your documents describes yet does not get a row invented for it. `new-feature` shapes it first — what exists today, what the user actually means, what the states and boundaries are — writes that into your product, design and API documents, and only then registers the rows that deliver it. A change to behaviour a document already describes skips all of that and goes straight to a plan.
+
+## Project documents
+
+Four documents hold what a project is planned from. Each answers one question, has one skill that writes it, and links to the other three, so a person or an agent can start anywhere and reach the rest.
+
+| Document | The question it answers | Ask your agent | Default path |
+| --- | --- | --- | --- |
+| Business requirements document (BRD) | Why does the project exist, who is it for, which business rules must it obey? | *"Write the business requirements for …"* (`to-business-requirements`) | `docs/business-requirements/<area>.md` |
+| Product requirements document (PRD) | How does the product behave, and how is that judged? | *"Write the product requirements for …"* (`to-product-requirements`) | `docs/product-requirements/<area>.md` |
+| Entity relationship document (ERD) | Which data exists, and how are records related? | *"Draw the data model"* (`to-entity-relationships`) | `docs/entity-relationships.md` |
+| Decision table | What is decided, and what is still open? | *"Record this decision"* (`to-decision-table`) | `docs/decisions.md` |
+
+```mermaid
+flowchart LR
+    BUSINESS["Business requirements"] -- "each capability traces to a requirement" --> PRODUCT["Product requirements"]
+    PRODUCT -- "each capability names its entities" --> DATA["Entity relationship document"]
+    DECISIONS["Decision table"] -. "applies to" .-> BUSINESS
+    DECISIONS -. "applies to" .-> PRODUCT
+    DECISIONS -. "applies to" .-> DATA
+    PRODUCT --> BACKLOG["Delivery plan"]
+    BACKLOG --> PLAN["Feature plan"]
+```
+
+- **Every link is written both ways.** A capability lists the business requirements it `Traces to`, the entities under `Data` and the rows under `Decisions`; the entity lists the capabilities it is `Used by`; the product requirements end with a `Traceability` table that has one row per business requirement.
+- **One fact has one home.** A business rule lives in the business requirements, a behaviour in the product requirements, a field in the entity relationship document, a choice in the decision table. Everything else links to it.
+- **Identifiers are full words**: `BUSINESS-RULE-04`, `ADMIN-VOTING-01`, `DECISION-12`.
+- **Every flow and every relationship is a Mermaid diagram**, followed by a table that says the same thing in words.
+- **A change is a decision first.** The row is recorded, the documents it applies to are updated from business requirements down, and `npx collab-swarm impact` lists the feature rows the change reaches.
+
+The whole contract is one file, `DOCUMENTS.md`, installed beside `WORKFLOW.md`. Each skill starts a new document from a template, adds it under `sources:`, and writes nothing you did not confirm.
+
+### The decision table
+
+`init` seeds `docs/decisions.md` and declares it under `sources: decisions:`. It is the one place decisions are listed, so an agent that needs to know what is settled reads one file instead of searching the delivery plan, the requirements and old change requests.
+
+```markdown
+## Open questions
+
+| Decision | Question | Asked by | Decider | Working assumption | What a different answer changes |
+| --- | --- | --- | --- | --- | --- |
+| DECISION-14 | May a guest see prices before signing in? | Developer 2 | Product owner | Listings and details are open; payment needs an account | One redirect rule and the guest home screen |
+
+## Decisions in force
+
+| Decision | Topic | What was decided | Why | Decided by | Decided on | Applies to |
+| --- | --- | --- | --- | --- | --- | --- |
+| DECISION-9 | Guest wristband numbers | Guest wristbands are numbered from 001 to 999 in one series. | The print supplier can only print three digits. | Product owner | 2026-11-09 | [Wristband](entity-relationships.md#wristband) |
+
+## Replaced decisions
+
+| Decision | Topic | What was decided | Replaced by | Replaced on |
+| --- | --- | --- | --- | --- |
+```
+
+Architecture decisions are rows too, in the same number series. One is recorded only when it is hard to reverse, surprising without context, and a real trade-off; a choice inside one feature stays in that plan's specification, and a convention of the code in the rule set. When two sentences cannot carry the options that were rejected, the row links to a decision record in `docs/architecture-decisions/`. Records a project already keeps, such as `docs/adr/`, stay where they are, and `to-decision-table` gives each one a row.
+
+A row moves between the three tables and keeps its identifier; none is ever deleted, and `compact-history` never retires one. The board reads the file: a feature row that names an open question with an empty `Working assumption` cell is offered to nobody. A project that already keeps a decisions table inside its delivery plan keeps working — both are read and merged — and `to-decision-table` offers to gather them into the one file.
+
+### Readability rules for every agent
+
+`init` and `sync` write a **Readability and visuals** section into the managed block of `AGENTS.md` and `CLAUDE.md`, so every agent in every tool writes the same way, in chat and in files:
+
+- **Structure and visuals** — headers, lists, tables and text diagrams instead of blocks of text, in clear B2-level English.
+- **No decoding** — no clipped words, no codes or single letters that stand for a word, nothing that needs a legend: *Priority*, not *Pri*; `BUSINESS-RULE-04`, not `BR-04`.
+- **Check and repair** — reread as a first-time reader before finishing; never copy shorthand from old material, and offer a change list for it instead of changing it unasked.
+- **Next steps** — never guess at an unclear instruction; propose the best option, and end a finished report with a concrete next action.
 
 ## Rule sets
 
@@ -452,7 +534,7 @@ Nothing is recorded to produce any of this. The map is read from the payload in 
 
 ## Asking about the project
 
-Ask your agent *"how does auth work?"* or *"how long does the token last?"* and `quick-question` answers it: the answer in a sentence, then a table for a value and what overrides it, numbered steps and an arrow diagram for a flow, or a table of callers for an impact question. It reads the project's own records first — the vocabulary, the architecture decisions, the delivery history, the API contract — then the code, and cites every claim to a line it read. Where a record says one thing and the code does another, the answer says so. It changes nothing.
+Ask your agent *"how does auth work?"* or *"how long does the token last?"* and `quick-question` answers it: the answer in a sentence, then a table for a value and what overrides it, numbered steps and an arrow diagram for a flow, or a table of callers for an impact question. It reads the project's own records first — the vocabulary, the decision table, the delivery history, the API contract — then the code, and cites every claim to a line it read. Where a record says one thing and the code does another, the answer says so. It changes nothing.
 
 It needs no index. When a repository has a [graphify](https://github.com/Graphify-Labs/graphify) code graph, it uses the graph to find the right files before reading them, which helps most on flow and impact questions in a large codebase; a value such as a token lifetime is still found in the code, since a graph records how code connects, not what it is set to. The graph is a map: an answer is never taken from it unread. To add one:
 
@@ -479,11 +561,11 @@ Changed sources
 - docs/brd/CR-02-Family-Rewards.md · BRDs · new
 
 Delivered, and the sources it was built from changed — what shipped may no longer be what is asked for
-- my-reward — My reward · M1 Entry
+- my-reward — My reward · MILESTONE-1 Entry
     docs/prd/PRD-02-Participant-App.md · 7.7 My Reward
 
 In progress — its plan may be building what is no longer asked for
-- home — Participant home · M1 Entry · held by Ana
+- home — Participant home · MILESTONE-1 Entry · held by Ana
     docs/prd/PRD-02-Participant-App.md · 7.4 Home
 
 Changed, and no row cites it — new work, or a document the cited ones must absorb first
@@ -503,18 +585,18 @@ $ npx collab-swarm history
 Delivery history · .docs/changes/HISTORY.md · nothing compacted yet · 41 directories under the plans
 
 Ready to compact · 34 directories, 9,812 lines
-- app-shell — Tab shell · plan · M0 Foundation · last commit 2026-06-02 · 9 files, 388 lines · commit 3f9c2a1b7d4e
+- app-shell — Tab shell · plan · MILESTONE-0 Foundation · last commit 2026-06-02 · 9 files, 388 lines · commit 3f9c2a1b7d4e
   ...
 Complete, but still owed deferred work — lift it into the backlog first, or keep the plan
-- pin-sign-in — Sign in with a PIN · plan · M1 Entry · ...
+- pin-sign-in — Sign in with a PIN · plan · MILESTONE-1 Entry · ...
     deferred: Connect the live customer API (connect-live-api)
 
 Backlog
-- Milestone M0 Foundation is fully delivered: 6 rows (app-shell, design-kit, ...)
-- Gate G4 Firebase projects per flavor (Dev 1) is closed, and nothing unfinished names it
+- MILESTONE-0 Foundation is fully delivered: 6 rows (app-shell, design-kit, ...)
+- GATE-4 Firebase projects per flavor (Developer 1) is closed, and nothing unfinished names it
 ```
 
-Ask your agent to *"compact the project history"*. The `compact-history` skill judges what the command cannot: which plans a later one superseded, which specification decisions still constrain the code (they go to your architecture decisions), which product facts no source holds yet, and which deferred tickets must become backlog rows rather than vanish. It proposes all of it in one message, and acts only on what you agree to.
+Ask your agent to *"compact the project history"*. The `compact-history` skill judges what the command cannot: which plans a later one superseded, which specification decisions still constrain the code (they become rows in your decision table), which product facts no source holds yet, and which deferred tickets must become backlog rows rather than vanish. It proposes all of it in one message, and acts only on what you agree to.
 
 The result is one file beside the plans, a row per compacted directory with the commit that still holds it:
 
@@ -548,7 +630,7 @@ const board = Board.build(
   new Claims(root, config.git, config.plans).read(),
   config.git.defaultBranch,
 );
-console.log(board.proposals({ lane: 'Dev 2' }));
+console.log(board.proposals({ lane: 'Developer 2' }));
 ```
 
 ## Requirements

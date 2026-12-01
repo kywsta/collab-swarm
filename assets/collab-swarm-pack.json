@@ -33,6 +33,22 @@
       "role": "stage"
     },
     {
+      "name": "to-business-requirements",
+      "role": "stage"
+    },
+    {
+      "name": "to-product-requirements",
+      "role": "stage"
+    },
+    {
+      "name": "to-entity-relationships",
+      "role": "stage"
+    },
+    {
+      "name": "to-decision-table",
+      "role": "stage"
+    },
+    {
       "name": "implement",
       "role": "stage"
     },

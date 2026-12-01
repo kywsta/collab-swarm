@@ -1,6 +1,6 @@
 ---
 name: to-backlog
-description: Write or update the delivery plan the board reads — milestones, the feature register, the human gates and the decisions register — from the project's product, design and API documents, ordered by dependency and cut so every lane has work on day one. Use when a project has no backlog, when product documents land or change, when the register has drifted from what is being built, or when a milestone must be resequenced.
+description: Write or update the delivery plan the board reads — milestones, the feature register and the human gates, with every open question recorded in the decision table — from the project's business, product, data, design and API documents, ordered by dependency and cut so every lane has work on day one. Use when a project has no backlog, when product documents land or change, when the register has drifted from what is being built, or when a milestone must be resequenced.
 ---
 
 # Write the Delivery Plan
@@ -11,7 +11,7 @@ This skill decides **what gets built, in what order, by whom, and what a human m
 
 ## 1. Read the ground
 
-Read `collab-swarm.yml` first: `backlog`, `sources`, `lanes`, `plans`, and `repositories` when this is a [hub](../../workflow/WORKFLOW.md#code-repositories) — then each row also says, in a `Repositories` column, which code repositories its work lands in. Then read the sources it names — every product document, the design index, the API contract, the domain vocabulary, the decisions register. A source marked `owned: true` is a contract this repository defines rather than consumes, which decides whether a gap in it becomes a gate or a row.
+Read `collab-swarm.yml` first: `backlog`, `sources`, `lanes`, `plans`, and `repositories` when this is a [hub](../../workflow/WORKFLOW.md#code-repositories) — then each row also says, in a `Repositories` column, which code repositories its work lands in. Then read the sources it names — the business requirements, every product document, the entity relationship document, the design index, the API contract, the domain vocabulary, the decision table. A source marked `owned: true` is a contract this repository defines rather than consumes, which decides whether a gap in it becomes a gate or a row.
 
 Then read what already exists, because a register written against an empty repository invents work that is already done:
 
@@ -42,7 +42,7 @@ A row is one **vertical outcome**: something a user can be shown, delivered by o
 
 - Merge two rows that would touch the same files for the same behaviour a week apart.
 - Split a row whose plan would not fit one focused agent context, or that mixes two outcomes a user would describe separately — usually along the flow, never along the layers.
-- Size relatively: `S`, `M`, `L`. The scale is for ordering and balancing lanes; calendar dates belong to the team, not to this file.
+- Size relatively: `Small`, `Medium`, `Large`. The scale is for ordering and balancing lanes; calendar dates belong to the team, not to this file.
 - Give each row a short kebab-case slug naming the outcome. The slug becomes a branch name and a plan directory, so it is chosen once and never renamed.
 
 Enabling work counts as a row when a user-visible outcome depends on it: the shell every screen mounts in, the shared component kit, the pipeline that runs the checks.
@@ -66,11 +66,11 @@ Done when the graph is acyclic, every lane has at least one row it can start on 
 
 ## 4. Name the human gates and the open questions
 
-A **gate** is work only a human can do: an account, a credential, a signing key, a contract another team owes, a product decision nobody has made. Give each one an id, a title, the person or role who owns it, what it blocks, and the steps that close it. A contract this repository owns (`owned: true` on its source) never becomes a gate: the row that needs the operation is the row that defines it.
+A **gate** is work only a human can do: an account, a credential, a signing key, a contract another team owes, a product decision nobody has made. Give each one an identifier (`GATE-<number>`), a title, the person or role who owns it, what it blocks, and the steps that close it. A contract this repository owns (`owned: true` on its source) never becomes a gate: the row that needs the operation is the row that defines it.
 
 A gate's tracker status is load-bearing: `open` hides every row that names it from everyone. So write `open` only where work genuinely cannot start. Where the work can proceed against a stand-in, record the decision to do so in the status cell instead, and let the row carry a deferred ticket for the real connection.
 
-A question the sources leave open goes to the decisions register with the id the rows cite, who asked it, and who answers. Where the team can proceed on a working assumption, record the assumption and what a different answer would change; the question stays open, and the rows stop being blocked by it.
+A question the sources leave open is recorded with `to-decision-table`: it becomes a `DECISION-<number>` row in the decision table, with who asked it and who answers, and the rows that wait for it cite that identifier in `Depends on`. The delivery plan itself holds no decisions. Where an existing plan still carries its own decision tables, offer to move them to the decision table, and move them only when the user agrees. Where the team can proceed on a working assumption, record the assumption and what a different answer would change; the question stays open, and the rows stop being blocked by it.
 
 Done when every gate has an owner and a status, every `open` gate genuinely stops the rows that name it, and every open question either carries a working assumption or is named as the reason a row is blocked.
 
@@ -88,7 +88,7 @@ A row whose citation no longer resolves — a document deleted or renamed, a sec
 
 The plan says **what** is being built and **who waits on whom**. How a feature is planned, implemented, reviewed and completed lives in the workflow contract; restating it here creates a second copy to keep true.
 
-Done when the file holds the milestones, the register, the gate tracker and the decisions register, every claimed and done slug survived unchanged, and nothing in it duplicates the workflow contract.
+Done when the file holds the milestones, the register and the gate tracker, every open question is a row in the decision table, every claimed and done slug survived unchanged, and nothing in it duplicates the workflow contract.
 
 ## 6. Verify and report
 
