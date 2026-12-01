@@ -11,6 +11,14 @@
   - Wrongly written data and a problem that exposes what must stay private go to the user first, before anything else.
   - In the delivery loop, a maker who repairs a failed acceptance criterion is told to find the cause first, with steps 2 to 5 of the skill.
 
+- **A skill that refactors delivered code.** Structure was judged only inside a feature's diff, and nothing looked at code already delivered. `refactor` does, in seven steps: set the scope, find the candidates, propose the list, make the safety net, change it in small steps, show that behaviour is the same, and report.
+  - **No evidence, no candidate.** A place is proposed because the records show a cost a reader can check — commits, copies, a rule, a review finding, a backlog row — or because nothing needs it.
+  - **Nothing changes before the user agrees to the list**, and the answer covers only the candidates it names.
+  - **The tests are the proof, so they are not bent.** They are shown to catch a break made on purpose in every place the change will touch, new ones are committed alone, and no test is edited in the commit that changes the code it protects.
+  - **A refactoring corrects nothing.** Behaviour that looks wrong is kept and goes to `investigate-defect`, and copies that differ are not made the same.
+  - **Four proofs before a review**: the checks pass, the tests were not changed, the product answers as before on real inputs, and the public interface is the same. Then `code-review` runs with "behaviour is unchanged" as a criterion.
+  - A change to a seam, a layer or something other programs rely on is a design change, and goes to the decision table or a plan.
+
 ## 0.7.0
 
 - **A guard, hooks and upkeep.** Every rule depended on an agent choosing to follow it, and nothing looked at a repository between features.

@@ -24,7 +24,7 @@ Done when both reviewers will inspect the same complete diff.
 
 ## 2. Load the feature contract
 
-Use the matching `requirements.md`, `specification.md`, and ticket files. For a small change, use its `change.md`, or the contract the user confirmed in the conversation: its acceptance criteria are the requirements and its out-of-scope list bounds the diff. If neither exists, use the issue or specification the user supplied. Skip the Feature axis only when no contract can be found, and state that limitation.
+Use the matching `requirements.md`, `specification.md`, and ticket files. For a small change, use its `change.md`, or the contract the user confirmed in the conversation: its acceptance criteria are the requirements and its out-of-scope list bounds the diff. For a refactoring, use the candidate the user agreed to from `refactor`, with the criterion that behaviour is unchanged: any change in what the product does is a blocking finding. If neither exists, use the issue or specification the user supplied. Skip the Feature axis only when no contract can be found, and state that limitation.
 
 Done when the requested behaviour and scope are explicit.
 

@@ -12,7 +12,7 @@ The backlog is one Markdown file — `backlog:` in `collab-swarm.yml` — holdin
 
 A row is planned from the [sources](#sources-of-truth), so a capability no source describes is shaped before it is registered: `new-feature` researches what exists, interviews until the behaviour is settled, writes the product, design and API documents, and hands the rows to `to-backlog`. The documents themselves — business requirements, product requirements, the entity relationship document and the decision table — each have a skill that writes them and a fixed way of linking to the others: see [project documents](DOCUMENTS.md). Before a document is approved, `review-documents` has it [judged by checkers who did not write it](DOCUMENTS.md#review-before-approval). A change to behaviour a source already describes skips that and goes straight to a plan.
 
-Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead. A problem whose cause nobody knows yet is a [defect](#defects): it is investigated before anything is changed.
+Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead. A problem whose cause nobody knows yet is a [defect](#defects): it is investigated before anything is changed. A change to how delivered code is built, with no change in what it does, is a [refactoring](#refactoring).
 
 ## Small changes
 
@@ -44,6 +44,29 @@ Three rules hold in every investigation:
 - **What looks like a defect may be a decision.** When a source describes the behaviour the reporter calls wrong, or no source describes it at all, the question goes to the [decision table](DOCUMENTS.md) or to `new-feature`, not to a repair.
 
 The repair goes to `small-change` when it fits one ticket, and to `deliver-change` or a backlog row when it does not. Data the defect has already written wrongly, and a problem that lets someone see or change what they must not, go to the user first. After the repair, the steps that showed the problem are run again against the real product.
+
+## Refactoring
+
+`refactor` improves the structure of code that is already delivered and leaves its behaviour exactly as it was. Inside a feature, structure is judged at review; this is for the code no diff is looking at.
+
+| Step | What it produces |
+| --- | --- |
+| 1. Set the scope | An area with a clean checkout, passing checks, and nobody else working in it |
+| 2. Find the candidates | Places where the structure has cost something, each with evidence a reader can check |
+| 3. Propose the list | One ranked table; the user chooses what is done |
+| 4. Make the safety net | Tests shown to catch a break made on purpose in every place the change will touch; new ones committed alone |
+| 5. Change it in small steps | One move for each commit, with the checks passing after each |
+| 6. Show that behaviour is the same | Four proofs, then `code-review` with "behaviour is unchanged" as a criterion |
+| 7. Report | What changed, the evidence measured again, and what was left |
+
+Four rules hold in every refactoring:
+
+- **No evidence, no candidate.** A place is proposed because the records show a cost — commits, copies, a rule, a review finding, a backlog row — or because nothing needs it: code nothing calls, a layer with one case. Code the agent would only have written another way is left alone.
+- **Nothing changes before the user agrees to the list.** The answer covers the candidates it names.
+- **A test is not edited in the commit that changes the code it protects.** Tests that pass before and after, unchanged, are the proof that behaviour is the same.
+- **A refactoring corrects nothing.** Behaviour that looks wrong is kept and reported, and goes to `investigate-defect`. Copies that differ are not made the same.
+
+A candidate that adds or removes a [seam](#rule-sets), moves code between layers, or changes something other programs rely on is a design change: it goes to the [decision table](DOCUMENTS.md) or to a plan. The work is committed on a branch of its own, and nothing is pushed or merged without the user.
 
 ## Package
 
