@@ -30,7 +30,7 @@ Done when the requested behaviour and scope are explicit.
 
 ## 3. Load standards
 
-Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule set's stack profile with its `## Architecture` section, the rule files installed for this repository, contributor guidance, documented coding standards, and the domain vocabulary and architecture decisions when they exist. Also use these Fowler-style smell heuristics as judgement calls, with repository rules taking precedence:
+Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule set's stack profile with its `## Architecture` section, the rule files installed for this repository, contributor guidance, documented coding standards, and the domain vocabulary and the decision table, architecture decisions included, when they exist. Also use these Fowler-style smell heuristics as judgement calls, with repository rules taking precedence:
 
 - **Mysterious Name:** a name hides its purpose.
 - **Duplicated Code:** the same logic shape occurs more than once.

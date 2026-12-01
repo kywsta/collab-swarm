@@ -28,6 +28,10 @@ const codeOf = (row: BoardRow): string => {
   return `${label}: ${repositories.map(describeProgress).join(', ')}`;
 };
 
+/** `milestone M2 Discovery`, but `MILESTONE-2 Discovery` alone: the full identifier already says what it is. */
+const milestoneLabel = (described: string) =>
+  /^milestone\b/i.test(described) ? described : `milestone ${described}`;
+
 export interface RenderOptions {
   now?: Date;
   lane?: string | null;
@@ -90,7 +94,7 @@ export function renderStatus(board: Board, options: RenderOptions = {}): string 
   lines.push(
     style.bold(
       `Delivery board · ${date(now)} · ` +
-        `milestone ${milestone === null ? 'all done' : board.register.describeMilestone(milestone)} · ` +
+        `${milestoneLabel(milestone === null ? 'all done' : board.register.describeMilestone(milestone))} · ` +
         `${counts.done} done · ${counts.inProgress} in progress · ` +
         `${counts.available} available · ${counts.blocked} blocked`,
     ),

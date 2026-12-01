@@ -14,6 +14,68 @@ import type { EmitContext } from './types.js';
 export const BLOCK_START = '<!-- collab-swarm:start -->';
 export const BLOCK_END = '<!-- collab-swarm:end -->';
 
+/** The documents a project is planned from, by source kind, and the skill that writes each. */
+const DOCUMENT_SKILLS: Record<string, { name: string; skill: string; optional?: boolean }> = {
+  business: { name: 'business requirements', skill: 'to-business-requirements' },
+  product: { name: 'product requirements', skill: 'to-product-requirements' },
+  data: { name: 'entity relationship document', skill: 'to-entity-relationships' },
+  decisions: { name: 'decision table', skill: 'to-decision-table' },
+  domain: { name: 'domain vocabulary', skill: 'domain-modeling' },
+  // The long form of a decision row: written only when a row is not enough, so never reported as missing.
+  architecture: { name: 'architecture decision records', skill: 'to-decision-table', optional: true },
+};
+
+/**
+ * How everything written in the project must read.
+ *
+ * Always loaded rather than kept behind a skill: it governs chat replies,
+ * documents, tables, diagrams, comments and commit messages alike, and a rule
+ * an agent has to go and fetch is a rule it applies to some of them.
+ */
+const READABILITY: string[] = [
+  '## Readability and visuals',
+  '',
+  'These rules apply to everything written here: chat replies, files, documents, tables, diagrams, code comments and commit messages.',
+  '',
+  '### Structure and visuals (critical)',
+  '',
+  '- **Structure.** Never use unstructured blocks of text. Organize all information with clear Markdown headers, bullet points and numbered lists.',
+  '- **Visual aids.** Proactively use structured Markdown tables and text-based diagrams (ASCII charts, flowcharts, or Mermaid) to compare options, present data, and make answers expressive and complete.',
+  '- **Language level.** Always write clear, accessible B2-level English. Avoid advanced vocabulary, complex idioms and slang.',
+  '',
+  '### No decoding (critical)',
+  '',
+  'The reader must never need to decode, look up, or guess what a text means.',
+  '',
+  'What to avoid:',
+  '',
+  '- Shortened or clipped words, abbreviations and acronyms. Wrong: Pri, Src, Reqs, Med. Right: Priority, Source, Requirements, Medium.',
+  '- Codes, symbols, single letters, or number schemes that stand for a word. Wrong: "L/M/H", "BR-04", "ADM-VOT-01". Right: "Low / Medium / High", "BUSINESS-RULE-04", "ADMIN-VOTING-01".',
+  '- Private shorthand, internal labels, or names you invented.',
+  '- Jargon when a plain word exists.',
+  '- Anything that needs a legend, key, or glossary to be understood.',
+  '',
+  'What to do instead:',
+  '',
+  '1. Choose the longer, clearer form every time. Clarity beats brevity.',
+  '2. Use the same strict standard everywhere text appears: table headers, cell values, labels, IDs, headings, file and variable names.',
+  '3. One word or symbol must have one meaning only. (Wrong: "M" meaning both "Must" and "Mockup".)',
+  '4. Defining a term on first use is a last resort for unavoidable technical terms. Keep the full words visible next to it: "single sign-on (SSO)".',
+  '5. Not enough space? Reword, restructure, or split the table. Never shorten words.',
+  '6. Exceptions: short forms that any reader already understands (for example e.g., i.e., etc., admin, config, ID, PDF, URL), and terms the user used first.',
+  '',
+  '### Check and repair',
+  '',
+  '- Before finishing, reread your output as a first-time reader with no context. Fix anything you had to decode.',
+  '- If existing material already uses shorthand, do not copy its style. Use plain words in your own text, and offer a change list for the old text. Do not change it without approval.',
+  '',
+  '### Problem solving and next steps',
+  '',
+  '- **Handling ambiguity.** For open questions or unclear instructions, do not guess. Always propose the best solution, the options, or mitigation strategies.',
+  '- **Action-oriented.** When reporting results where no questions remain, always give a concrete suggestion for the next action.',
+  '',
+];
+
 const table = (header: string[], rows: string[][]): string[] => [
   `| ${header.join(' | ')} |`,
   `| ${header.map(() => '---').join(' | ')} |`,
@@ -144,6 +206,14 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`to-rules` reads the repository and the official guidance for the versions it uses, proposes the conventions it is built by, and writes the agreed ones to `.collab-swarm/rules/<repository>/`; `npx collab-swarm rules` says when one has fallen behind',
         ],
         [
+          '`Write the business requirements for <area>` / `Write the product requirements` / `Draw the data model`',
+          '`to-business-requirements`, `to-product-requirements` and `to-entity-relationships` write the documents every plan is grounded in, each linked to the others; nothing enters a document the user did not confirm',
+        ],
+        [
+          '`Record this decision` / `What is decided about <X>?`',
+          '`to-decision-table` adds, answers, replaces or looks up a row in the decision table, then updates every document the decision applies to',
+        ],
+        [
           '`Compact the project history`',
           '`compact-history` folds finished plans and small changes into `HISTORY.md` beside the plans, promotes what still matters, and retires delivered milestones from the backlog — after the user agrees to the scope',
         ],
@@ -173,19 +243,62 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   rules.forEach((rule, index) => lines.push(`${index + 1}. ${rule}`));
   lines.push('');
 
+  lines.push(...READABILITY);
+
   const sources = Object.entries(config.sources);
   if (sources.length > 0) {
     lines.push('## Sources of truth');
     lines.push('');
     lines.push(
+      `Each document answers one question and links to the others; [\`${workflowRoot}/DOCUMENTS.md\`](${workflowRoot}/DOCUMENTS.md) says how they connect.`,
+    );
+    lines.push('');
+    lines.push(
       ...table(
-        ['Source', 'Where', 'Use it for'],
+        ['Source', 'Where', 'Use it for', 'Written with'],
         sources.map(([key, source]) => [
           `${source.label}${source.required ? ' *(required)*' : ''}`,
           source.paths.map((path) => `\`${path}\``).join(', '),
           source.use ?? key,
+          DOCUMENT_SKILLS[key] ? `\`${DOCUMENT_SKILLS[key]!.skill}\`` : 'the team',
         ]),
       ),
+    );
+    lines.push('');
+  }
+
+  const installed = new Set(packs.skills.map((skill) => skill.name));
+  const unwritten = Object.entries(DOCUMENT_SKILLS).filter(
+    ([key, document]) => !document.optional && !config.sources[key] && installed.has(document.skill),
+  );
+  if (unwritten.length > 0) {
+    lines.push(
+      'Not written yet here: ' +
+        unwritten.map(([, document]) => `${document.name} (\`${document.skill}\`)`).join(', ') +
+        '. The skill creates the document and adds it to the table above.',
+    );
+    lines.push('');
+  }
+
+  const decisionTable = config.sources.decisions?.paths[0];
+  if (decisionTable) {
+    lines.push('## Decision table');
+    lines.push('');
+    lines.push(
+      `Every decision in force — business, product, data and architecture — and every question still open is one row in [\`${decisionTable}\`](${decisionTable}). It is the only place decisions are listed.`,
+    );
+    lines.push('');
+    lines.push(
+      '- **Before planning or building**, search it for the topic. Build on a decision in force; follow a working assumption and say that it is one.',
+    );
+    lines.push(
+      '- **A question nothing answers** becomes a new row with `to-decision-table`, never a choice made in code or in a document.',
+    );
+    lines.push(
+      '- **An architecture decision that is hard to reverse** is a row too, written before the code that depends on it. A choice inside one feature stays in that plan\'s specification.',
+    );
+    lines.push(
+      '- **A decision changes the documents it applies to** in the same change, and each changed sentence cites the row.',
     );
     lines.push('');
   }

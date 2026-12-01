@@ -89,7 +89,7 @@ export class Board {
         blockers.push(
           gate
             ? `${register.describeGate(id)} (${gate.owner || 'no owner'}) is ${gate.status || 'open'}`
-            : `${id} is missing from the gate tracker`,
+            : `${register.label(id)} is missing from the gate tracker`,
         );
       }
       for (const id of row.decisions) {

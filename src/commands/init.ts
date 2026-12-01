@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { VERSION, flagBool, flagString, type Args } from '../cli.js';
 import {
   CONFIG_FILE,
@@ -12,6 +12,7 @@ import {
   type SourceConfig,
 } from '../config.js';
 import { Git } from '../core/git.js';
+import { Register } from '../core/register.js';
 import { askOptions, describePack, offerChecks, record } from '../attach.js';
 import { parseSelections } from '../options.js';
 import { bundledPacks, corePack, resolvePack, type Pack } from '../packs.js';
@@ -98,6 +99,19 @@ interface Ownership {
   use: string;
 }
 
+/**
+ * The one file that lists every decision and every open question.
+ *
+ * Seeded for a new project rather than left for later: an agent that has no
+ * dedicated place to look for decisions finds them scattered through the
+ * delivery plan and the requirements, or does not find them at all.
+ */
+const DECISION_TABLE = {
+  path: 'docs/decisions.md',
+  label: 'Decision table',
+  use: 'Every decision in force and every question still open, one row each: read it before planning or building',
+};
+
 /** Source suggestions, offered only when the repository already has the files. */
 const SOURCE_CANDIDATES: {
   key: string;
@@ -107,10 +121,28 @@ const SOURCE_CANDIDATES: {
   owns?: Ownership;
 }[] = [
   {
+    key: 'business',
+    label: 'Business requirements',
+    use: 'Why the project exists, who it serves, and the business rules and priorities the product answers to',
+    globs: ['docs/business-requirements', 'docs/brd', 'docs/business'],
+  },
+  {
     key: 'product',
     label: 'Product requirements',
     use: 'What the feature must do, and how it is judged',
-    globs: ['docs/prd', 'docs/product', 'docs/specs', 'docs/requirements'],
+    globs: ['docs/product-requirements', 'docs/prd', 'docs/product', 'docs/specs', 'docs/requirements'],
+  },
+  {
+    key: 'data',
+    label: 'Entity relationship document',
+    use: 'The entities, fields and relationships every feature shares',
+    globs: [
+      'docs/entity-relationships.md',
+      'docs/erd.md',
+      'docs/data-model.md',
+      'docs/entity-relationships',
+      'docs/erd',
+    ],
   },
   {
     key: 'design',
@@ -144,9 +176,15 @@ const SOURCE_CANDIDATES: {
   },
   {
     key: 'decisions',
-    label: 'Decisions register',
-    use: 'Open product questions and the working assumptions behind them',
-    globs: ['docs/decisions.md', 'docs/adr', 'docs/prd/decisions.md'],
+    label: DECISION_TABLE.label,
+    use: DECISION_TABLE.use,
+    globs: ['docs/decisions.md', 'docs/decision-table.md', 'docs/prd/decisions.md'],
+  },
+  {
+    key: 'architecture',
+    label: 'Architecture decision records',
+    use: 'The long form of an architecture decision: the options rejected and the consequences. Each has a row in the decision table',
+    globs: ['docs/architecture-decisions', 'docs/adr'],
   },
 ];
 
@@ -395,6 +433,15 @@ export async function run(args: Args): Promise<number> {
     assumeYes ||
     (await confirm(`\nCreate a delivery board backlog at ${backlogPath}?`, true));
 
+  // A project that already keeps its decisions somewhere keeps them there: a
+  // decisions source it declared, or the tables inside the backlog it has.
+  const existingBacklog = readTextOrNull(join(root, backlogPath)) ?? '';
+  const seedDecisions =
+    !sources.decisions && Register.parseDecisions(existingBacklog).size === 0;
+  if (seedDecisions) {
+    sources.decisions = { label: DECISION_TABLE.label, paths: [DECISION_TABLE.path], use: DECISION_TABLE.use };
+  }
+
   const config: Config = {
     ...DEFAULT_CONFIG,
     project: projectName,
@@ -418,6 +465,11 @@ export async function run(args: Args): Promise<number> {
   if (wantBacklog && !exists(join(root, backlogPath))) {
     writeText(join(root, backlogPath), backlogSeed(config));
     ok(`Wrote ${backlogPath} — fill in the feature register and the swarm has a board`);
+  }
+
+  if (seedDecisions && !exists(join(root, DECISION_TABLE.path))) {
+    writeText(join(root, DECISION_TABLE.path), seedTemplate('decisions.md', config, `# ${config.project} decision table\n`));
+    ok(`Wrote ${DECISION_TABLE.path} — every decision and open question, one row each`);
   }
 
   return applyAndReport(root, config, args, true, stack);
@@ -503,6 +555,9 @@ function applyAndReport(
   if (fresh) {
     out('  1. Open collab-swarm.yml and check the `checks:` commands run in this repository.');
     out(`  2. Fill in the feature register${config.backlog ? ` in ${config.backlog}` : ''}, one row per feature.`);
+    if (config.sources.decisions) {
+      out(`     Decisions and open questions go in ${config.sources.decisions.paths[0]}, one row each.`);
+    }
     out('  3. Commit the generated files so every teammate and agent shares them.');
     out('');
   }
@@ -540,17 +595,25 @@ function applyAndReport(
   return 0;
 }
 
-function backlogSeed(config: Config): string {
-  const core = corePack();
-  const template = join(core.dir, 'workflow', 'templates', 'backlog.md');
-  const text = readTextOrNull(template);
-  if (text === null) return `# ${config.project} delivery plan\n`;
-  const seeded = text
+/** A workflow template with the project's own names filled in. */
+function seedTemplate(name: string, config: Config, fallback: string): string {
+  const text = readTextOrNull(join(corePack().dir, 'workflow', 'templates', name));
+  if (text === null) return fallback;
+  const decisions = config.sources.decisions?.paths[0];
+  return text
     .replaceAll('{{project}}', config.project)
     .replaceAll('{{branchPrefix}}', config.git.branchPrefix)
     .replaceAll('{{remote}}', config.git.remote)
     .replaceAll('{{defaultBranch}}', config.git.defaultBranch)
-    .replaceAll('{{plans}}', config.plans);
+    .replaceAll('{{plans}}', config.plans)
+    .replaceAll(
+      '{{decisions}}',
+      decisions && config.backlog ? relative(dirname(config.backlog), decisions) : DECISION_TABLE.path,
+    );
+}
+
+function backlogSeed(config: Config): string {
+  const seeded = seedTemplate('backlog.md', config, `# ${config.project} delivery plan\n`);
   const names = Object.keys(config.repositories);
   return names.length > 0 ? withRepositories(seeded, names) : seeded;
 }

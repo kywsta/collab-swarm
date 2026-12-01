@@ -106,7 +106,7 @@ A signed-out visitor can browse and sign in with a PIN; every screen mounts in t
 
 | Slug | Title | Status | Completed | Commit | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `pin-sign-in` | Sign in with a mobile number and PIN | delivered | 2026-09-30 | 3f9c2a1b7d4e | Lockout after five attempts is ADR 0004. |
+| `pin-sign-in` | Sign in with a mobile number and PIN | delivered | 2026-09-30 | 3f9c2a1b7d4e | Lockout after five attempts is DECISION-4. |
 | `guest-home` | Browse the catalogue before signing in | superseded | 2026-09-12 | 81d0e6c2a9f3 | Replaced by `guest-home-v2`. |
 | `wallet-sync` | Sync the wallet in the background | dropped | 2026-08-20 | 5e7b19c0d2a4 | Abandoned at specification; the PRD no longer asks for it. |
 ```

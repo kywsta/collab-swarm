@@ -34,7 +34,7 @@ The verdicts are mechanical; three questions are not, and each needs the plan re
 **What lasts?** A plan holds three kinds of content, and only two of them outlive it:
 
 - *Product facts.* Normally already in the sources the requirements cite. A behaviour the requirements state, the code delivers, and no source holds — settled in an interview, or a working assumption that became the behaviour — would be lost with the plan.
-- *Lasting engineering decisions.* A specification choice that still constrains the code, such as an invariant, a boundary or a library committed to, belongs in the architecture decisions. Check whether delivery already recorded it there.
+- *Lasting engineering decisions.* A specification choice that still constrains the code, such as an invariant, a boundary or a library committed to, belongs in the decision table as an architecture decision. Check whether delivery already recorded it there.
 - *Everything else* — the ticket breakdown, sequencing, the test plan, answered questions about scope — is spent. Git keeps it; the history does not repeat it.
 
 **What is owed?** For each **deferred work** directory, the deferred ticket's gate, owner, and what it would deliver. It can become a backlog row of its own (its gate in `Depends on`, sized from the ticket), after which the plan is ready; or the plan stays until the gate closes.
@@ -63,7 +63,7 @@ Done when the user has said which of the proposal to carry out.
 
 Before anything is deleted, move what the user agreed to keep:
 
-- a lasting engineering decision into the architecture decisions, in `domain-modeling`'s [ADR format](../domain-modeling/ADR-FORMAT.md), citing the plan by its commit;
+- a lasting engineering decision into the decision table with `to-decision-table`, as a row that cites the plan by its commit, and with a [decision record](../to-decision-table/DECISION-RECORD-FORMAT.md) only when the row cannot carry the reasoning;
 - a product fact into the product source, only where that source is this project's own, worded as behaviour and not as history;
 - a lifted deferred ticket into the backlog as a row, following the [backlog format](../to-backlog/BACKLOG-FORMAT.md): a new slug naming the outcome, the plan's lane, its gate in `Depends on`, and its sources cell pointing at the plan's commit. Then the ticket is deleted with the plan, and the plan is ready.
 
@@ -91,7 +91,7 @@ Delete each compacted directory with `git rm -r`, so the deletion is staged with
 Then reconcile the backlog, changing nothing a live row needs:
 
 - a milestone whose every row is delivered loses its table, and its heading keeps one line pointing at its section of the history;
-- a gate or question on the retirable list leaves its table, together with the steps written under that gate's heading;
+- a gate or question on the retirable list leaves its table, together with the steps written under that gate's heading. Only a question kept inside the backlog is ever on that list: a row in the decision table stays there for good, because that file is the list of every decision;
 - a working assumption whose question is now answered is removed.
 
 Keep every row of a milestone that is still in progress, done or not: the board shows a milestone's progress from them. Never renumber an id or rename a slug.

@@ -1,6 +1,6 @@
 ---
 name: to-requirements
-description: Create a feature requirements file from the project's configured sources of truth — product documents, design indexes, API contracts, domain vocabulary and the decisions register.
+description: Create a feature requirements file from the project's configured sources of truth — business and product requirements, design indexes, API contracts, the entity relationship document, domain vocabulary and the decision table.
 ---
 
 # Write Feature Requirements
@@ -11,11 +11,13 @@ Write product behaviour into one readable `requirements.md`. Read the [workflow 
 
 Read `collab-swarm.yml` first: `sources:` declares which kinds of truth this project has, where each lives, and which are required. Then read them.
 
+- **business** — find the business rules and requirements the feature must obey, and cite each by its identifier.
 - **product** — find the requested feature and cite the file and heading.
+- **data** — find the entities the feature reads or writes in the entity relationship document, and cite each entity heading. An entity or a field the feature needs and the document lacks is added with `to-entity-relationships` before the plan relies on it.
 - **design** — search the index for every matching screen, component and node reference. Cite the index path, matching rows, and the references UI work will need. An index is a map, not the design: open the linked node when visual or interaction detail matters and the connector is available, and mark detail unverified when it is not.
 - **api** — inspect the operations this feature works with, in the contract file or in the connected server when the contract is exposed that way. List each operation and where it came from, marking the ones this feature adds when the source is `owned`.
 - **domain** — use the project's own words in stories, criteria and names. Add a term there before inventing one.
-- **decisions** — check whether an open question already has an answer or a working assumption.
+- **decisions** — search the decision table for the feature's topic. Build on a decision in force and cite its identifier; check whether an open question already has a working assumption.
 
 When the feature needs an operation no contract offers, `owned:` on that source decides which reading applies:
 
@@ -24,7 +26,7 @@ When the feature needs an operation no contract offers, `owned:` on that source 
 
 A project that declares no sources plans from the user's request and the existing code and tests, and says so in the Sources section.
 
-Product behaviour comes only from the sources. A question they leave open goes to the decisions register as a question and to this file's open questions, never into a decision made here. When that register already records a working assumption, build on it, cite the decision id, mark the criterion assumed, and keep the question listed so an answer changes a ticket rather than the plan.
+Product behaviour comes only from the sources. A question they leave open goes to the decision table as a question (`to-decision-table`) and to this file's open questions, never into a decision made here. When the table already records a working assumption, build on it, cite the decision identifier, mark the criterion assumed, and keep the question listed so an answer changes a ticket rather than the plan.
 
 Done when every required source is read or named as an open question.
 

@@ -23,7 +23,7 @@ import type { Board } from './board.js';
 import { Git } from './git.js';
 import { changeFile, listPlanDirs, readPlan, readTickets } from './plan.js';
 import { repositoryHandles, unknownRepository, type Repository, type RepositoryProgress } from './repositories.js';
-import { cells, normalizeHeader, Register, SEPARATOR_ROW } from './register.js';
+import { cells, mentionsId, normalizeHeader, Register, SEPARATOR_ROW } from './register.js';
 
 export const HISTORY_FILE = 'HISTORY.md';
 
@@ -314,19 +314,20 @@ function retirable(board: Board, liveText: string, retired: Set<string>): Retira
     .filter(([, slugs]) => slugs.every((slug) => board.find(slug)?.state === 'done'))
     .map(([id, rows]) => ({ id, name: register.milestoneName(id) ?? '', rows }));
 
-  const cited = (id: string) => new RegExp(`\\b${id}\\b`).test(liveText);
+  const cited = (id: string) => mentionsId(liveText, id);
 
   const gates = register
     .listGates()
     .filter((gate) => !register.gateBlocks(gate.id))
     .filter((gate) => !unfinished.some((row) => row.gates.includes(gate.id)) && !cited(gate.id))
-    .map(({ id, name, owner, status }) => ({ id, name, owner, status }));
+    .map(({ label, name, owner, status }) => ({ id: label, name, owner, status }));
 
   const decisions = register
     .listDecisions()
+    .filter((decision) => register.keptInBacklog(decision.id))
     .filter((decision) => decision.settledBy === 'answer' && !retired.has(decision.id))
     .filter((decision) => !unfinished.some((row) => row.decisions.includes(decision.id)) && !cited(decision.id))
-    .map(({ id, question }) => ({ id, question }));
+    .map(({ label, question }) => ({ id: label, question }));
 
   return { milestones, gates, decisions };
 }
