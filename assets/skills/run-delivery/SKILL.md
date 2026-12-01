@@ -50,10 +50,15 @@ Go back to step 1 until the loop prints a stop. Each kind of stop is the user's 
 | The plan is ready, and no code is written yet | A person reads the plan first | Present the plan in plain names. Continue only when the user says to build it, with `--approved` |
 | It must wait | A gate, an open question, or a blocking document finding | Report it, and who decides |
 | No agent could check a criterion | A person must check it by hand | Report which, and how |
-| A round limit was reached | Review or verification sent the work back too often | Report what is still open. Do not try again |
-| The plan is complete | Every ticket is settled, the review is clean, every criterion is verified, and the checks passed | Go to step 5 |
+| A round limit was reached | Review, verification or a failing build sent the work back too often | Report what is still open. Do not try again |
+| The feature is complete, and nothing is pushed yet | A person decides whether it leaves this checkout | Report what was built and how it was proven. Continue with `--approved` only when the user says to open the pull request |
+| The checks of the pull request have not finished | The build is running | Report it. Ask again later; do not wait in a loop |
+| The pull request is ready to merge | A person decides whether it is merged | Report its address. Continue with `--approved` only when the user says to merge |
+| The feature is merged, or complete where no pull request can be seen | The loop has nothing left to do | Go to step 5 |
 
-The last step is the program's own: with `npx collab-swarm run <slug>` and no `--next`, it runs the full project checks and marks the plan complete when they pass. You never edit `plan.yml` to say a feature is done.
+Completing the plan is the program's own step: with `npx collab-swarm run <slug>` and no `--next`, it runs the full project checks and marks the plan complete when they pass. You never edit `plan.yml` to say a feature is done.
+
+Each approval is the user's, and covers one gate. "Build it" does not mean "open the pull request", and "open the pull request" does not mean "merge it".
 
 Done when the loop has printed a stop and you have not worked past it.
 

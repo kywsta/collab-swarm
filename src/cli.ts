@@ -93,7 +93,7 @@ ${style.bold('Deliver')}
   plan <slug> [--title T]  Scaffold a feature plan package locally
   run <slug>               Deliver one claimed feature step by step, each step by a fresh agent
         [--next]           ...only show the next step and its instructions
-        [--approved]       ...the plan was read and may be built
+        [--approved]       ...a person says yes to the gate it stopped at: build, pull request, or merge
   validate [<plan-dir>]    Check the workflow contract and every plan
   audit [<document...>]    Check the documents against each other: links, identifiers, decisions
   reviews [<scope>]        Open document reviews, and the findings that block approval

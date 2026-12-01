@@ -69,6 +69,10 @@
       "role": "stage"
     },
     {
+      "name": "open-pull-request",
+      "role": "stage"
+    },
+    {
       "name": "whats-next",
       "role": "stage"
     },
