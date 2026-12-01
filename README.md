@@ -65,6 +65,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"Write the business requirements for the participant app"* | Reads the mockups, notes and messages you point at, interviews you for what is missing, and writes the business requirements document: goals, scope, a process diagram, business rules and prioritised requirements, each with an identifier in full words |
 | *"Write the product requirements"* / *"Draw the data model"* | Turns the business requirements into capabilities with named acceptance criteria and states, and the data into an entity relationship document with Mermaid diagrams — each capability linked to the requirement it delivers and the entities it uses |
 | *"Record this decision"* / *"What is decided about check-in?"* | Adds, answers or replaces a row in the decision table — the one file that lists every decision and open question — and updates every document the decision applies to |
+| *"Review the documents"* / *"Do these documents contradict each other?"* | Runs the audit, then three independent read-only checkers — a consistency checker, a user advocate and a domain expert — and shows every finding with the words it quotes. Nothing changes without a change list you approved |
 | *"Turn these PRDs into a delivery plan"* | Writes the milestones, the feature register, the human gates and the open decisions — ordered by dependency, cut so every lane has work on day one |
 | *"The BRDs changed — update the delivery plan"* | Finds every row and plan the changed sections reach, and sorts them by what each has already done: delivered work gets a follow-up row, plans in flight are revised, unstarted rows are reworked or retired |
 | *"What's next?"* | Reads the board, proposes the best unclaimed features, claims the one you pick |
@@ -256,13 +257,15 @@ npx collab-swarm repos [<slug>]          # a hub's code repositories, or one fea
 npx collab-swarm plan <slug>             # scaffold a plan package by hand
 
 npx collab-swarm validate                # the workflow contract and every plan
+npx collab-swarm audit [<document...>]   # the documents against each other: links, identifiers, decisions
+npx collab-swarm reviews [<scope>]       # open document reviews and their findings; --check exits 1 while one blocks approval
 npx collab-swarm history                 # what has been delivered, and what can be compacted
 npx collab-swarm impact [--since <ref>]  # which rows and plans a change to the sources reaches
 npx collab-swarm check [--focus <path>]  # your configured checks, in order; --repo <name> for one code repository
 npx collab-swarm doctor                  # what is installed, stale, or missing
 ```
 
-`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `packs`, `steps` and `validate` accept `--json`.
+`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `audit`, `reviews`, `packs`, `steps` and `validate` accept `--json`.
 
 The board reads the backlog, decisions and history — and the settings in `collab-swarm.yml` that locate them — from the remote's default branch, where claims are cut from, so every checkout sees the same one however far behind it is; `status` and `next` say when this checkout is behind, or when a fetch failed. `--working-tree` reads this checkout's backlog instead, to check a draft before it merges.
 
@@ -347,6 +350,47 @@ The whole contract is one file, `DOCUMENTS.md`, installed beside `WORKFLOW.md`. 
 Architecture decisions are rows too, in the same number series. One is recorded only when it is hard to reverse, surprising without context, and a real trade-off; a choice inside one feature stays in that plan's specification, and a convention of the code in the rule set. When two sentences cannot carry the options that were rejected, the row links to a decision record in `docs/architecture-decisions/`. Records a project already keeps, such as `docs/adr/`, stay where they are, and `to-decision-table` gives each one a row.
 
 A row moves between the three tables and keeps its identifier; none is ever deleted, and `compact-history` never retires one. The board reads the file: a feature row that names an open question with an empty `Working assumption` cell is offered to nobody. A project that already keeps a decisions table inside its delivery plan keeps working — both are read and merged — and `to-decision-table` offers to gather them into the one file.
+
+### The document review team
+
+An agent that writes a document is a poor judge of it: it reads what it meant, not what it wrote. So the documents are reviewed by a team that did not write them. Say *"Review the documents"*, and `review-documents` runs one program and three checkers:
+
+| Who checks | The question | What it finds |
+| --- | --- | --- |
+| `npx collab-swarm audit` | Do the links, the identifiers and the decision rows hold together? | A link to a file or heading that is not there, an identifier defined twice or never, a business requirement no product requirement mentions, a decision that names no document, a document too long to hold in one reading |
+| Consistency checker | Would two careful readers build the same product? | Two values for one fact, a decision the documents do not follow, one fact with two homes, one word with two meanings |
+| User advocate | Can every user group get through every journey as written? | A user who is stuck, lost or excluded, a situation nobody described, a group with no journey |
+| Domain expert | Built exactly as written, would this reach its goals in the real world? | A goal nothing causes, a design that contradicts the project's own research, a reward that points the wrong way, a success measure the data cannot show |
+
+```mermaid
+flowchart LR
+    AUDIT["Audit"] --> CHECKERS["Three checkers, each alone"]
+    CHECKERS --> RECORD["One record of findings"]
+    RECORD -- "the documents already hold the answer" --> REPAIR["Repair, after you approve the change list"]
+    RECORD -- "only the owner can choose" --> DECISION["Open question in the decision table"]
+    RECORD -- "only real users can show it" --> TEST["Open question that names the smallest test"]
+    REPAIR -- "check again, at most three rounds" --> CHECKERS
+```
+
+- **Each checker works alone.** It gets its brief and the files, and nothing of the conversation that wrote them. In Claude Code the three are installed as sub-agents in `.claude/agents/` with tools that read and none that write; other tools are handed the same briefs by the skill.
+- **A finding quotes the document**: the place, the exact words, and the words or the fact they conflict with. The coordinator opens every cited place before you see it, and drops a finding whose quote is not there.
+- **Nothing changes without you.** A repair comes as a change list; a choice goes to the decision table; a finding you dismiss is kept with your reason, so it is not raised again.
+- **The checkers are readers.** They can show that a design contradicts itself, its users or its evidence. They cannot show that real users succeed, and the report says so.
+- **The findings are a file, and a program reads it.** Each review keeps its record in `.collab-swarm/reviews/<scope>.md`: a work list first, then one block per finding. `npx collab-swarm reviews` lists every open finding, and `--check` exits 1 while one blocks approval, so a script or an agent loop stops before it builds from documents that are not ready.
+- **One reading is not cheap.** Each checker reads the whole scope. In the first trial, three checkers on one 2,300-line document used about 860,000 tokens, so the skill keeps a scope to about 3,000 lines and tells you how many scopes a full review needs.
+
+What the team is told about your project is three lines in `collab-swarm.yml`. `review-documents` asks for them the first time it runs:
+
+```yaml
+team:
+  domainExpert:
+    field: Teaching English as a foreign language to children and adults
+    evidence:
+      - docs/reference/**/*.md      # the research this project relies on
+  userAdvocate:
+    users:
+      - docs/business-requirements/**/*.md   # where the user groups are described
+```
 
 ### Readability rules for every agent
 

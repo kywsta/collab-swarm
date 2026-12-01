@@ -88,6 +88,42 @@ const claudeSettings = (context: EmitContext) =>
     2,
   )}\n`;
 
+/**
+ * A named sub-agent for each checker a skill starts, for a tool that has them.
+ *
+ * The file only points at the brief inside the skill, as a saved command points
+ * at its skill, so a checker behaves the same whichever tool runs it. What the
+ * file adds is the limit the brief can only ask for: these agents are given
+ * tools that read and none that write.
+ */
+function agentFiles(context: EmitContext, dir: string, skillRoot: string): Emission[] {
+  const installed = new Map(context.skills.map((skill) => [skill.name, skill]));
+  return context.packs.packs
+    .flatMap((pack) => pack.agents.map((agent) => ({ agent, pack })))
+    .filter(({ agent, pack }) => installed.get(agent.skill)?.pack === pack.name)
+    .map(({ agent }) => {
+      const brief = `${skillRoot}/${agent.skill}/${agent.brief}`;
+      const front = toYaml({ name: agent.name, description: agent.description, tools: 'Read, Grep, Glob' }).trimEnd();
+      return managed(
+        `${dir}/${agent.name}.md`,
+        [
+          '---',
+          front,
+          '---',
+          '',
+          `You are the ${agent.name.replace(/-/g, ' ')} of this project's document review team.`,
+          '',
+          `Your brief is \`${brief}\`. Read it first, with the findings format beside it, and follow it exactly.`,
+          '',
+          '- You are given the files to check and the settings you need. You are not given the conversation that led here, and you do not need it.',
+          '- You read and report. You change no file and you decide nothing about the product.',
+          '- Your reply is your report, in the form the brief asks for: a verdict, a coverage list, and the findings.',
+          '',
+        ].join('\n'),
+      );
+    });
+}
+
 export const claude: Target = {
   id: 'claude',
   label: 'Claude Code',
@@ -100,6 +136,7 @@ export const claude: Target = {
     return [
       ...workflowFiles(context, '.claude'),
       ...[...rules].map(([name, content]) => managed(`.claude/rules/${name}`, content)),
+      ...agentFiles(context, '.claude/agents', '.claude/skills'),
       block('CLAUDE.md', renderMemoryBlock(context, '.claude/workflow')),
       seed('.claude/settings.json', claudeSettings(context)),
     ];

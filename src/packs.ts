@@ -82,6 +82,25 @@ export interface SkillEntry {
   vars: OptionVars;
 }
 
+/**
+ * A checker a skill starts as a sub-agent of its own.
+ *
+ * Its instructions are a brief inside the skill that uses it, so there is one
+ * source of behaviour for every tool. A tool with named sub-agents also gets a
+ * small file that points at the brief and limits the agent to reading; the
+ * others are handed the brief by the skill.
+ */
+export interface AgentEntry {
+  /** Kebab-case name the skill starts it by: `user-advocate`. */
+  name: string;
+  /** One line telling the host when to use it. */
+  description: string;
+  /** The skill that starts it, and whose directory holds the brief. */
+  skill: string;
+  /** The brief's file name inside that skill. */
+  brief: string;
+}
+
 export interface RuleEntry {
   /** File name, such as `api-integration.md`. */
   file: string;
@@ -129,6 +148,8 @@ export interface Pack {
   spec: string;
   skills: SkillEntry[];
   rules: RuleEntry[];
+  /** Read-only checkers its skills start as sub-agents. */
+  agents: AgentEntry[];
   /** Checks a project is offered when the pack is added. */
   checks: PackCheck[];
   /**
@@ -310,6 +331,18 @@ export function loadPack(
     .map((file) => readRule(join(rulesRoot, file), file, owner))
     .filter((rule): rule is RuleEntry => rule !== null);
 
+  const agents: AgentEntry[] = [];
+  for (const item of Array.isArray(manifest.agents) ? manifest.agents : []) {
+    const entry = asDict(item);
+    const agentName = entry && asString(entry.name);
+    const skill = entry && asString(entry.skill);
+    const brief = entry && asString(entry.brief);
+    // An agent whose skill was ruled out, or whose brief is not there, has nothing to follow.
+    if (!entry || !agentName || !skill || !brief) continue;
+    if (!skills.some((candidate) => candidate.name === skill) || !exists(join(skillsRoot, skill, brief))) continue;
+    agents.push({ name: agentName, description: asString(entry.description) ?? '', skill, brief });
+  }
+
   return {
     name,
     title: asString(manifest.title) ?? name,
@@ -318,6 +351,7 @@ export function loadPack(
     spec,
     skills,
     rules,
+    agents,
     checks: readChecks(manifest.checks, selections),
     detect: asStringList(manifest.detect),
     options: declaredOptions,

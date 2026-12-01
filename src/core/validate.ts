@@ -6,6 +6,8 @@ import { readPackFile, ticketSkills } from '../packs.js';
 import { unresolvedMarkers, unresolvedVars } from '../options.js';
 import { exists, listDirs, listFiles, readTextOrNull } from '../util/fs.js';
 import { isSlug, readFrontMatter } from '../util/yaml.js';
+import { filesMatching } from './audit.js';
+import { readReviews } from './reviews.js';
 import { Git } from './git.js';
 import { countsAsDone, historyFindings, historyPath, parseHistory } from './history.js';
 import { driftCheck, type DriftCheck } from './impact.js';
@@ -647,6 +649,25 @@ export function validateRepository(
           "this project's own register is written here either way. " +
           'The flag belongs on a contract a feature reads or extends, such as `api`.',
       );
+    }
+
+    // A checker told to read files that are not there reviews against nothing, and says so only if asked.
+    for (const [setting, patterns] of [
+      ['team.domainExpert.evidence', config.team.domainExpert.evidence],
+      ['team.userAdvocate.users', config.team.userAdvocate.users],
+    ] as const) {
+      for (const pattern of patterns) {
+        if (filesMatching(root, [pattern]).length > 0) continue;
+        findings.warn(
+          join(root, CONFIG_FILE),
+          `\`${setting}\` names \`${pattern}\`, which matches no file, so the document review has nothing to read there`,
+        );
+      }
+    }
+
+    // A record nobody can read by program hides its open findings from every loop that asks.
+    for (const record of readReviews(root)) {
+      for (const problem of record.problems) findings.warn(join(root, record.path), problem);
     }
 
     if (config.backlog && !exists(inRoot(root, config.backlog))) {

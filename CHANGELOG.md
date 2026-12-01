@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **A document review team.** The agent that wrote a document was also the only one that judged it, so a design could contradict another document, leave a user group with no way through, or promise an outcome nothing in it would cause, and nobody was asked to look. `review-documents` now has every document judged by readers who did not write it.
+  - **Three checkers, each with a fresh context and no right to edit.** The **consistency checker** builds a table of every stated value and compares the rows that share a subject. The **user advocate** writes one card per user group from the documents' own words and walks every journey as each of them, step by step. The **domain expert** traces each promised outcome to the chain of capabilities that should cause it, and holds that chain against the project's own research first and the settled knowledge of the field second.
+  - **`npx collab-swarm audit`** finds what a program can find, before the checkers read: a link to a file or a heading that does not exist, an identifier defined twice, an identifier cited and never defined, a business requirement no product requirement mentions, a decision in force that names no document, and a document past 400 lines. It reads the working tree, takes document paths to narrow the report, accepts `--json`, and exits 1 only on a problem.
+  - **One format for every finding**: the place, the exact words, what they conflict with, why it matters, and a route — `Repair`, `Decision needed` or `Evidence needed`. The coordinator opens every cited place and drops a finding whose quote is not there. A repair needs an approved change list, a choice becomes an open question in the decision table, and a dismissed finding keeps the owner's reason.
+  - **A review record a program can read.** The findings of one scope live in `.collab-swarm/reviews/<scope>.md`: a work list first — the questions for the owner in order, the tests that would give missing evidence, the prepared edits that wait for a detail — then one block per finding. **`npx collab-swarm reviews`** lists every open finding, `--check` exits 1 while one blocks approval, and `validate` warns about a record whose summary table a program cannot rely on.
+  - **A numbered change list.** A repair is shown as edits with the words there now, the words to change them to, and the rule each follows, with a table of the other documents and mockups that still show the old wording. A repair that needs even one detail no document holds is a decision, not a repair.
+  - **`team:` in `collab-swarm.yml`** tells the checkers about the project: the field the product must succeed in, the documents that hold its evidence, and the documents that describe its users. `validate` warns when one of them names no file.
+  - **Named sub-agents for Claude Code.** `sync` writes `.claude/agents/consistency-checker.md`, `user-advocate.md` and `domain-expert.md`, limited to tools that read. A pack declares such checkers under `agents` in its manifest. Other tools are handed the same briefs by the skill.
+  - The agent guide gains a **Document review team** section, `DOCUMENTS.md` gains **Review before approval**, and the three document-writing skills end by offering the review instead of judging their own work.
+
 ## 0.5.0
 
 - **Four document skills, linked to each other.** The workflow planned every feature from "the sources" and said little about how those sources are written, so each project invented its own shape and its own way of pointing from one document to the next.

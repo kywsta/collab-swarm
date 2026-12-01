@@ -92,6 +92,9 @@ ${style.bold('Deliver')}
   repos [<slug>] [--open]  The code repositories a hub coordinates, or one feature's branches in them
   plan <slug> [--title T]  Scaffold a feature plan package locally
   validate [<plan-dir>]    Check the workflow contract and every plan
+  audit [<document...>]    Check the documents against each other: links, identifiers, decisions
+  reviews [<scope>]        Open document reviews, and the findings that block approval
+        [--check]          ...exit 1 while one does, so a script or a loop stops there
   history                  What has been delivered, and what can be compacted
   impact [--since <ref>]   Which rows and plans a change to the sources reaches
   check [--focus <path>]   Run the project's configured checks
@@ -116,6 +119,10 @@ async function dispatch(args: Args): Promise<number> {
       return (await import('./commands/sync.js')).run(args);
     case 'validate':
       return (await import('./commands/validate.js')).run(args);
+    case 'audit':
+      return (await import('./commands/audit.js')).run(args);
+    case 'reviews':
+      return (await import('./commands/reviews.js')).run(args);
     case 'pull':
       return (await import('./commands/pull.js')).run(args);
     case 'status':

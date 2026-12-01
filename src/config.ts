@@ -79,6 +79,27 @@ export interface RepositoryConfig {
   packOptions: Record<string, Selections>;
 }
 
+/**
+ * What the document review team needs to know about this project.
+ *
+ * The three checkers are the same everywhere; what differs is the field the
+ * product must work in, the research it is held to, and who its users are.
+ * Recorded here rather than asked each time, so two reviews of the same
+ * document are judged against the same standard.
+ */
+export interface TeamConfig {
+  domainExpert: {
+    /** The field the product must succeed in: "Teaching English as a foreign language". */
+    field: string | null;
+    /** Globs of the documents the project treats as evidence in that field. */
+    evidence: string[];
+  };
+  userAdvocate: {
+    /** Globs of the documents that describe the user groups. */
+    users: string[];
+  };
+}
+
 export interface Config {
   version: number;
   project: string;
@@ -104,6 +125,8 @@ export interface Config {
    * produces the same skills, rules and prose without another interview.
    */
   packOptions: Record<string, Selections>;
+  /** The document review team's settings; empty until `review-documents` first asks. */
+  team: TeamConfig;
 }
 
 export interface LoadedConfig {
@@ -127,6 +150,7 @@ export const DEFAULT_CONFIG: Config = {
   repositories: {},
   packs: [],
   packOptions: {},
+  team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
 };
 
 function parsePackOptions(raw: unknown): Record<string, Selections> {
@@ -209,6 +233,20 @@ function parseRepositories(raw: unknown, git: GitConfig): Record<string, Reposit
   return repositories;
 }
 
+function parseTeam(raw: unknown): TeamConfig {
+  const team = asDict(raw) ?? {};
+  const expert = asDict(team.domainExpert) ?? {};
+  const advocate = asDict(team.userAdvocate) ?? {};
+  return {
+    domainExpert: { field: asString(expert.field), evidence: asStringList(expert.evidence) },
+    userAdvocate: { users: asStringList(advocate.users) },
+  };
+}
+
+/** True when the project has told the review team anything about itself. */
+export const teamConfigured = (team: TeamConfig) =>
+  team.domainExpert.field !== null || team.domainExpert.evidence.length > 0 || team.userAdvocate.users.length > 0;
+
 export function parseConfig(text: string): Config {
   const raw = asDict(parseYaml(text));
   if (!raw) throw new CliError(`${CONFIG_FILE} must contain a YAML mapping.`);
@@ -231,6 +269,7 @@ export function parseConfig(text: string): Config {
     repositories: parseRepositories(raw.repositories, gitConfig),
     packs: asStringList(raw.packs),
     packOptions: parsePackOptions(raw.packOptions),
+    team: parseTeam(raw.team),
   };
 }
 
@@ -283,6 +322,20 @@ export function serializeConfig(config: Config): string {
   }
   if (config.packs.length) body.packs = config.packs;
   if (Object.keys(config.packOptions).length) body.packOptions = config.packOptions;
+  if (teamConfigured(config.team)) {
+    const { domainExpert, userAdvocate } = config.team;
+    body.team = {
+      ...(domainExpert.field !== null || domainExpert.evidence.length
+        ? {
+            domainExpert: {
+              ...(domainExpert.field !== null ? { field: domainExpert.field } : {}),
+              ...(domainExpert.evidence.length ? { evidence: domainExpert.evidence } : {}),
+            },
+          }
+        : {}),
+      ...(userAdvocate.users.length ? { userAdvocate: { users: userAdvocate.users } } : {}),
+    };
+  }
 
   return [
     '# collab-swarm — how humans and agents deliver features in this repository.',
