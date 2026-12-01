@@ -70,7 +70,8 @@ function startAgent(root: string, template: string, prompt: string): number {
   if (!program) throw new CliError(`\`run.command\` in ${CONFIG_FILE} is empty.`);
   const named = rest.some((part) => part.includes('{prompt}'));
   const args = named ? rest.map((part) => part.replaceAll('{prompt}', prompt)) : [...rest, prompt];
-  const result = spawnSync(program, args, { cwd: root, stdio: 'inherit' });
+  // No input is passed: an agent that waits for a pipe to close would hold every step up.
+  const result = spawnSync(program, args, { cwd: root, stdio: ['ignore', 'inherit', 'inherit'] });
   if (result.error) throw new CliError(`Could not start \`${program}\`: ${result.error.message}`, 1, `Check \`run.command\` in ${CONFIG_FILE}.`);
   return result.status ?? 1;
 }
@@ -186,7 +187,9 @@ export async function run(args: Args): Promise<number> {
       for (const finding of findings.errors) out(`  ${style.red('·')} ${style.bold(finding.path)}: ${finding.message}`);
       return 1;
     }
-    if (fingerprint(state) === before) {
+    // An agent that raised a new question changed no stage and still did its work: the stop it caused is the answer.
+    const after = nextStep(state, options);
+    if (fingerprint(state) === before && after.kind === 'step' && after.step === next.step && after.title === next.title) {
       fail(`The step changed nothing the loop can see: no stage, ticket, finding or result moved.`);
       out(`  ${style.dim('Next:')} Read the agent's reply above. The loop stops rather than repeat a step that made no progress.`);
       return 1;

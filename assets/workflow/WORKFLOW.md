@@ -234,11 +234,13 @@ flowchart TD
 
 **A maker never approves its own work.** Each step is one agent with a fresh context. The agent that repaired a finding sets it to `Repaired`; only the next review sets it to `Confirmed`, and only the verifier writes `Pass`.
 
+A plan that an agent marked `blocked` does not need a hand edit to continue. While a gate or a question of the row is open, the loop names it and stops. Once the row has nothing open, the loop offers the step again, and that agent first checks that the reason is gone.
+
 The loop stops, and says what a person must do, when:
 
 - **the plan is ready** and nobody has read it yet. `--approved` continues; `run.approve.plan: auto` in `collab-swarm.yml` removes this stop;
 - **the feature must wait**: a gate is open, a question has neither an answer nor a working assumption, or a document the row is planned from has an open finding that blocks approval (`npx collab-swarm reviews`);
-- **the plan says it is blocked**, or no ticket can start;
+- **no ticket can start**, because the ones left are blocked;
 - **no agent could check a criterion**: a person checks it and writes `Accepted by <name>`;
 - **a round limit is reached**: review or verification sent the work back `run.maxRounds` times (3 unless set);
 - **a step changed nothing**, left a plan that does not validate, or the agent ended with an error.

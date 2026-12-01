@@ -220,7 +220,17 @@ describe('the next step of a delivery', () => {
     const stop = next({ 'plan.yml': PLAN('implementation', 'in-progress') }, { blockers: ['GATE-2 Customer API contract is open'] });
     assert.equal(stop.reason, 'blocked');
     assert.match(stop.message, /GATE-2 Customer API contract is open/);
-    assert.equal(next({ 'plan.yml': PLAN('specification', 'blocked') }).reason, 'blocked');
+    const waiting = next({ 'plan.yml': PLAN('requirements', 'blocked') }, { blockers: ['DECISION-2 has neither an answer nor a working assumption'] });
+    assert.equal(waiting.reason, 'blocked');
+    assert.match(waiting.message, /DECISION-2 has neither an answer/);
+  });
+
+  it('offers a blocked plan its step again once nothing blocks the row, and tells the agent to check first', () => {
+    const step = next({ 'plan.yml': PLAN('requirements', 'blocked') });
+    assert.equal(step.step, 'plan');
+    assert.match(step.prompt, /^The plan says `status: blocked`, and nothing in the delivery plan blocks this feature now/);
+    assert.match(step.prompt, /When something still blocks it, change nothing/);
+    assert.doesNotMatch(next({ 'plan.yml': PLAN('requirements', 'in-progress') }).prompt, /status: blocked`, and nothing/);
   });
 
   it('never reads a file it cannot understand as good news', () => {

@@ -223,14 +223,28 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
     return stop('no-plan', `No plan at ${dir}/plan.yml.`, `Claim the row first: npx collab-swarm claim ${slug}`);
   }
   if (plan.stage === 'complete') {
-    return stop('done', `"${plan.title}" is complete: every ticket is settled, the review is clean, and every acceptance criterion is verified.`, 'Open the pull request.');
-  }
-  if (plan.status === 'blocked') {
-    return stop('blocked', `The plan says it is blocked at the ${plan.stage} stage.`, `Read the open questions in ${dir}/requirements.md and the decision table, answer them, and set the status back to in-progress.`);
+    return stop('done', `"${plan.title}" is complete: every ticket is settled, the review is clean, and every acceptance criterion is verified.`, 'Commit the plan files that changed, then open the pull request.');
   }
   if (state.blockers.length > 0) {
     return stop('blocked', `"${plan.title}" must wait: ${state.blockers.join('; ')}.`, 'Close the gate, answer the question, or settle the finding. Then run again.');
   }
+  // A plan an agent marked blocked, with nothing in the delivery plan blocking it any more: the
+  // questions were probably answered. The step is offered again, and told to check that first.
+  const resume = plan.status === 'blocked' ? RESUME : null;
+  const offer = (next: Next): Next =>
+    resume !== null && next.kind === 'step' && next.prompt !== null ? { ...next, prompt: `${resume}\n\n${next.prompt}` } : next;
+  return offer(stepFor(state, options));
+}
+
+const RESUME =
+  'The plan says `status: blocked`, and nothing in the delivery plan blocks this feature now. First read why it was blocked: the open questions in the requirements, and the decision table. ' +
+  'When each one has an answer or a working assumption, set `status: in-progress` and carry on with the step below, building on those answers. ' +
+  'When something still blocks it, change nothing, and say exactly what is needed and who decides.';
+
+function stepFor(state: DeliveryState, options: NextOptions): Next {
+  const { tickets, review, verification, slug, dir } = state;
+  const plan = state.plan!;
+  const { settings } = options;
 
   // Planning: one pass, by one agent, up to a plan a person can read.
   if (plan.stage === 'requirements' || plan.stage === 'specification' || (plan.stage === 'tickets' && plan.status !== 'ready')) {
@@ -275,7 +289,7 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
       again
         ? `\`${dir}/${REVIEW_FILE}\` exists. For each finding with the status \`Repaired\`, read the code again: set it to \`Confirmed\` when the problem is gone, or back to \`Open\` with one sentence saying what is still wrong. Add any new finding the repairs caused. Add 1 to \`Round\`.`
         : `Write every finding to \`${dir}/${REVIEW_FILE}\` in the review file format of the workflow's ARTIFACTS.md, with \`Round\` 1. A review with no findings still writes the file, with an empty table.`,
-      'Repair nothing. Change no code.',
+      'Repair nothing. Change no code. Commit the file you wrote and the stage change in `plan.yml`, the way this repository commits, so the next step starts from a clean checkout.',
     ]);
   }
   if (review.unknown.length > 0) {
@@ -287,7 +301,7 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
     }
     return step('repair', 'maker', `Repair ${review.open.length} blocking review finding${review.open.length === 1 ? '' : 's'}`, [
       `The review of the \`${slug}\` plan found blocking problems. They are the rows of \`${dir}/${REVIEW_FILE}\` with the severity \`Blocking\` and the status \`Open\`: ${list(review.open)}.`,
-      'Repair each one test-first, with the `implement` skill\'s discipline, and run the project checks. Set the status of each finding you repaired to `Repaired`. Do not change a finding\'s wording, and do not set anything to `Confirmed`: the reviewer does that.',
+      'Repair each one test-first, with the `implement` skill\'s discipline, run the project checks, and commit the repair. Set the status of each finding you repaired to `Repaired`. Do not change a finding\'s wording, and do not set anything to `Confirmed`: the reviewer does that.',
       'A finding you believe is wrong stays `Open`; say why in your reply.',
     ]);
   }
@@ -300,7 +314,7 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
       again
         ? `\`${dir}/${VERIFICATION_FILE}\` exists. Check again every criterion whose result is \`Repaired\`, and any criterion the repair could have touched. Add 1 to \`Round\`.`
         : `Write the result to \`${dir}/${VERIFICATION_FILE}\`, with \`Round\` 1.`,
-      'Repair nothing. Change no code.',
+      'Repair nothing. Change no code. Commit the file you wrote and the stage change in `plan.yml`, the way this repository commits, so the next step starts from a clean checkout.',
     ]);
   }
   if (verification.unknown.length > 0) {
@@ -315,7 +329,7 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
     }
     return step('repair', 'maker', `Repair ${verification.failed.length} failed acceptance criteri${verification.failed.length === 1 ? 'on' : 'a'}`, [
       `The verification of the \`${slug}\` plan failed for: ${list(verification.failed)}. \`${dir}/${VERIFICATION_FILE}\` says how each was checked and what happened.`,
-      'Repair each one test-first, with the `implement` skill\'s discipline, and run the project checks. Set the result of each criterion you repaired to `Repaired`. Do not set anything to `Pass`: the verifier does that.',
+      'Repair each one test-first, with the `implement` skill\'s discipline, run the project checks, and commit the repair. Set the result of each criterion you repaired to `Repaired`. Do not set anything to `Pass`: the verifier does that.',
     ]);
   }
   if (verification.unchecked.length > 0) {
