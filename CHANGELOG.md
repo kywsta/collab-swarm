@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - **A delivery loop.** Every stage of a feature was started by a person, and the agent that built a ticket was the one that said it was done. `npx collab-swarm run <slug>` now delivers one claimed feature step by step — plan, build one ticket, review, repair, verify, checks — and gives each step to an agent with a fresh context.
   - **The next step is read from the plan's files, never from an agent's word**: the stage in `plan.yml`, the ticket statuses, the findings in `review.md` and the results in `verification.md`. `run --next` prints the step, who carries it out and its full instructions; `--json` gives the same as data.
