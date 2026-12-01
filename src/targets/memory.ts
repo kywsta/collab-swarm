@@ -230,6 +230,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`review-documents` runs the audit and three independent read-only checkers, shows every finding with the words it quotes, and changes a document only from a change list the user approved',
         ],
         [
+          '`Release <version>` / `What would the next release contain?`',
+          '`release` reads how this repository released before, checks that the default branch is ready, lists what is in the release from the records, and proposes the version, the notes and the plan. It then does only the steps the user said yes to, never moves a pushed tag, and never publishes a package or deploys without a yes for that step',
+        ],
+        [
           '`Look after the repository` / `What has gone stale?`',
           '`upkeep` runs the upkeep report, repairs what is mechanical after the user agrees, and turns the rest into feature rows or questions for the owner; it never upgrades a major version on its own',
         ],

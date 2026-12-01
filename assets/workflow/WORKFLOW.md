@@ -318,6 +318,27 @@ One `--approved` lets the loop through one gate, the one it last stopped at; it 
 
 The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged. Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
 
+## Releases
+
+The delivery loop ends at a merge. It makes no tag and no release, because a version number is a promise to the people who use the product, and a person makes it. `release` does the work when the user asks for one.
+
+| Step | What it produces |
+| --- | --- |
+| 1. Learn how this repository releases | One table, read from the last release: where the version is written, the change log, the tag, and what a tag starts |
+| 2. Check that it is ready | The default branch, clean and level with the remote, with the guard and the checks passing, and a look at what would be published. A check that could not be run is said so |
+| 3. List what is in it | Every commit since the last tag, sorted into breaking, added, changed, fixed and internal |
+| 4. Propose | The version, the release notes, and a plan of every step with what it makes public |
+| 5. Prepare it | One commit that holds the whole release |
+| 6. Make it public | The steps the user said yes to, each one looked at before the next |
+| 7. Check it from outside | The release fetched the way a user would, and seen to work |
+
+Four rules hold in every release:
+
+- **The repository's own way.** The method is read from the last release, not brought along. A first release proposes one, and the agreed method becomes a row of the [decision table](DOCUMENTS.md).
+- **The notes come from the records.** Every item names its commit or pull request, and the commits are read for what they change, not only for what their messages say. A breaking item says what the user must do.
+- **The user sees the plan first, and a yes covers what they saw.** Publishing a package and deploying need a yes of their own, given after the user was told that the step publishes or deploys. Pushing a tag that starts either one is that step, and the tag is not created before that yes.
+- **A pushed tag is never moved or deleted.** A release that turns out wrong gets a new version that repairs it.
+
 ## Guard, hooks and upkeep
 
 A rule an agent has to remember is a rule it follows most of the time. Three commands turn the rules a program can check into something that is checked.

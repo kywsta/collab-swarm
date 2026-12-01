@@ -101,6 +101,10 @@
       "role": "stage"
     },
     {
+      "name": "release",
+      "role": "stage"
+    },
+    {
       "name": "tdd",
       "role": "ticket"
     },
