@@ -81,4 +81,6 @@ Reread the document as a developer who joined today: fix every word that needs d
 
 Report in plain words: the capabilities added or changed, in a table with the business requirement each traces to; the business requirements still without a capability; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog`, to put the new capabilities on the delivery board.
 
+You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
+
 Done when `validate` passes, the report names what changed and what it reaches, and the user knows the next action.

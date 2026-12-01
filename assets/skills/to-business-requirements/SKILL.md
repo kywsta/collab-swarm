@@ -79,4 +79,6 @@ Reread the document as a stakeholder who was in no meeting: fix every word that 
 
 Report in plain words: what the document now says, in a short list; the requirements added, changed or withdrawn, in a table; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually who must approve the document, or `to-product-requirements` for the area.
 
+You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
+
 Done when `validate` passes, the report names what changed and what it reaches, and the user knows the next action.

@@ -49,6 +49,10 @@
       "role": "stage"
     },
     {
+      "name": "review-documents",
+      "role": "stage"
+    },
+    {
       "name": "implement",
       "role": "stage"
     },
@@ -95,6 +99,26 @@
     {
       "name": "wizard",
       "role": "reference"
+    }
+  ],
+  "agents": [
+    {
+      "name": "consistency-checker",
+      "skill": "review-documents",
+      "brief": "CONSISTENCY-CHECKER.md",
+      "description": "Read-only checker for the review-documents skill. Finds where the project's documents contradict each other or a decision in force. Use only when review-documents starts it with a scope of files."
+    },
+    {
+      "name": "user-advocate",
+      "skill": "review-documents",
+      "brief": "USER-ADVOCATE.md",
+      "description": "Read-only checker for the review-documents skill. Walks every user group through every journey as the documents describe it, and reports where a user cannot go on. Use only when review-documents starts it with a scope of files."
+    },
+    {
+      "name": "domain-expert",
+      "skill": "review-documents",
+      "brief": "DOMAIN-EXPERT.md",
+      "description": "Read-only checker for the review-documents skill. Judges, as an expert in the project's field, whether the product as written would reach the goals it promises. Use only when review-documents starts it with a scope of files and a field."
     }
   ],
   "checks": []

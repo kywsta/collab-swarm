@@ -214,6 +214,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`to-decision-table` adds, answers, replaces or looks up a row in the decision table, then updates every document the decision applies to',
         ],
         [
+          '`Review the documents` / `Do these documents contradict each other?`',
+          '`review-documents` runs the audit and three independent read-only checkers, shows every finding with the words it quotes, and changes a document only from a change list the user approved',
+        ],
+        [
           '`Compact the project history`',
           '`compact-history` folds finished plans and small changes into `HISTORY.md` beside the plans, promotes what still matters, and retires delivered milestones from the backlog — after the user agrees to the scope',
         ],
@@ -303,6 +307,60 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('');
   }
 
+  if (installed.has('review-documents')) {
+    const { domainExpert, userAdvocate } = config.team;
+    const paths = (values: string[]) => values.map((path) => `\`${path}\``).join(', ');
+    lines.push('## Document review team');
+    lines.push('');
+    lines.push(
+      'A document is judged by someone who did not write it. `review-documents` starts three read-only checkers, each with a fresh context, after `' +
+        `${cli(context)} audit` +
+        '` has found what a program can find.',
+    );
+    lines.push('');
+    lines.push(
+      ...table(
+        ['Checker', 'The question it answers', 'What it is told about this project'],
+        [
+          [
+            'Consistency checker',
+            'Do the documents agree with each other and with the decisions in force?',
+            'The sources above',
+          ],
+          [
+            'User advocate',
+            'Can every user group get through every journey as it is written?',
+            userAdvocate.users.length > 0
+              ? `The user groups in ${paths(userAdvocate.users)}`
+              : 'Not set yet: where the user groups are described',
+          ],
+          [
+            'Domain expert',
+            'Built exactly as written, would this reach the goals it promises in the real world?',
+            domainExpert.field !== null
+              ? `The field: ${domainExpert.field}` +
+                (domainExpert.evidence.length > 0 ? `. The evidence: ${paths(domainExpert.evidence)}` : '')
+              : 'Not set yet: the field the product must succeed in',
+          ],
+        ],
+      ),
+    );
+    lines.push('');
+    lines.push(
+      '- **A maker never approves its own work.** The agent that wrote a document does not review it, and a checker changes no file.',
+    );
+    lines.push(
+      '- **Review before approval.** A document\'s status becomes `Approved` by the owner\'s word, after the review ended with every checker at `Pass` or every open finding in the decision table.',
+    );
+    lines.push(
+      `- **Open findings are in \`.collab-swarm/reviews/\`.** \`${cli(context)} reviews\` lists them. Do not plan or build from a section that an open finding blocks; ask for the decision instead.`,
+    );
+    lines.push(
+      '- **The settings live under `team:` in `collab-swarm.yml`.** `review-documents` asks for whatever is not set yet, the first time it runs.',
+    );
+    lines.push('');
+  }
+
   if (config.backlog) {
     lines.push('## Delivery board');
     lines.push('');
@@ -369,6 +427,8 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ? ([[`${cli(context)} repos <slug>`, "a feature's branch in each code repository"]] as [string, string][])
         : []),
       [`${cli(context)} validate`, 'the workflow contract and every plan'],
+      [`${cli(context)} audit`, 'the documents against each other: links, identifiers, decisions'],
+      [`${cli(context)} reviews`, 'open document reviews, and the findings that block approval'],
       [`${cli(context)} status`, 'the delivery board'],
     ];
     const width = Math.max(...commands.map(([command]) => command.length));

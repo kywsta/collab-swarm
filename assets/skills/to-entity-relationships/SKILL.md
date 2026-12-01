@@ -80,4 +80,6 @@ Check that each diagram renders: every entity in a relationship line is declared
 
 Report in plain words: the entities added or changed, in a table; the overview diagram; where the code stores something different from the document; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog` for the features that deliver the change, or the owner who must approve the model.
 
+You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
+
 Done when `validate` passes, the diagrams render, the report names what changed and what it reaches, and the user knows the next action.

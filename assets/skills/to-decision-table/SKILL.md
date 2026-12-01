@@ -58,7 +58,7 @@ A decision changes what a document says. Follow [the change order](../../workflo
 2. Update each section with the skill that owns the document (`to-business-requirements`, `to-product-requirements`, `to-entity-relationships`, `to-backlog`), and cite the decision identifier in the changed sentence.
 3. Fill the row's `Applies to` cell with one link per changed section.
 
-A decision that changes no document says `No document change` in `Applies to`, with the reason in `Why`.
+A decision that changes no document says `No document change` in `Applies to`, with the reason in `Why`. A decision that changed several sections is worth a `review-documents` pass over them: a change can be right in each document and wrong between them.
 
 Done when every section the decision changes cites it, and the row links back to each of them.
 
