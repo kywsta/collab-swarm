@@ -4,6 +4,7 @@ import { PROGRAM } from '../util/program.js';
 import { CONFIG_FILE, inRoot, loadConfig } from '../config.js';
 import { behindBy } from '../core/freshness.js';
 import { Git } from '../core/git.js';
+import { PUBLISHED_FIX, describePublished, groupPublished, publishedPackages } from '../core/published.js';
 import { Repository } from '../core/repositories.js';
 import { ROOT_SCOPE, ruleSetStatus, scopes } from '../core/rulesets.js';
 import { listPlanDirs } from '../core/plan.js';
@@ -193,6 +194,12 @@ export async function run(_args: Args): Promise<number> {
     say('ok', `${plans.length} plan(s) valid`);
   } else {
     say('fail', `${findings.errors.length} validation error(s)`, 'Run: npx collab-swarm validate');
+  }
+
+  for (const pack of publishedPackages(root, config)) {
+    if (pack.state === 'leaking') say('warn', `${describePublished(pack)}: ${groupPublished(pack.files).slice(0, 4).join(', ')}`, PUBLISHED_FIX);
+    else if (pack.state === 'clean') say('ok', describePublished(pack));
+    else if (pack.state === 'unknown') say('info', describePublished(pack));
   }
 
   heading(`${PROGRAM} doctor`);
