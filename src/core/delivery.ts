@@ -384,6 +384,7 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
     }
     return step('repair', 'maker', `Repair ${verification.failed.length} failed acceptance criteri${verification.failed.length === 1 ? 'on' : 'a'}`, [
       `The verification of the \`${slug}\` plan failed for: ${list(verification.failed)}. \`${dir}/${VERIFICATION_FILE}\` says how each was checked and what happened.`,
+      'Find the cause before you change anything. When the cause is not plain from the file, run the `investigate-defect` skill, steps 2 to 5: see the failure yourself, narrow it down, and write the test that fails because of it.',
       'Repair each one test-first, with the `implement` skill\'s discipline, run the project checks, and commit the repair. Set the result of each criterion you repaired to `Repaired`. Do not set anything to `Pass`: the verifier does that.',
     ]);
   }
