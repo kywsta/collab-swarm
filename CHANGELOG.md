@@ -6,6 +6,9 @@
   - **`open-pull-request`** commits what is left, pushes the feature branch, and opens one pull request written from the plan: what it delivers, each acceptance criterion with how it was verified, the review rounds, every working assumption it was built on, and what is not included.
   - **The program reads the pull request**, with `gh`: whether one is open, whether its checks pass, whether it can be merged. A failing check or a conflict with the default branch goes to a maker, who repairs the cause and pushes; never by weakening a test, skipping a check or changing the pipeline. While checks are still running the loop stops and says so.
   - **Three approvals, one at a time.** The loop stops before code is written, before anything is pushed (`run.approve.pullRequest`), and before a merge (`run.approve.merge`). One `--approved` lets it through the gate it last stopped at, and it stops again at the next. Every gate asks unless a project sets it to `auto`.
+  - **`run.mergeMethod`** names how a pull request is merged: `merge-commit`, `squash` or `rebase`. Without it the repository's history decides, and a merge commit is used where the history shows none, as on a first pull request.
+  - **A branch is pushed as it was reviewed.** `open-pull-request` does not squash, rebase or amend before pushing, and stops when the commits named in `review.md` and `verification.md` are not in the branch.
+  - A release step no longer tells an agent to mark a complete plan blocked, and a gated step that leaves everything as it was is reported as a step that changed nothing.
   - Where no pull request can be seen — no remote, no `gh`, no sign-in, a hub — the loop ends at the complete plan as before. It never deletes a branch, makes a tag or a release, or deploys.
   - The agent guide's **Working without a person** gains "One yes covers one thing".
 

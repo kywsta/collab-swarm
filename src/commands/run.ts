@@ -264,7 +264,10 @@ export async function run(args: Args): Promise<number> {
     }
     // An agent that raised a new question changed no stage and still did its work: the stop it caused is the answer.
     const after = nextStep(state, options);
-    if (fingerprint(state) === before && after.kind === 'step' && after.step === next.step && after.title === next.title) {
+    const sameStep = after.kind === 'step' && after.step === next.step && after.title === next.title;
+    // A step let through a gate that left everything as it was brings the loop back to that gate.
+    const sameGate = next.gate !== undefined && after.kind === 'stop' && after.reason === `approve-${next.gate}`;
+    if (fingerprint(state) === before && (sameStep || sameGate)) {
       fail(`The step changed nothing the loop can see: no stage, ticket, finding or result moved.`);
       out(`  ${style.dim('Next:')} Read the agent's reply above. The loop stops rather than repeat a step that made no progress.`);
       return 1;

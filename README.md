@@ -344,6 +344,7 @@ run:
     plan: ask                   # "auto" builds a ready plan without waiting for a person
     pullRequest: ask            # "auto" pushes the branch and opens the pull request
     merge: ask                  # "auto" merges once the checks pass
+  mergeMethod: merge-commit     # or squash, or rebase; without it, the way the repository's history shows
   maxRounds: 3                  # how often review, verification or a failing build may send the work back
 ```
 

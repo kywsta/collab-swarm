@@ -249,8 +249,16 @@ const SHARED = [
   'If you cannot finish, say why in your reply, set `status: blocked` in `plan.yml`, and stop. Never mark something done that is not.',
 ].join(' ');
 
-function step(stepKind: StepKind, role: Step['role'], title: string, instructions: string[] | null): Step {
-  return { kind: 'step', step: stepKind, role, title, prompt: instructions === null ? null : [...instructions, SHARED].join('\n\n') };
+// After the plan is complete nothing about it is blocked: only the release waits. An agent told to
+// mark the plan blocked there would break a plan that is true.
+const RELEASE_SHARED = [
+  'You are one step of a delivery loop, and the plan is complete: leave `plan.yml` as it is.',
+  'Do only this step. What you do here is seen outside this checkout.',
+  'If you cannot finish, change nothing, say why in your reply and what a person must decide, and stop.',
+].join(' ');
+
+function step(stepKind: StepKind, role: Step['role'], title: string, instructions: string[] | null, shared = SHARED): Step {
+  return { kind: 'step', step: stepKind, role, title, prompt: instructions === null ? null : [...instructions, shared].join('\n\n') };
 }
 
 const stop = (reason: StopReason, message: string, next = ''): Stop => ({ kind: 'stop', reason, message, next });
@@ -391,6 +399,8 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
 
 const COMPLETE = 'every ticket is settled, the review is clean, and every acceptance criterion is verified';
 
+const METHOD_WORDS = { 'merge-commit': 'a merge commit', squash: 'a squash', rebase: 'a rebase' } as const;
+
 function afterComplete(state: DeliveryState, options: NextOptions): Next {
   const { slug, dir, release } = state;
   const plan = state.plan!;
@@ -412,7 +422,7 @@ function afterComplete(state: DeliveryState, options: NextOptions): Next {
       `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: steps 1 to 3.`,
       `Commit what is not committed and belongs to the feature, push the branch \`${release.branch}\`, and open one pull request, written from the plan, the review file and the verification file.`,
       'Do not merge it, and do not wait for its checks: the program reads them next.',
-    ]);
+    ], RELEASE_SHARED);
     return settings.approvePullRequest === 'ask' ? { ...opened, gate: 'pull-request' } : opened;
   }
 
@@ -427,21 +437,21 @@ function afterComplete(state: DeliveryState, options: NextOptions): Next {
     return step('pull-request', 'maker', 'Commit and push what is left in the checkout', [
       `The \`${slug}\` plan has an open pull request, ${request.url}, and the checkout has work that is not committed.`,
       `Commit what belongs to the feature, the way this repository commits, and push the branch \`${release.branch}\`. Leave anything that does not belong to it, and say what you left.`,
-    ]);
+    ], RELEASE_SHARED);
   }
   if (request.checks === 'failing') {
     return step('repair', 'maker', `Repair the failed build: ${list(request.failing)}`, [
       `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: step 4 only. The pull request ${request.url} has failing checks: ${list(request.failing)}.`,
       'Read the log of each failing check and find the cause. Repair it test-first, run the project checks here, commit, and push.',
       'Never make a check pass by weakening a test, skipping a check, or changing the pipeline. When the cause is outside this repository, change nothing and say what a person must do.',
-    ]);
+    ], RELEASE_SHARED);
   }
   if (request.mergeable === 'no') {
     return step('repair', 'maker', 'Resolve the conflicts with the default branch', [
       `The pull request ${request.url} for the \`${slug}\` plan cannot be merged: it conflicts with the default branch.`,
       'Bring the branch up to date with the default branch and resolve the conflicts with the `resolving-merge-conflicts` skill. Run the project checks, commit, and push.',
       'A conflict in what the product does is not yours to settle: stop, and say which two changes disagree.',
-    ]);
+    ], RELEASE_SHARED);
   }
   if (request.checks === 'pending' || request.mergeable === 'unknown') {
     return stop('waiting-for-checks', `The checks of ${request.url} have not finished.`, 'Run again when they have.');
@@ -452,8 +462,10 @@ function afterComplete(state: DeliveryState, options: NextOptions): Next {
   }
   const merged = step('merge', 'maker', 'Merge the pull request', [
     `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: step 5 only. Merge the pull request ${request.url}.`,
-    'Merge it the way this repository merges: read its history to see whether that is a merge commit, a squash or a rebase. Then update the local default branch.',
+    settings.mergeMethod !== null
+      ? `Merge it with ${METHOD_WORDS[settings.mergeMethod]}: \`run.mergeMethod\` in \`collab-swarm.yml\` says that is how this repository merges. Then update the local default branch.`
+      : 'Merge it the way this repository merges: read its history to see whether that is a merge commit, a squash or a rebase. When the history shows none, as on a first pull request, use a merge commit: it keeps the commits that were reviewed. Then update the local default branch.',
     'Delete no branch, make no tag and no release, and deploy nothing.',
-  ]);
+  ], RELEASE_SHARED);
   return settings.approveMerge === 'ask' ? { ...merged, gate: 'merge' } : merged;
 }
