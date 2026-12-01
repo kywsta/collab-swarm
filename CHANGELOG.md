@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.
   - **The repository's own way.** The method is read from the last release: where the version is written, the form of the tag, and what a tag starts. A first release proposes a method and records it in the decision table.
@@ -18,6 +18,8 @@
   - **Nothing is repaired for you.** The repair is a `files` list in `package.json` that names what the package needs, and it decides what the product's users receive. The `upkeep` skill proposes it as a small change, and `release` treats the finding as a reason to ask before a release.
   - A private package is left alone. A package npm could not describe is reported as not looked at, never as clean. In a hub, each code repository's package is looked at.
   - Other package tools are not asked. The `release` skill's check of what would be published covers them.
+  - `upkeep --check` exits 1 for this finding, as for any other. A scheduled job that passed before can now stop in a package that would publish these files.
+  - `init` and `doctor` ask npm once in a package that can be published, which takes about one second.
 
 ## 0.8.0
 
