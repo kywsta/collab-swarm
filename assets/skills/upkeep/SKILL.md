@@ -46,6 +46,7 @@ Give every item one route before touching anything:
 | A rule set is behind its code | `to-rules` | You, when the user agrees to the research |
 | Finished plans can be compacted | `compact-history` | You, after the user agrees to the scope |
 | Git hooks are not installed | `npx collab-swarm hooks install` | You, when the user agrees: it changes this checkout |
+| The workflow's files would go into a published package | `small-change`: a `files` list in `package.json` that names what the package needs. Then `npm pack --dry-run` shows the result | You, after the user agrees to the list: it decides what the product's users receive |
 | A dependency has a newer patch or minor version | `small-change`, one upgrade or one closely related group at a time | You, after the user agrees to the list |
 | A dependency has a newer major version | A feature row with `to-backlog`: a major version can change behaviour | The owner decides when |
 | A known security problem with a fix in a patch or minor version | `small-change`, before every other item | You, now, after telling the user |

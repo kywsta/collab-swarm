@@ -17,6 +17,7 @@ import { askOptions, describePack, offerChecks, record } from '../attach.js';
 import { parseSelections } from '../options.js';
 import { bundledPacks, corePack, resolvePack, type Pack } from '../packs.js';
 import { applySync, planSync } from '../sync.js';
+import { PUBLISHED_FIX, describePublished, groupPublished, publishedPackages } from '../core/published.js';
 import { TARGETS, targetIds } from '../targets/index.js';
 import { exists, readTextOrNull, writeText } from '../util/fs.js';
 import { CliError, heading, info, ok, out, style, warn } from '../util/log.js';
@@ -549,6 +550,13 @@ function applyAndReport(
   );
   if (result.kept.length > 0) {
     out(`  ${style.dim(`${result.kept.length} existing file(s) left alone: ${result.kept.join(', ')}`)}`);
+  }
+
+  // These files are committed, and a package tool may publish whatever the repository holds.
+  for (const pack of publishedPackages(root, config).filter((entry) => entry.state === 'leaking')) {
+    out('');
+    out(`  ${style.yellow('!')} ${describePublished(pack)}: ${groupPublished(pack.files).slice(0, 4).join(', ')}`);
+    out(`    ${style.dim(PUBLISHED_FIX)}`);
   }
 
   heading('Next');

@@ -4,6 +4,7 @@ import { flagBool, type Args } from '../cli.js';
 import { loadConfig, type Config } from '../config.js';
 import { auditDocuments } from '../core/audit.js';
 import { survey } from '../core/history.js';
+import { PUBLISHED_FIX, groupPublished, publishedPackages, summarizePublished } from '../core/published.js';
 import { countReview, readReviews } from '../core/reviews.js';
 import { ruleSetStatus, scopes } from '../core/rulesets.js';
 import { exists } from '../util/fs.js';
@@ -127,6 +128,22 @@ export function upkeepItems(root: string, config: Config): UpkeepItem[] {
       detail: [],
       next: `${INVOCATION} hooks install`,
     });
+  }
+
+  // What the product's users would receive: the workflow's files do not belong in it.
+  try {
+    for (const pack of publishedPackages(root, config)) {
+      if (pack.state === 'private') continue;
+      items.push({
+        name: pack.directory === '.' ? 'Published package' : `Published package in ${pack.directory}`,
+        state: pack.state === 'leaking' ? 'attention' : pack.state === 'clean' ? 'clear' : 'skipped',
+        summary: summarizePublished(pack),
+        detail: pack.state === 'leaking' ? groupPublished(pack.files).slice(0, 6) : [],
+        next: pack.state === 'leaking' ? PUBLISHED_FIX : `Look yourself, in ${pack.directory === '.' ? 'the repository root' : pack.directory}: npm pack --dry-run`,
+      });
+    }
+  } catch (error) {
+    items.push({ name: 'Published package', state: 'skipped', summary: `could not be read: ${(error as Error).message.split('\n')[0]}`, detail: [], next: 'npm pack --dry-run' });
   }
 
   // The project's own upkeep: what only its ecosystem can answer.

@@ -12,6 +12,13 @@
   - **A pushed tag is never moved or deleted**, and a failed step is looked at before it is tried again.
   - **The release is checked from outside**: fetched the way a user would, and seen to report the new version.
 
+- **The workflow's files stay out of a published package.** `sync` writes skills, rules and guides into the repository, and they are committed. In a project published to npm without a `files` list, all of them went into the package: in the trial that found it, a package of 11 files became one of 157.
+  - **`init`, `doctor` and `upkeep` now look.** Where the repository is an npm package that can be published, they ask npm what it would contain, with `npm pack --dry-run --json --ignore-scripts`, and say which of the workflow's files are in it. Nothing is built and no file is written.
+  - **The files that count** are the ones `sync` wrote, `collab-swarm.yml`, the `.collab-swarm/` directory and the plans directory.
+  - **Nothing is repaired for you.** The repair is a `files` list in `package.json` that names what the package needs, and it decides what the product's users receive. The `upkeep` skill proposes it as a small change, and `release` treats the finding as a reason to ask before a release.
+  - A private package is left alone. A package npm could not describe is reported as not looked at, never as clean. In a hub, each code repository's package is looked at.
+  - Other package tools are not asked. The `release` skill's check of what would be published covers them.
+
 ## 0.8.0
 
 - **A skill that finds the cause of a defect.** `small-change` repairs a problem whose cause is known, and nothing found the cause. `investigate-defect` does, in six steps: write down the report, reproduce it, narrow it down, name the cause, prove it with a test that fails, and hand the repair over.

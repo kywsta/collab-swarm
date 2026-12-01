@@ -347,13 +347,14 @@ A rule an agent has to remember is a rule it follows most of the time. Three com
 | --- | --- | --- |
 | `npx collab-swarm guard` | Every plan follows this contract; the agent files are what `sync` would write; no document links to a file, a heading or an identifier that is not there. With `--checks`, also the project checks; with `--reviews`, also that no open document finding blocks approval | Before a commit and a push, from the hooks; on every pull request, from the build pipeline |
 | `npx collab-swarm hooks install` | Writes two Git hooks into this checkout: `pre-commit` runs the guard, `pre-push` runs it with the project checks | Once in each checkout, by a person |
-| `npx collab-swarm upkeep` | What has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, and the project's own `upkeep:` commands | On a schedule, before a milestone, after a long pause |
+| `npx collab-swarm upkeep` | What has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, the workflow's files in a published package, and the project's own `upkeep:` commands | On a schedule, before a milestone, after a long pause |
 
 `validate` also holds a complete plan to its own files: a plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted, does not validate.
 
 - **Hooks are never installed for you.** `init` and `sync` do not write them: a hook lives in one checkout, outside what Git shares, and a project may already use that directory. A hook file this program did not write is never changed.
 - **A hook is not skipped.** Never pass `--no-verify`, edit a hook, or remove one to get a commit through. When the guard is wrong, say so and stop: the guard is repaired, not avoided.
 - **`upkeep:` commands report, they do not fail a build.** A command that exits with an error means "look at this".
+- **The workflow's files stay out of the product.** The skills, the rules, the guides and the plans are committed, and a package tool may publish whatever the repository holds. Where the repository is an npm package that can be published, `init`, `doctor` and `upkeep` ask npm what the package would contain and say so when these files are in it. The repair is a `files` list in `package.json`, and it is the user's to agree: it decides what the product's users receive. Other package tools are not asked; `release` looks at what would be published for any of them.
 
 ```yaml
 upkeep:

@@ -59,6 +59,11 @@ const readManifest = (root: string): Manifest | null => {
   }
 };
 
+/** Every file the last sync wrote, relative to the repository root. Empty before the first sync. */
+export function installedFiles(root: string): string[] {
+  return Object.keys(readManifest(root)?.files ?? {});
+}
+
 /** Every file of the workflow documents shipped by the core pack. */
 function workflowDocuments(packs: PackSet): Map<string, string> {
   const core = packs.packs.find((pack) => pack.core);

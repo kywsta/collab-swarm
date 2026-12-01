@@ -266,7 +266,7 @@ npx collab-swarm audit [<document...>]   # the documents against each other: lin
 npx collab-swarm reviews [<scope>]       # open document reviews and their findings; --check exits 1 while one blocks approval
 npx collab-swarm guard [--checks]        # the contract, the agent files and the documents in one answer; exits 1 when one does not hold
 npx collab-swarm hooks [install|remove]  # Git hooks in this checkout that run the guard before a commit and a push
-npx collab-swarm upkeep [--check]        # what has gone stale: rule sets, documents, findings, dependencies
+npx collab-swarm upkeep [--check]        # what has gone stale: rule sets, documents, findings, dependencies, a package that would publish the workflow's files
 npx collab-swarm history                 # what has been delivered, and what can be compacted
 npx collab-swarm impact [--since <ref>]  # which rows and plans a change to the sources reaches
 npx collab-swarm check [--focus <path>]  # your configured checks, in order; --repo <name> for one code repository
@@ -364,12 +364,13 @@ A rule an agent has to remember is a rule it follows most of the time. Three com
 | --- | --- |
 | `npx collab-swarm guard` | One answer to three questions: does every plan follow the workflow contract, are the agent files what `sync` would write, and does every document link to something that exists? `--checks` adds your project checks; `--reviews` adds "no open document finding blocks approval" |
 | `npx collab-swarm hooks install` | Writes two Git hooks into this checkout: `pre-commit` runs the guard, `pre-push` runs it with your checks |
-| `npx collab-swarm upkeep` | Lists what has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, and your own `upkeep:` commands |
+| `npx collab-swarm upkeep` | Lists what has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, the workflow's files in a published package, and your own `upkeep:` commands |
 
 - **A complete plan is held to its own files.** A plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted, no longer validates. So the guard stops a commit that marks unfinished work done.
 - **Hooks are installed by a person, in one checkout.** `init` and `sync` never write them, and a hook file collab-swarm did not write is never changed: you get the line to add to it. `hooks remove` deletes only its own.
 - **Agents are told not to go round a hook.** The agent guide says never to pass `--no-verify`, edit a hook or remove one.
 - **Upkeep reports; it does not fail your build.** With `--check` it exits 1 when something needs looking after, for a scheduled job that should tell you.
+- **The workflow's files stay out of your product.** They are committed, and npm publishes whatever a repository holds unless a `files` list says otherwise. Where your repository is an npm package that can be published, `init`, `doctor` and `upkeep` ask npm what the package would contain and tell you when the skills, rules, guides or plans are in it. The repair is yours to agree: a `files` list in `package.json`.
 
 Your stack's own commands go under `upkeep:`. The `upkeep` skill proposes them the first time, then sorts what the report finds: mechanical repairs now, a major upgrade as a feature row, an unfixed security problem as a question for the owner.
 

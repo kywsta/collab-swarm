@@ -44,7 +44,7 @@ Every check has one of three results: it passes, it fails, or it could not be ru
 | The rules hold and the project checks pass | `npx collab-swarm guard --checks`, which runs the project checks too | Stop. A release is not the place to repair a failing check |
 | The build pipeline passed on this commit | The pipeline's own record, where a pipeline runs on commits | Say that there is no such record and that the check above is the only proof |
 | Nothing that belongs in the release is still open | `npx collab-swarm status`, and the open pull requests or, on a remote without them, its branches | Ask the user: wait for it, or release without it |
-| No known security problem is left in what will be released | `npx collab-swarm upkeep`. Its other findings are not a release matter | Say it in the first line, also when no security command is configured. The user decides whether the release waits |
+| No known security problem is left in what will be released | `npx collab-swarm upkeep`. Its line "Published package" is a release matter too; its other findings are not | Say it in the first line, also when no security command is configured. The user decides whether the release waits |
 | What would be published is what should be | Where the product is a package, build it the way it will be published, without publishing, into a temporary directory outside the checkout. List the files inside and compare them with the last release | Say what was added or lost. The repair is a change of its own, before the release, not part of it |
 
 Done when every check has a result, and each one that did not pass is a question for step 4 or a reason to stop.
