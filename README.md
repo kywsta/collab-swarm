@@ -75,6 +75,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"Resume the password-recovery plan"* | Picks up from the stage recorded in `plan.yml` |
 | *"How does auth work?"* / *"How long does the token last?"* | Answers from the project's records and its code, every claim cited to a line it read: the answer first, then a table, steps or a diagram — and says where the records and the code disagree. Reads only |
 | *"Show a zero price as Free"* | Too small to plan: states a short contract, asks whether to record it, builds it test-first, and reviews the diff against that contract — off the board, no plan |
+| *"The total is 1 cent too low on some orders"* | Finds the cause before anything is fixed: reproduces the problem, narrows it to the line where right becomes wrong, proves it with a test that fails, and lists every other place with the same mistake. Then the repair goes to a small change or a plan |
 | *"Research the rule set for api"* | Reads the repository and the official guidance for the versions it uses, proposes the conventions it is built by with their evidence, and writes the ones you agree — again whenever the code has moved on |
 | *"Compact the project history"* | Folds finished and superseded plans into one short delivery history, promotes what still matters, retires delivered milestones from the backlog — and deletes nothing you have not agreed to |
 

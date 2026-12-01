@@ -17,6 +17,10 @@
       "role": "coordinator"
     },
     {
+      "name": "investigate-defect",
+      "role": "coordinator"
+    },
+    {
       "name": "run-delivery",
       "role": "coordinator"
     },

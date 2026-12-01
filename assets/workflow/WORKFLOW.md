@@ -12,7 +12,7 @@ The backlog is one Markdown file — `backlog:` in `collab-swarm.yml` — holdin
 
 A row is planned from the [sources](#sources-of-truth), so a capability no source describes is shaped before it is registered: `new-feature` researches what exists, interviews until the behaviour is settled, writes the product, design and API documents, and hands the rows to `to-backlog`. The documents themselves — business requirements, product requirements, the entity relationship document and the decision table — each have a skill that writes them and a fixed way of linking to the others: see [project documents](DOCUMENTS.md). Before a document is approved, `review-documents` has it [judged by checkers who did not write it](DOCUMENTS.md#review-before-approval). A change to behaviour a source already describes skips that and goes straight to a plan.
 
-Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead.
+Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead. A problem whose cause nobody knows yet is a [defect](#defects): it is investigated before anything is changed.
 
 ## Small changes
 
@@ -23,6 +23,27 @@ A change is small when it fits one ticket, adds no behaviour that no source desc
 **Recorded or not is the user's call, every time.** The agent presents the contract and asks whether to record it. A recorded change is one file, `<plans>/<change-slug>/change.md`, carrying the contract, its status and the review base; `validate` checks it, `code-review` reads it, and a later session can resume it. An unrecorded change keeps its contract in the conversation and puts its what and why in the commit message or pull request body.
 
 Either way a small change is off the delivery board: it is not a row, claims nothing, and is never offered by `whats-next`. It is built with `tdd` and the pack's router, verified with the project checks, and reviewed by `code-review` on both axes, with the contract as the Feature axis.
+
+## Defects
+
+`small-change` repairs a problem whose cause is known. `investigate-defect` finds the cause first, because a repair written before the cause is known hides the problem in one place and leaves it in the others.
+
+| Step | What it produces |
+| --- | --- |
+| 1. Write down the report | What was expected, with the source that says so, and what happened in its place |
+| 2. Reproduce it | A numbered list of steps that shows the problem, seen in this session |
+| 3. Narrow it down | One place in the code, and a list of the guesses that were ruled out |
+| 4. Name the cause | The earliest place where the code breaks its contract, and every other place with the same mistake |
+| 5. Prove it | One test that fails for that reason, left in the working tree |
+| 6. Hand over | The diagnosis, and where the repair goes |
+
+Three rules hold in every investigation:
+
+- **Nothing is fixed that was not seen.** A problem that cannot be reproduced is reported with what was tried and what is missing.
+- **The investigation changes no product code.** A change made to find the cause is a probe, and it is removed. The failing test is not committed alone: it goes in the same commit as the repair.
+- **What looks like a defect may be a decision.** When a source describes the behaviour the reporter calls wrong, or no source describes it at all, the question goes to the [decision table](DOCUMENTS.md) or to `new-feature`, not to a repair.
+
+The repair goes to `small-change` when it fits one ticket, and to `deliver-change` or a backlog row when it does not. Data the defect has already written wrongly, and a problem that lets someone see or change what they must not, go to the user first. After the repair, the steps that showed the problem are run again against the real product.
 
 ## Package
 

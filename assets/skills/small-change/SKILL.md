@@ -9,6 +9,8 @@ Deliver one small change without requirements, specification and tickets. The ch
 
 A small change is not on the delivery board: it claims no row and is never offered by `whats-next`.
 
+A fix needs a known cause. When the request is a defect and nobody knows yet why it happens, `investigate-defect` comes first and hands you the cause, the steps that show the problem, and a test that already fails.
+
 ## 1. Confirm it is small
 
 Read `collab-swarm.yml` for the plans directory, the sources, and the check commands. Find the code the request touches before judging its size.

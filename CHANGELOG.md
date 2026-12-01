@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **A skill that finds the cause of a defect.** `small-change` repairs a problem whose cause is known, and nothing found the cause. `investigate-defect` does, in six steps: write down the report, reproduce it, narrow it down, name the cause, prove it with a test that fails, and hand the repair over.
+  - **Nothing is fixed that was not seen.** A problem that cannot be reproduced is reported with what was tried and the one thing still needed from the reporter.
+  - **The cause is tested three ways** before it is named: it explains when the problem appears and when it does not, the problem can be switched on and off at that one place, and the missing test or check has a name. Every other place with the same mistake is listed.
+  - **It changes no product code.** A change made to find the cause is removed, and the failing test is left in the working tree for the commit that repairs it.
+  - **The test and the cause are shown to belong together**: the test passes with the cause switched off, and fails again when the switch is undone.
+  - **A defect may be a decision.** When a source describes the behaviour the reporter calls wrong, or no source describes it, the question goes to the decision table or to `new-feature`.
+  - Wrongly written data and a problem that exposes what must stay private go to the user first, before anything else.
+  - In the delivery loop, a maker who repairs a failed acceptance criterion is told to find the cause first, with steps 2 to 5 of the skill.
+
 ## 0.7.0
 
 - **A guard, hooks and upkeep.** Every rule depended on an agent choosing to follow it, and nothing looked at a repository between features.

@@ -206,6 +206,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`small-change` states a short contract, asks whether to record it, builds it test-first, and reviews it against that contract; anything bigger goes to a plan',
         ],
         [
+          '`<X> is broken` / `<X> gives the wrong result`',
+          '`investigate-defect` checks the report against the sources, reproduces the problem, narrows it to its cause, and proves the cause with a test that fails; then the repair goes to `small-change` or a plan. It changes no product code, proposes no fix for a problem it did not see, and says so when the "defect" is what was decided',
+        ],
+        [
           '`Research the rule set for <repository>`',
           '`to-rules` reads the repository and the official guidance for the versions it uses, proposes the conventions it is built by, and writes the agreed ones to `.collab-swarm/rules/<repository>/`; `npx collab-swarm rules` says when one has fallen behind',
         ],

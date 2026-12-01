@@ -7,7 +7,7 @@ description: Answer a question about how this project works — "how does X work
 
 Answer one question about the project as fast as a colleague who knows it would: a direct answer first, then just enough structure to trust it, every claim cited to a line you read in this session. The project's records and code are the **evidence**; anything you have not read is a guess, and a guess is labelled or left out.
 
-This skill only reads. It edits no file, claims no row, starts no plan, and runs no build; its Git commands are `status`, `branch`, `log`, `diff` and `show`. When the question turns into a request to change something, answer it, then hand the change to `small-change` or `deliver-change`.
+This skill only reads. It edits no file, claims no row, starts no plan, and runs no build; its Git commands are `status`, `branch`, `log`, `diff` and `show`. When the question turns into a request to change something, answer it, then hand the change to `small-change` or `deliver-change`. When it turns into "why does this go wrong?", hand it to `investigate-defect`: finding a cause means running the product, which this skill does not do.
 
 ## 1. Read the question
 

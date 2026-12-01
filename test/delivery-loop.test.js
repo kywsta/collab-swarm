@@ -202,6 +202,7 @@ describe('the next step of a delivery', () => {
     assert.equal(failed.step, 'repair');
     assert.match(failed.prompt, /"Link works once"/);
     assert.match(failed.prompt, /Do not set anything to `Pass`: the verifier does that/);
+    assert.match(failed.prompt, /Find the cause before you change anything\..*`investigate-defect` skill, steps 2 to 5/);
 
     assert.equal(next({ ...clean, 'verification.md': VERIFICATION(1, [['Link works once', 'Repaired']]) }).step, 'verify');
   });
