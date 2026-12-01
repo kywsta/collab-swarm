@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - **A skill that finds the cause of a defect.** `small-change` repairs a problem whose cause is known, and nothing found the cause. `investigate-defect` does, in six steps: write down the report, reproduce it, narrow it down, name the cause, prove it with a test that fails, and hand the repair over.
   - **Nothing is fixed that was not seen.** A problem that cannot be reproduced is reported with what was tried and the one thing still needed from the reporter.
