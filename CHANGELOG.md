@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **A guard, hooks and upkeep.** Every rule depended on an agent choosing to follow it, and nothing looked at a repository between features.
   - **`npx collab-swarm guard`** gives one answer to what a program can hold a change to: every plan follows the workflow contract, the agent files are what `sync` would write, and no document links to a file, a heading or an identifier that is not there. `--checks` adds the project checks, `--reviews` adds "no open document finding blocks approval", and `--json` gives the parts as data. It exits 1 when one does not hold.
