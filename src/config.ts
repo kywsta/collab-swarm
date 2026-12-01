@@ -100,6 +100,26 @@ export interface TeamConfig {
   };
 }
 
+/**
+ * How `run` delivers a feature without a person starting each stage.
+ *
+ * The loop decides the next step from the plan's own files; these settings say
+ * who carries a step out, and where a person must still say yes.
+ */
+export interface RunConfig {
+  /**
+   * The command that starts one agent for one step, with `{prompt}` where the
+   * step's instructions go: `claude -p {prompt}`. Null means no agent is
+   * started: `run` prints the step and stops, so a person or a coordinating
+   * agent can carry it out.
+   */
+  command: string | null;
+  /** Whether a finished plan waits for a person before any code is written. */
+  approvePlan: 'ask' | 'auto';
+  /** How many times a review or a verification may send work back before a person is asked. */
+  maxRounds: number;
+}
+
 export interface Config {
   version: number;
   project: string;
@@ -127,6 +147,8 @@ export interface Config {
   packOptions: Record<string, Selections>;
   /** The document review team's settings; empty until `review-documents` first asks. */
   team: TeamConfig;
+  /** The delivery loop's settings. */
+  run: RunConfig;
 }
 
 export interface LoadedConfig {
@@ -151,6 +173,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
+  run: { command: null, approvePlan: 'ask', maxRounds: 3 },
 };
 
 function parsePackOptions(raw: unknown): Record<string, Selections> {
@@ -243,6 +266,17 @@ function parseTeam(raw: unknown): TeamConfig {
   };
 }
 
+function parseRun(raw: unknown): RunConfig {
+  const run = asDict(raw) ?? {};
+  const approve = asDict(run.approve) ?? {};
+  const rounds = typeof run.maxRounds === 'number' && run.maxRounds >= 1 ? Math.floor(run.maxRounds) : DEFAULT_CONFIG.run.maxRounds;
+  return {
+    command: asString(run.command),
+    approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
+    maxRounds: rounds,
+  };
+}
+
 /** True when the project has told the review team anything about itself. */
 export const teamConfigured = (team: TeamConfig) =>
   team.domainExpert.field !== null || team.domainExpert.evidence.length > 0 || team.userAdvocate.users.length > 0;
@@ -270,6 +304,7 @@ export function parseConfig(text: string): Config {
     packs: asStringList(raw.packs),
     packOptions: parsePackOptions(raw.packOptions),
     team: parseTeam(raw.team),
+    run: parseRun(raw.run),
   };
 }
 
@@ -334,6 +369,15 @@ export function serializeConfig(config: Config): string {
           }
         : {}),
       ...(userAdvocate.users.length ? { userAdvocate: { users: userAdvocate.users } } : {}),
+    };
+  }
+
+  const run = config.run;
+  if (run.command !== null || run.approvePlan !== 'ask' || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
+    body.run = {
+      ...(run.command !== null ? { command: run.command } : {}),
+      ...(run.approvePlan !== 'ask' ? { approve: { plan: run.approvePlan } } : {}),
+      ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),
     };
   }
 

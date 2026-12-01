@@ -194,6 +194,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ],
         ['`Resume the <slug> plan`', 'Continues from the stage recorded in `plan.yml`'],
         [
+          '`Deliver <feature>` / `Take <feature> to done`',
+          '`run-delivery` asks `npx collab-swarm run` for the next step and hands each one to a fresh sub-agent: plan, build, review, repair, verify. It stops wherever the program says a person is needed',
+        ],
+        [
           '`How does <X> work?` / `Where is <X>?`',
           '`quick-question` answers from the records and the code, every claim cited to a line it read; it changes nothing',
         ],
@@ -361,6 +365,41 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('');
   }
 
+  if (installed.has('run-delivery')) {
+    lines.push('## Working without a person');
+    lines.push('');
+    lines.push(
+      `\`${cli(context)} run <slug>\` delivers a feature step by step, each step by an agent with a fresh context. The same rules hold in any long task, whoever started it.`,
+    );
+    lines.push('');
+    lines.push(
+      ...table(
+        ['Do it without asking', 'Stop and ask'],
+        [
+          ['A reversible choice inside the code: a name, a helper, where a file goes', 'New product behaviour the sources do not describe'],
+          ['Running the checks, the tests, the audit and the product', 'Anything that deletes data, and any migration that cannot be undone'],
+          ['Repairing a review finding or a failed acceptance criterion', 'A new secret, account or permission outside this repository'],
+          ['Recording a question in the decision table, and building on a working assumption that is written there', 'A question with no working assumption, or two sources that disagree'],
+          ['Committing finished work the way this repository commits', 'Pushing, opening a pull request, merging or releasing, unless the user asked for it'],
+        ],
+      ),
+    );
+    lines.push('');
+    lines.push(
+      '- **A maker never approves its own work.** Whoever built a ticket does not review it; whoever repaired a finding does not confirm the repair. A checker starts with a fresh context and changes no code.',
+    );
+    lines.push(
+      '- **A file says it is done, not an agent.** A ticket is `done` in its own file, a finding is `Confirmed` in `review.md`, a criterion is `Pass` in `verification.md`. The program marks the plan complete after it has run the checks itself; never edit `plan.yml` to say so.',
+    );
+    lines.push(
+      '- **Stop where the program stops.** A gate, an open question, a blocking document finding, a criterion no agent can check, or a round limit is the user\'s to resolve. Report it and wait; do not work past it.',
+    );
+    lines.push(
+      '- **Never report more than is true.** A check that was skipped, a criterion that was not checked and a step that failed are stated as such.',
+    );
+    lines.push('');
+  }
+
   if (config.backlog) {
     lines.push('## Delivery board');
     lines.push('');
@@ -430,6 +469,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       [`${cli(context)} audit`, 'the documents against each other: links, identifiers, decisions'],
       [`${cli(context)} reviews`, 'open document reviews, and the findings that block approval'],
       [`${cli(context)} status`, 'the delivery board'],
+      [`${cli(context)} run <slug> --next`, "a feature's next step in the delivery loop, and who carries it out"],
     ];
     const width = Math.max(...commands.map(([command]) => command.length));
     lines.push('```bash');

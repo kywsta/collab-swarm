@@ -91,6 +91,9 @@ ${style.bold('Deliver')}
   claim <slug>             Claim a row by pushing its branch with a plan skeleton
   repos [<slug>] [--open]  The code repositories a hub coordinates, or one feature's branches in them
   plan <slug> [--title T]  Scaffold a feature plan package locally
+  run <slug>               Deliver one claimed feature step by step, each step by a fresh agent
+        [--next]           ...only show the next step and its instructions
+        [--approved]       ...the plan was read and may be built
   validate [<plan-dir>]    Check the workflow contract and every plan
   audit [<document...>]    Check the documents against each other: links, identifiers, decisions
   reviews [<scope>]        Open document reviews, and the findings that block approval
@@ -119,6 +122,8 @@ async function dispatch(args: Args): Promise<number> {
       return (await import('./commands/sync.js')).run(args);
     case 'validate':
       return (await import('./commands/validate.js')).run(args);
+    case 'run':
+      return (await import('./commands/run.js')).run(args);
     case 'audit':
       return (await import('./commands/audit.js')).run(args);
     case 'reviews':

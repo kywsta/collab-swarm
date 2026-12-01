@@ -71,6 +71,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"What's next?"* | Reads the board, proposes the best unclaimed features, claims the one you pick |
 | *"Make a plan to implement password recovery"* | Grounds it in your sources, designs it against your codebase, splits it into vertical tickets — then stops for your review |
 | *"Implement the plan"* | Runs tickets in dependency order, test-first, verifying each with your checks, then reviews the whole diff |
+| *"Deliver password recovery"* | Takes one claimed feature from its plan to verified, complete work: asks the program for the next step, hands each one to a fresh sub-agent — plan, build, review, repair, verify — and stops wherever a person is needed |
 | *"Resume the password-recovery plan"* | Picks up from the stage recorded in `plan.yml` |
 | *"How does auth work?"* / *"How long does the token last?"* | Answers from the project's records and its code, every claim cited to a line it read: the answer first, then a table, steps or a diagram — and says where the records and the code disagree. Reads only |
 | *"Show a zero price as Free"* | Too small to plan: states a short contract, asks whether to record it, builds it test-first, and reviews the diff against that contract — off the board, no plan |
@@ -255,6 +256,7 @@ npx collab-swarm next [--lane <lane>]    # the best unclaimed rows, ranked
 npx collab-swarm claim <slug>            # take a row: pushes its branch with a plan skeleton
 npx collab-swarm repos [<slug>]          # a hub's code repositories, or one feature's branch in each
 npx collab-swarm plan <slug>             # scaffold a plan package by hand
+npx collab-swarm run <slug>              # deliver one claimed feature step by step; --next only shows the next step
 
 npx collab-swarm validate                # the workflow contract and every plan
 npx collab-swarm audit [<document...>]   # the documents against each other: links, identifiers, decisions
@@ -265,7 +267,7 @@ npx collab-swarm check [--focus <path>]  # your configured checks, in order; --r
 npx collab-swarm doctor                  # what is installed, stale, or missing
 ```
 
-`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `audit`, `reviews`, `packs`, `steps` and `validate` accept `--json`.
+`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `audit`, `reviews`, `run`, `packs`, `steps` and `validate` accept `--json`.
 
 The board reads the backlog, decisions and history — and the settings in `collab-swarm.yml` that locate them — from the remote's default branch, where claims are cut from, so every checkout sees the same one however far behind it is; `status` and `next` say when this checkout is behind, or when a fetch failed. `--working-tree` reads this checkout's backlog instead, to check a draft before it merges.
 
@@ -293,6 +295,48 @@ Identifiers are written in full words so nobody has to decode them. A plan writt
 Proposals are ranked by earliest milestone, then the asker's lane, then how many rows the work unblocks, then size.
 
 A capability none of your documents describes yet does not get a row invented for it. `new-feature` shapes it first — what exists today, what the user actually means, what the states and boundaries are — writes that into your product, design and API documents, and only then registers the rows that deliver it. A change to behaviour a document already describes skips all of that and goes straight to a plan.
+
+## The delivery loop
+
+An agent that plans, builds, reviews and verifies in one sitting judges its own work, and says "done" when it is tired. `npx collab-swarm run <slug>` splits a feature into steps, gives each one to an agent that starts fresh, and decides the next step from the plan's files alone.
+
+```mermaid
+flowchart LR
+    PLAN["Plan"] --> GATE{"A person reads it"}
+    GATE -- "approved" --> BUILD["Build one ticket"]
+    BUILD -- "more tickets" --> BUILD
+    BUILD --> REVIEW["Review"]
+    REVIEW -- "blocking finding" --> REPAIR["Repair"]
+    REPAIR --> REVIEW
+    REVIEW -- "clean" --> VERIFY["Verify against the running product"]
+    VERIFY -- "a criterion fails" --> REPAIR
+    VERIFY -- "all pass" --> CHECKS["The program runs the checks"]
+    CHECKS --> DONE["Plan complete"]
+```
+
+| Step | Carried out by | Finished when |
+| --- | --- | --- |
+| Plan | A maker | `plan.yml` says the plan is ready |
+| Build one ticket | A maker | The ticket's file says `done` |
+| Review | A checker that built none of it | `review.md` lists the findings, each with a status |
+| Repair | A maker | Each finding or criterion it repaired says `Repaired` |
+| Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
+| Checks, and complete | The program itself | The full checks pass; only then is the plan marked complete |
+
+- **A file says it is done, not an agent.** The agent that repairs a finding sets it to `Repaired`. Only the next review sets it to `Confirmed`, and only the verifier writes `Pass`. No agent marks the plan complete.
+- **Verification runs the product.** For each acceptance criterion the verifier does what the criterion says and records what it saw. Reading the code is not a check, and a criterion no agent can check is `Not checked` until a person accepts it.
+- **The loop stops for a person** when the plan is ready and unread, when a gate is open or a question has no working assumption, when a document the feature is planned from has a finding that blocks approval, when review or verification has sent the work back three times, and when a step changed nothing or left a plan that does not validate. It exits 0 when the plan is complete, 2 when it waits for a person, and 1 when something went wrong.
+- **It works with any agent, or none.** Set the command that starts one agent, and the loop starts a fresh one for every step. Leave it out, and `run` prints the step and its instructions and stops; `run --next` always does only that, so the `run-delivery` skill can hand each step to a sub-agent inside one session.
+
+```yaml
+run:
+  command: claude -p {prompt}   # {prompt} is replaced by the step's instructions; no shell is involved
+  approve:
+    plan: ask                   # "auto" builds a ready plan without waiting for a person
+  maxRounds: 3                  # how often review or verification may send the work back
+```
+
+The loop ends at a complete plan. It opens no pull request and pushes nothing.
 
 ## Project documents
 
