@@ -312,6 +312,10 @@ flowchart LR
     VERIFY -- "a criterion fails" --> REPAIR
     VERIFY -- "all pass" --> CHECKS["The program runs the checks"]
     CHECKS --> DONE["Plan complete"]
+    DONE -- "a person approves" --> REQUEST["Open the pull request"]
+    REQUEST -- "a check fails" --> FIX["Repair the build"]
+    FIX --> REQUEST
+    REQUEST -- "checks pass, a person approves" --> MERGE["Merge"]
 ```
 
 | Step | Carried out by | Finished when |
@@ -322,10 +326,15 @@ flowchart LR
 | Repair | A maker | Each finding or criterion it repaired says `Repaired` |
 | Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
 | Checks, and complete | The program itself | The full checks pass; only then is the plan marked complete |
+| Open the pull request | A maker, with `open-pull-request` | The branch is pushed and one pull request is open, written from the plan |
+| Repair the build | A maker | The cause of a failing check, or a conflict, is repaired and pushed |
+| Merge | A maker | The pull request is merged the way the repository merges |
 
 - **A file says it is done, not an agent.** The agent that repairs a finding sets it to `Repaired`. Only the next review sets it to `Confirmed`, and only the verifier writes `Pass`. No agent marks the plan complete.
 - **Verification runs the product.** For each acceptance criterion the verifier does what the criterion says and records what it saw. Reading the code is not a check, and a criterion no agent can check is `Not checked` until a person accepts it.
-- **The loop stops for a person** when the plan is ready and unread, when a gate is open or a question has no working assumption, when a document the feature is planned from has a finding that blocks approval, when review or verification has sent the work back three times, and when a step changed nothing or left a plan that does not validate. It exits 0 when the plan is complete, 2 when it waits for a person, and 1 when something went wrong.
+- **The loop stops for a person** when the plan is ready and unread, when a gate is open or a question has no working assumption, when a document the feature is planned from has a finding that blocks approval, when review or verification has sent the work back three times, and when a step changed nothing or left a plan that does not validate. It also stops while a pull request's checks are still running. It exits 0 when the feature is merged, or complete where no pull request can be seen; 2 when it waits for a person or for the checks; and 1 when something went wrong.
+- **Three approvals, one at a time.** The loop stops before code is written, before anything is pushed, and before a merge. One `--approved` lets it through the gate it stopped at, and it stops again at the next. A project may set a gate to `auto`; none is by default.
+- **The program reads the pull request, not an agent.** Whether one is open, whether its checks pass and whether it can be merged come from `gh`. A failing check sends the work to a maker who must repair the cause: never by weakening a test, skipping a check or changing the pipeline.
 - **It works with any agent, or none.** Set the command that starts one agent, and the loop starts a fresh one for every step. Leave it out, and `run` prints the step and its instructions and stops; `run --next` always does only that, so the `run-delivery` skill can hand each step to a sub-agent inside one session.
 
 ```yaml
@@ -333,10 +342,12 @@ run:
   command: claude -p {prompt}   # {prompt} is replaced by the step's instructions; no shell is involved
   approve:
     plan: ask                   # "auto" builds a ready plan without waiting for a person
-  maxRounds: 3                  # how often review or verification may send the work back
+    pullRequest: ask            # "auto" pushes the branch and opens the pull request
+    merge: ask                  # "auto" merges once the checks pass
+  maxRounds: 3                  # how often review, verification or a failing build may send the work back
 ```
 
-The loop ends at a complete plan. It opens no pull request and pushes nothing.
+Where the program cannot see pull requests — no remote, no `gh`, no sign-in, or a hub whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
 
 ## Project documents
 

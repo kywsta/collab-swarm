@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -16,7 +16,7 @@ import {
 import { buildStepMap } from '../dist/core/steps.js';
 import { parseConfig, serializeConfig } from '../dist/config.js';
 import { parseReview } from '../dist/core/reviews.js';
-import { deliveryBlockers, splitCommand } from '../dist/commands/run.js';
+import { deliveryBlockers, parsePullRequest, splitCommand } from '../dist/commands/run.js';
 import { loadPacks } from '../dist/packs.js';
 import { buildContext } from '../dist/sync.js';
 import { renderMemoryBlock } from '../dist/targets/memory.js';
@@ -98,12 +98,13 @@ function project(files = {}, config = 'project: Demo\nbacklog: null\n') {
   return root;
 }
 
-const SETTINGS = { command: null, approvePlan: 'ask', maxRounds: 3 };
+const SETTINGS = { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 };
 const next = (files, options = {}) => {
   const root = project(files);
-  return nextStep(readDeliveryState(root, '.docs/changes', 'password-recovery', options.blockers ?? []), {
+  const state = readDeliveryState(root, '.docs/changes', 'password-recovery', options.blockers ?? []);
+  return nextStep({ ...state, release: options.release ?? null }, {
     settings: { ...SETTINGS, ...(options.settings ?? {}) },
-    planApproved: options.approved,
+    approved: options.approved,
   });
 };
 
@@ -247,6 +248,92 @@ describe('the next step of a delivery', () => {
   });
 });
 
+describe('the way from a complete plan to the default branch', () => {
+  const COMPLETE = { 'plan.yml': PLAN('complete', 'complete') };
+  const release = (pullRequest, more = {}) => ({ branch: 'feat/password-recovery', head: 'abc1234', dirty: false, onDefaultBranch: false, pullRequest, ...more });
+  const request = (more = {}) => ({ url: 'https://example.com/pull/7', state: 'open', checks: 'passing', failing: [], mergeable: 'yes', ...more });
+
+  it('ends at the complete plan where no pull request can be seen, and on the default branch', () => {
+    assert.equal(next(COMPLETE).reason, 'done');
+    assert.match(next(COMPLETE, { release: release(null) }).next, /open the pull request/);
+    const onMain = next(COMPLETE, { release: release('none', { onDefaultBranch: true }) });
+    assert.equal(onMain.reason, 'done');
+    assert.match(onMain.message, /complete on the default branch/);
+  });
+
+  it('pushes nothing until a person says so, and then opens the pull request without merging', () => {
+    const stop = next(COMPLETE, { release: release('none') });
+    assert.equal(stop.reason, 'approve-pull-request');
+    assert.equal(exitCode(stop), 2);
+    assert.match(stop.message, /Nothing is pushed yet/);
+    const step = next(COMPLETE, { release: release('none'), approved: true });
+    assert.equal(step.step, 'pull-request');
+    assert.equal(step.gate, 'pull-request');
+    assert.match(step.prompt, /`open-pull-request` skill .* steps 1 to 3/);
+    assert.match(step.prompt, /Do not merge it/);
+    const auto = next(COMPLETE, { release: release('none'), settings: { approvePullRequest: 'auto' } });
+    assert.equal(auto.step, 'pull-request');
+    assert.equal(auto.gate, undefined);
+  });
+
+  it('has a failed build repaired at its cause, never by checking less', () => {
+    const step = next(COMPLETE, { release: release(request({ checks: 'failing', failing: ['test', 'lint'] })) });
+    assert.equal(step.step, 'repair');
+    assert.match(step.title, /Repair the failed build: "test", "lint"/);
+    assert.match(step.prompt, /Never make a check pass by weakening a test, skipping a check, or changing the pipeline/);
+  });
+
+  it('has a conflict with the default branch resolved, and work left in the checkout pushed', () => {
+    const conflict = next(COMPLETE, { release: release(request({ mergeable: 'no' })) });
+    assert.equal(conflict.step, 'repair');
+    assert.match(conflict.prompt, /`resolving-merge-conflicts` skill/);
+    const dirty = next(COMPLETE, { release: release(request(), { dirty: true }) });
+    assert.equal(dirty.step, 'pull-request');
+    assert.match(dirty.title, /Commit and push what is left/);
+  });
+
+  it('waits while the checks run, and does not guess their result', () => {
+    for (const waiting of [request({ checks: 'pending' }), request({ mergeable: 'unknown' })]) {
+      const stop = next(COMPLETE, { release: release(waiting) });
+      assert.equal(stop.reason, 'waiting-for-checks');
+      assert.equal(exitCode(stop), 2);
+    }
+  });
+
+  it('merges only after a second yes, the way the repository merges, and touches nothing else', () => {
+    const stop = next(COMPLETE, { release: release(request()) });
+    assert.equal(stop.reason, 'approve-merge');
+    assert.match(stop.message, /its checks pass, and it can be merged/);
+    assert.match(next(COMPLETE, { release: release(request({ checks: 'none' })) }).message, /it has no checks/);
+    const step = next(COMPLETE, { release: release(request()), approved: true });
+    assert.equal(step.step, 'merge');
+    assert.equal(step.gate, 'merge');
+    assert.match(step.prompt, /read its history to see whether that is a merge commit, a squash or a rebase/);
+    assert.match(step.prompt, /Delete no branch, make no tag and no release, and deploy nothing/);
+  });
+
+  it('is finished when the pull request is merged, and asks a person when it was closed', () => {
+    const merged = next(COMPLETE, { release: release(request({ state: 'merged' })) });
+    assert.equal(merged.reason, 'done');
+    assert.match(merged.message, /is merged: https:\/\/example\.com\/pull\/7/);
+    assert.equal(next(COMPLETE, { release: release(request({ state: 'closed' })) }).reason, 'needs-person');
+  });
+
+  it('reads what the pull request tool prints', () => {
+    const read = (data) => parsePullRequest(JSON.stringify({ url: 'https://example.com/pull/7', state: 'OPEN', mergeable: 'MERGEABLE', statusCheckRollup: [], ...data }));
+    assert.deepEqual(read({}), { url: 'https://example.com/pull/7', state: 'open', checks: 'none', failing: [], mergeable: 'yes' });
+    assert.equal(read({ statusCheckRollup: [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }] }).checks, 'passing');
+    assert.equal(read({ statusCheckRollup: [{ name: 'test', status: 'IN_PROGRESS', conclusion: '' }] }).checks, 'pending');
+    const failed = read({ statusCheckRollup: [{ name: 'test', status: 'COMPLETED', conclusion: 'FAILURE' }, { context: 'deploy preview', state: 'ERROR' }, { name: 'lint', status: 'QUEUED' }] });
+    assert.equal(failed.checks, 'failing');
+    assert.deepEqual(failed.failing, ['test', 'deploy preview']);
+    assert.equal(read({ state: 'MERGED' }).state, 'merged');
+    assert.equal(read({ mergeable: 'CONFLICTING' }).mergeable, 'no');
+    assert.equal(read({ mergeable: 'UNKNOWN' }).mergeable, 'unknown');
+    assert.equal(parsePullRequest('not json'), null);
+  });
+});
+
 describe('the files the loop reads', () => {
   it('counts only blocking findings, by status', () => {
     const review = parseReviewFile(REVIEW(2, [['A', 'Blocking', 'Open'], ['B', 'Blocking', 'Repaired'], ['C', 'Blocking', 'Confirmed'], ['D', 'Advisory', 'Open'], ['E', 'Blocking', 'Dismissed by Ana: not ours']]));
@@ -381,18 +468,85 @@ if (prompt.includes('for one ticket only')) {
   });
 });
 
+describe('the run command, after the plan is complete', () => {
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com' } });
+
+  it('opens the pull request on one yes and merges on a second, each step by the stand-in agent', () => {
+    const tools = tempRepo();
+    const stateFile = join(tools, 'pull-request.json');
+    // A stand-in for the pull request tool: it answers from one file, as the real one answers from the host.
+    writeText(
+      join(tools, 'gh'),
+      `#!/usr/bin/env node
+const { existsSync, readFileSync } = require('node:fs');
+if (!existsSync(${JSON.stringify(stateFile)})) { process.stderr.write('no pull requests found for branch "feat/password-recovery"\\n'); process.exit(1); }
+process.stdout.write(readFileSync(${JSON.stringify(stateFile)}, 'utf8'));
+`,
+    );
+    chmodSync(join(tools, 'gh'), 0o755);
+    const agent = join(tools, 'agent.mjs');
+    writeText(
+      agent,
+      `import { writeFileSync } from 'node:fs';
+const prompt = process.argv[2];
+const write = (state) => writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify({ url: 'https://example.com/pull/7', state, mergeable: 'MERGEABLE', statusCheckRollup: [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }] }));
+if (prompt.includes('steps 1 to 3')) write('OPEN');
+else if (prompt.includes('step 5 only')) write('MERGED');
+else process.exit(3);
+`,
+    );
+    const root = project(
+      {
+        'plan.yml': PLAN('complete', 'complete').replace('implementation_base_sha: null', 'implementation_base_sha: 4be1c0d27a9e'),
+        'requirements.md': REQUIREMENTS,
+        'specification.md': SPECIFICATION,
+        'tickets/request-reset.md': TICKET('Request a reset', 'done'),
+      },
+      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n`,
+    );
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'remote', 'add', 'origin', join(tools, 'remote.git'));
+    git(root, 'checkout', '-q', '-b', 'feat/password-recovery');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'Deliver password recovery');
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'run', 'password-recovery', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: `${tools}:${process.env.PATH}` } });
+
+    const waiting = run();
+    assert.equal(waiting.status, 2, waiting.stdout + waiting.stderr);
+    assert.match(waiting.stderr, /Nothing is pushed yet/);
+
+    // One yes opens the pull request, and is not a yes to the merge.
+    const opened = run('--approved');
+    const openedText = opened.stdout + opened.stderr;
+    assert.match(openedText, /Step 1 · Push the branch and open the pull request/);
+    assert.doesNotMatch(openedText, /Merge the pull request/);
+    assert.match(openedText, /https:\/\/example\.com\/pull\/7 is ready: its checks pass, and it can be merged/);
+    assert.equal(opened.status, 2, openedText);
+
+    const merged = run('--approved');
+    const mergedText = merged.stdout + merged.stderr;
+    assert.match(mergedText, /Step 1 · Merge the pull request/);
+    assert.match(mergedText, /"Password recovery" is merged: https:\/\/example\.com\/pull\/7/);
+    assert.equal(merged.status, 0, mergedText);
+  });
+});
+
 describe('the delivery loop in a project', () => {
   it('keeps its settings in collab-swarm.yml, and writes none when they are the defaults', () => {
     const config = parseConfig('project: Demo\nrun:\n  command: claude -p {prompt}\n  approve:\n    plan: auto\n  maxRounds: 2\n');
-    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', maxRounds: 2 });
+    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 2 });
     assert.deepEqual(parseConfig(serializeConfig(config)).run, config.run);
-    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', maxRounds: 3 });
+    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 });
+    const open = parseConfig('project: Demo\nrun:\n  approve:\n    pullRequest: auto\n    merge: auto\n');
+    assert.equal(open.run.approvePullRequest, 'auto');
+    assert.equal(open.run.approveMerge, 'auto');
+    assert.deepEqual(parseConfig(serializeConfig(open)).run, open.run);
     assert.doesNotMatch(serializeConfig(parseConfig('project: Demo')), /^run:/m);
   });
 
   it('ships a delivery lead and a verifier whose steps each say when they are done', () => {
     const map = buildStepMap(loadPacks(process.cwd(), []), { plansDir: '.docs/changes' });
-    for (const [name, role, count] of [['run-delivery', 'coordinator', 5], ['verify-feature', 'stage', 5]]) {
+    for (const [name, role, count] of [['run-delivery', 'coordinator', 5], ['verify-feature', 'stage', 5], ['open-pull-request', 'stage', 6]]) {
       const skill = map.skills.find((entry) => entry.name === name);
       assert.ok(skill, name);
       assert.equal(skill.role, role);
@@ -412,6 +566,10 @@ describe('the delivery loop in a project', () => {
     assert.match(readFileSync(join(ASSETS, 'skills', 'code-review', 'SKILL.md'), 'utf8'), /ARTIFACTS\.md#review-file/);
     assert.match(readFileSync(join(ASSETS, 'skills', 'verify-feature', 'SKILL.md'), 'utf8'), /Reading the code is not a check/);
     assert.match(readFileSync(join(ASSETS, 'skills', 'run-delivery', 'SKILL.md'), 'utf8'), /You never edit `plan\.yml` to say a feature is done/);
+    const release = readFileSync(join(ASSETS, 'skills', 'open-pull-request', 'SKILL.md'), 'utf8');
+    assert.match(release, /A build that passes because it checks less is a failed build/);
+    assert.match(release, /Never push the default branch, and never force a push/);
+    assert.match(workflow, /One `--approved` lets the loop through one gate/);
   });
 
   it('tells every agent what it may do alone, and where to stop', () => {
@@ -421,5 +579,6 @@ describe('the delivery loop in a project', () => {
     assert.match(block, /\*\*A file says it is done, not an agent\.\*\*/);
     assert.match(block, /\*\*Stop where the program stops\.\*\*/);
     assert.match(block, /`Deliver <feature>`/);
+    assert.match(block, /\*\*One yes covers one thing\.\*\*/);
   });
 });

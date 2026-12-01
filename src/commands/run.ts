@@ -9,8 +9,11 @@ import {
   readDeliveryState,
   type DeliveryState,
   type Next,
+  type PullRequest,
+  type ReleaseState,
   type Step,
 } from '../core/delivery.js';
+import { Git } from '../core/git.js';
 import { planFile, readPlan, stamp, writePlan } from '../core/plan.js';
 import { readReviews } from '../core/reviews.js';
 import { Findings, validatePlan } from '../core/validate.js';
@@ -56,6 +59,62 @@ export function deliveryBlockers(root: string, config: Config, slug: string): st
     }
   }
   return blockers;
+}
+
+const FAILED = new Set(['FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE']);
+const RUNNING = new Set(['PENDING', 'QUEUED', 'IN_PROGRESS', 'EXPECTED', 'WAITING', 'REQUESTED']);
+
+/** What `gh pr view --json url,state,mergeable,statusCheckRollup` printed, as the loop reads it. */
+export function parsePullRequest(json: string): PullRequest | null {
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (typeof data.url !== 'string') return null;
+  const rollup = Array.isArray(data.statusCheckRollup) ? (data.statusCheckRollup as Record<string, unknown>[]) : [];
+  const word = (value: unknown) => (typeof value === 'string' ? value.toUpperCase() : '');
+  const failing = rollup.filter((check) => FAILED.has(word(check.conclusion)) || FAILED.has(word(check.state)));
+  // A check with no result yet is still running, whatever it calls that.
+  const running = rollup.filter(
+    (check) => !word(check.conclusion) && (RUNNING.has(word(check.status)) || RUNNING.has(word(check.state))),
+  );
+  const state = word(data.state);
+  const mergeable = word(data.mergeable);
+  return {
+    url: data.url,
+    state: state === 'MERGED' ? 'merged' : state === 'CLOSED' ? 'closed' : 'open',
+    checks: rollup.length === 0 ? 'none' : failing.length > 0 ? 'failing' : running.length > 0 ? 'pending' : 'passing',
+    failing: failing.map((check) => String(check.name ?? check.context ?? 'a check')),
+    mergeable: mergeable === 'MERGEABLE' ? 'yes' : mergeable === 'CONFLICTING' ? 'no' : 'unknown',
+  };
+}
+
+/**
+ * Where a complete feature stands on its way to the default branch.
+ *
+ * The pull request is read with `gh`. Where that cannot answer — no remote, no
+ * `gh`, no sign-in, or a hub whose feature is one pull request per repository —
+ * the answer is null, and the loop ends at the complete plan as it did before.
+ */
+export function readRelease(root: string, config: Config): ReleaseState | null {
+  const git = new Git(root);
+  if (!git.available) return null;
+  const branch = git.currentBranch;
+  const base = {
+    branch,
+    head: git.text(['rev-parse', 'HEAD']).trim(),
+    dirty: git.text(['status', '--porcelain']).trim() !== '',
+    onDefaultBranch: branch === config.git.defaultBranch,
+  };
+  if (Object.keys(config.repositories).length > 0 || !git.hasRemote(config.git.remote)) return { ...base, pullRequest: null };
+  const result = spawnSync('gh', ['pr', 'view', branch, '--json', 'url,state,mergeable,statusCheckRollup'], { cwd: root, encoding: 'utf8' });
+  if (result.error) return { ...base, pullRequest: null };
+  if (result.status !== 0) {
+    return { ...base, pullRequest: /no pull requests? found/i.test(result.stderr ?? '') ? 'none' : null };
+  }
+  return { ...base, pullRequest: parsePullRequest(result.stdout ?? '') };
 }
 
 /** Splits a command template into arguments, keeping quoted parts whole; no shell is involved. */
@@ -110,8 +169,13 @@ export async function run(args: Args): Promise<number> {
   if (!slug) {
     throw new CliError('Name the feature to deliver.', 64, `${INVOCATION} run <slug> — the slug of a claimed row; \`${INVOCATION} status\` lists them.`);
   }
-  const read = (): DeliveryState => readDeliveryState(root, config.plans, slug, deliveryBlockers(root, config, slug));
-  const options = { settings: config.run, planApproved: flagBool(args, 'approved') };
+  const read = (): DeliveryState => {
+    const state = readDeliveryState(root, config.plans, slug, deliveryBlockers(root, config, slug));
+    // The pull request is looked at only once there is finished work to send.
+    return state.plan?.stage === 'complete' ? { ...state, release: readRelease(root, config) } : state;
+  };
+  // One `--approved` lets the loop through one gate: the one it last stopped at.
+  const options = { settings: config.run, approved: flagBool(args, 'approved') };
   const limit = Number.parseInt(flagString(args, 'steps') ?? '', 10) || DEFAULT_STEPS;
   const dryRun = flagBool(args, 'dry-run') || flagBool(args, 'next');
 
@@ -123,10 +187,21 @@ export async function run(args: Args): Promise<number> {
   }
 
   let failedChecks = 0;
+  let buildRepairs = 0;
   for (let number = 1; number <= limit; number++) {
     const next = nextStep(state, options);
     if (next.kind === 'stop') return printStop(next);
     printStep(next, number);
+    if (next.gate) options.approved = false;
+
+    if (next.step === 'repair' && state.plan?.stage === 'complete' && !dryRun && config.run.command !== null) {
+      if (buildRepairs >= config.run.maxRounds) {
+        fail(`After ${buildRepairs} repairs the pull request still cannot be merged.`);
+        out(`  ${style.dim('Next:')} A person reads the failing checks and decides what to change.`);
+        return 1;
+      }
+      buildRepairs++;
+    }
 
     if (next.step === 'checks') {
       if (dryRun) {

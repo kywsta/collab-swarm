@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **A release manager.** The delivery loop ended at a complete plan, and a person carried the work the rest of the way. `npx collab-swarm run <slug>` now goes on to the pull request, a failed build, and the merge.
+  - **`open-pull-request`** commits what is left, pushes the feature branch, and opens one pull request written from the plan: what it delivers, each acceptance criterion with how it was verified, the review rounds, every working assumption it was built on, and what is not included.
+  - **The program reads the pull request**, with `gh`: whether one is open, whether its checks pass, whether it can be merged. A failing check or a conflict with the default branch goes to a maker, who repairs the cause and pushes; never by weakening a test, skipping a check or changing the pipeline. While checks are still running the loop stops and says so.
+  - **Three approvals, one at a time.** The loop stops before code is written, before anything is pushed (`run.approve.pullRequest`), and before a merge (`run.approve.merge`). One `--approved` lets it through the gate it last stopped at, and it stops again at the next. Every gate asks unless a project sets it to `auto`.
+  - Where no pull request can be seen — no remote, no `gh`, no sign-in, a hub — the loop ends at the complete plan as before. It never deletes a branch, makes a tag or a release, or deploys.
+  - The agent guide's **Working without a person** gains "One yes covers one thing".
+
 ## 0.6.0
 
 - **A delivery loop.** Every stage of a feature was started by a person, and the agent that built a ticket was the one that said it was done. `npx collab-swarm run <slug>` now delivers one claimed feature step by step — plan, build one ticket, review, repair, verify, checks — and gives each step to an agent with a fresh context.

@@ -116,6 +116,10 @@ export interface RunConfig {
   command: string | null;
   /** Whether a finished plan waits for a person before any code is written. */
   approvePlan: 'ask' | 'auto';
+  /** Whether a complete feature waits for a person before its branch is pushed and a pull request is opened. */
+  approvePullRequest: 'ask' | 'auto';
+  /** Whether a pull request whose checks pass waits for a person before it is merged. */
+  approveMerge: 'ask' | 'auto';
   /** How many times a review or a verification may send work back before a person is asked. */
   maxRounds: number;
 }
@@ -173,7 +177,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
-  run: { command: null, approvePlan: 'ask', maxRounds: 3 },
+  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', maxRounds: 3 },
 };
 
 function parsePackOptions(raw: unknown): Record<string, Selections> {
@@ -273,6 +277,8 @@ function parseRun(raw: unknown): RunConfig {
   return {
     command: asString(run.command),
     approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
+    approvePullRequest: asString(approve.pullRequest) === 'auto' ? 'auto' : 'ask',
+    approveMerge: asString(approve.merge) === 'auto' ? 'auto' : 'ask',
     maxRounds: rounds,
   };
 }
@@ -373,10 +379,15 @@ export function serializeConfig(config: Config): string {
   }
 
   const run = config.run;
-  if (run.command !== null || run.approvePlan !== 'ask' || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
+  const approve = {
+    ...(run.approvePlan !== 'ask' ? { plan: run.approvePlan } : {}),
+    ...(run.approvePullRequest !== 'ask' ? { pullRequest: run.approvePullRequest } : {}),
+    ...(run.approveMerge !== 'ask' ? { merge: run.approveMerge } : {}),
+  };
+  if (run.command !== null || Object.keys(approve).length > 0 || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
     body.run = {
       ...(run.command !== null ? { command: run.command } : {}),
-      ...(run.approvePlan !== 'ask' ? { approve: { plan: run.approvePlan } } : {}),
+      ...(Object.keys(approve).length > 0 ? { approve } : {}),
       ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),
     };
   }

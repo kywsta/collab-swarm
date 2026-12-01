@@ -395,6 +395,9 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       '- **Stop where the program stops.** A gate, an open question, a blocking document finding, a criterion no agent can check, or a round limit is the user\'s to resolve. Report it and wait; do not work past it.',
     );
     lines.push(
+      '- **One yes covers one thing.** Approval to build is not approval to open a pull request, and approval to open one is not approval to merge it. Never weaken a test, skip a check or change the pipeline to make a build pass.',
+    );
+    lines.push(
       '- **Never report more than is true.** A check that was skipped, a criterion that was not checked and a step that failed are stated as such.',
     );
     lines.push('');

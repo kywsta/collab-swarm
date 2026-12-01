@@ -221,6 +221,10 @@ flowchart TD
     REPAIR -- "marked repaired" --> VERIFY
     VERIFY -- "every criterion passes" --> CHECKS
     CHECKS -- "they pass" --> DONE
+    DONE -- "a person approves" --> REQUEST["Push the branch, open the pull request"]
+    REQUEST -- "a check fails, or it conflicts" --> BUILD_REPAIR["Repair the build"]
+    BUILD_REPAIR -- "pushed" --> REQUEST
+    REQUEST -- "checks pass, and a person approves" --> MERGE["Merge"]
 ```
 
 | Step | Who carries it out | Finished when |
@@ -231,6 +235,9 @@ flowchart TD
 | Repair | A maker | Each finding or criterion it repaired says `Repaired` |
 | Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
 | Checks, and complete | The program itself | The full project checks pass, and the program sets the plan to `complete` |
+| Open the pull request | A maker, with `open-pull-request` | The branch is pushed and one pull request is open |
+| Repair the build | A maker, with `open-pull-request` | The cause of the failing check, or the conflict, is repaired and pushed |
+| Merge | A maker, with `open-pull-request` | The pull request is merged the way the repository merges |
 
 **A maker never approves its own work.** Each step is one agent with a fresh context. The agent that repaired a finding sets it to `Repaired`; only the next review sets it to `Confirmed`, and only the verifier writes `Pass`.
 
@@ -242,7 +249,10 @@ The loop stops, and says what a person must do, when:
 - **the feature must wait**: a gate is open, a question has neither an answer nor a working assumption, or a document the row is planned from has an open finding that blocks approval (`npx collab-swarm reviews`);
 - **no ticket can start**, because the ones left are blocked;
 - **no agent could check a criterion**: a person checks it and writes `Accepted by <name>`;
-- **a round limit is reached**: review or verification sent the work back `run.maxRounds` times (3 unless set);
+- **the feature is complete** and nothing is pushed yet. `--approved` pushes the branch and opens the pull request; `run.approve.pullRequest: auto` removes this stop;
+- **the pull request's checks have not finished**: run again when they have;
+- **the pull request is ready to merge**. `--approved` merges it; `run.approve.merge: auto` removes this stop;
+- **a round limit is reached**: review, verification or a failing build sent the work back `run.maxRounds` times (3 unless set);
 - **a step changed nothing**, left a plan that does not validate, or the agent ended with an error.
 
 Who carries out a step is set by `run.command`, the command that starts one agent, with `{prompt}` where the step's instructions go. With no command set, `run` prints the step and stops, and `run --next` always does only that — so a person, or the `run-delivery` skill inside one session, can hand each step to a fresh sub-agent.
@@ -252,10 +262,14 @@ run:
   command: claude -p {prompt}
   approve:
     plan: ask
+    pullRequest: ask
+    merge: ask
   maxRounds: 3
 ```
 
-The loop ends at a complete plan. It opens no pull request and pushes nothing.
+One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next. Unless a project sets a gate to `auto`, nothing is built, pushed or merged without a person's yes.
+
+The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged. Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
 
 ## Compacting history
 

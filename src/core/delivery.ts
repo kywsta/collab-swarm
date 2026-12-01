@@ -129,6 +129,35 @@ export interface DeliveryState {
   unreadable: string[];
   /** Reasons the feature must wait for a person, from the board and from open document reviews. */
   blockers: string[];
+  /** Where the finished work stands outside this checkout; null when it was not looked at. */
+  release: ReleaseState | null;
+}
+
+/** A pull request as the program sees it. */
+export interface PullRequest {
+  url: string;
+  state: 'open' | 'merged' | 'closed';
+  checks: 'passing' | 'failing' | 'pending' | 'none';
+  /** The names of the checks that fail. */
+  failing: string[];
+  mergeable: 'yes' | 'no' | 'unknown';
+}
+
+/**
+ * What the program can see of a complete feature's way to the default branch.
+ *
+ * Read from Git and from the pull request tool, never from a file an agent
+ * wrote: whether a build passes is not something to take on anyone's word.
+ */
+export interface ReleaseState {
+  branch: string;
+  /** The commit the checkout is at: a repair that was pushed moves it. */
+  head: string;
+  /** Work in the checkout that is not committed. */
+  dirty: boolean;
+  onDefaultBranch: boolean;
+  /** `none` when the branch has no pull request; null when this checkout cannot see pull requests at all. */
+  pullRequest: PullRequest | 'none' | null;
 }
 
 export function readDeliveryState(root: string, plansDir: string, slug: string, blockers: string[] = []): DeliveryState {
@@ -150,12 +179,14 @@ export function readDeliveryState(root: string, plansDir: string, slug: string, 
       ...(verification !== null && parsedVerification === null ? [VERIFICATION_FILE] : []),
     ],
     blockers,
+    release: null,
   };
 }
 
 /** Everything a step may change, as one string: an agent that leaves it unchanged did nothing. */
 export const fingerprint = (state: DeliveryState): string =>
   JSON.stringify([
+    state.release,
     state.plan?.stage,
     state.plan?.status,
     state.tickets.map((ticket) => `${ticket.slug}:${ticket.status}`),
@@ -166,7 +197,10 @@ export const fingerprint = (state: DeliveryState): string =>
 // ---------------------------------------------------------------------------
 // The next step
 
-export type StepKind = 'plan' | 'implement' | 'review' | 'repair' | 'verify' | 'checks';
+export type StepKind = 'plan' | 'implement' | 'review' | 'repair' | 'verify' | 'checks' | 'pull-request' | 'merge';
+
+/** A point where a person says yes before the loop goes on. */
+export type Gate = 'plan' | 'pull-request' | 'merge';
 
 export interface Step {
   kind: 'step';
@@ -177,9 +211,21 @@ export interface Step {
   role: 'maker' | 'checker' | 'program';
   /** The whole instruction for an agent that knows nothing else; null for a step the program does itself. */
   prompt: string | null;
+  /** The approval this step was let through by. One `--approved` covers one gate. */
+  gate?: Gate;
 }
 
-export type StopReason = 'done' | 'no-plan' | 'approve-plan' | 'blocked' | 'needs-person' | 'round-limit' | 'unreadable';
+export type StopReason =
+  | 'done'
+  | 'no-plan'
+  | 'approve-plan'
+  | 'approve-pull-request'
+  | 'approve-merge'
+  | 'waiting-for-checks'
+  | 'blocked'
+  | 'needs-person'
+  | 'round-limit'
+  | 'unreadable';
 
 export interface Stop {
   kind: 'stop';
@@ -211,8 +257,8 @@ const stop = (reason: StopReason, message: string, next = ''): Stop => ({ kind: 
 
 export interface NextOptions {
   settings: RunConfig;
-  /** The person running the loop has read the plan and said yes. */
-  planApproved?: boolean;
+  /** The person running the loop has said yes to the gate it last stopped at. */
+  approved?: boolean;
 }
 
 export function nextStep(state: DeliveryState, options: NextOptions): Next {
@@ -223,7 +269,7 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
     return stop('no-plan', `No plan at ${dir}/plan.yml.`, `Claim the row first: npx collab-swarm claim ${slug}`);
   }
   if (plan.stage === 'complete') {
-    return stop('done', `"${plan.title}" is complete: every ticket is settled, the review is clean, and every acceptance criterion is verified.`, 'Commit the plan files that changed, then open the pull request.');
+    return afterComplete(state, options);
   }
   if (state.blockers.length > 0) {
     return stop('blocked', `"${plan.title}" must wait: ${state.blockers.join('; ')}.`, 'Close the gate, answer the question, or settle the finding. Then run again.');
@@ -255,7 +301,7 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
     ]);
   }
   if (plan.stage === 'tickets') {
-    if (settings.approvePlan === 'ask' && !options.planApproved) {
+    if (settings.approvePlan === 'ask' && !options.approved) {
       return stop('approve-plan', `The plan for "${plan.title}" is ready, and no code is written yet.`, `Read ${dir}/requirements.md, specification.md and the tickets. Then run again with --approved, or change the plan first.`);
     }
   }
@@ -264,12 +310,13 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
     const ready = readyTickets(tickets);
     if (ready.length > 0) {
       const ticket = ready[0]!;
-      return step('implement', 'maker', `Build the ticket "${ticket.title}"`, [
+      const built = step('implement', 'maker', `Build the ticket "${ticket.title}"`, [
         `Resume the \`${slug}\` plan in \`${dir}/\` with the \`deliver-change\` skill, for one ticket only: \`${ticket.slug}\` ("${ticket.title}").`,
         'When the plan is still at `stage: tickets`, set `stage: implementation`, `status: in-progress` and `implementation_base_sha` first.',
         'Build the ticket with the `implement` skill, test-first. Run the project checks for it. Mark the ticket `done` only when its behaviour and its checks pass, and commit the work the way this repository commits.',
         'Do not start another ticket, and do not review your own work.',
       ]);
+      return plan.stage === 'tickets' && settings.approvePlan === 'ask' ? { ...built, gate: 'plan' } : built;
     }
     const waiting = tickets.filter((ticket) => !isSettled(ticket.status));
     if (waiting.length > 0) {
@@ -337,4 +384,76 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
   }
 
   return step('checks', 'program', 'Run the full project checks, then mark the plan complete', null);
+}
+
+// ---------------------------------------------------------------------------
+// After the plan is complete: the way to the default branch
+
+const COMPLETE = 'every ticket is settled, the review is clean, and every acceptance criterion is verified';
+
+function afterComplete(state: DeliveryState, options: NextOptions): Next {
+  const { slug, dir, release } = state;
+  const plan = state.plan!;
+  const { settings } = options;
+  const request = release?.pullRequest ?? null;
+
+  if (release === null || request === null) {
+    return stop('done', `"${plan.title}" is complete: ${COMPLETE}.`, 'Commit the plan files that changed, then open the pull request.');
+  }
+  if (release.onDefaultBranch) {
+    return stop('done', `"${plan.title}" is complete on the default branch: ${COMPLETE}.`, release.dirty ? 'Commit the plan files that changed.' : '');
+  }
+
+  if (request === 'none') {
+    if (settings.approvePullRequest === 'ask' && !options.approved) {
+      return stop('approve-pull-request', `"${plan.title}" is complete: ${COMPLETE}. Nothing is pushed yet.`, `Run again with --approved to push the branch \`${release.branch}\` and open a pull request.`);
+    }
+    const opened = step('pull-request', 'maker', `Push the branch and open the pull request`, [
+      `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: steps 1 to 3.`,
+      `Commit what is not committed and belongs to the feature, push the branch \`${release.branch}\`, and open one pull request, written from the plan, the review file and the verification file.`,
+      'Do not merge it, and do not wait for its checks: the program reads them next.',
+    ]);
+    return settings.approvePullRequest === 'ask' ? { ...opened, gate: 'pull-request' } : opened;
+  }
+
+  if (request.state === 'merged') {
+    return stop('done', `"${plan.title}" is merged: ${request.url}.`, 'Update the default branch here; the board then shows the feature as done.');
+  }
+  if (request.state === 'closed') {
+    return stop('needs-person', `The pull request for "${plan.title}" was closed without being merged: ${request.url}.`, 'Reopen it, or decide what happens to the feature.');
+  }
+
+  if (release.dirty) {
+    return step('pull-request', 'maker', 'Commit and push what is left in the checkout', [
+      `The \`${slug}\` plan has an open pull request, ${request.url}, and the checkout has work that is not committed.`,
+      `Commit what belongs to the feature, the way this repository commits, and push the branch \`${release.branch}\`. Leave anything that does not belong to it, and say what you left.`,
+    ]);
+  }
+  if (request.checks === 'failing') {
+    return step('repair', 'maker', `Repair the failed build: ${list(request.failing)}`, [
+      `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: step 4 only. The pull request ${request.url} has failing checks: ${list(request.failing)}.`,
+      'Read the log of each failing check and find the cause. Repair it test-first, run the project checks here, commit, and push.',
+      'Never make a check pass by weakening a test, skipping a check, or changing the pipeline. When the cause is outside this repository, change nothing and say what a person must do.',
+    ]);
+  }
+  if (request.mergeable === 'no') {
+    return step('repair', 'maker', 'Resolve the conflicts with the default branch', [
+      `The pull request ${request.url} for the \`${slug}\` plan cannot be merged: it conflicts with the default branch.`,
+      'Bring the branch up to date with the default branch and resolve the conflicts with the `resolving-merge-conflicts` skill. Run the project checks, commit, and push.',
+      'A conflict in what the product does is not yours to settle: stop, and say which two changes disagree.',
+    ]);
+  }
+  if (request.checks === 'pending' || request.mergeable === 'unknown') {
+    return stop('waiting-for-checks', `The checks of ${request.url} have not finished.`, 'Run again when they have.');
+  }
+
+  if (settings.approveMerge === 'ask' && !options.approved) {
+    return stop('approve-merge', `${request.url} is ready: ${request.checks === 'none' ? 'it has no checks' : 'its checks pass'}, and it can be merged.`, 'Review it. Then run again with --approved to merge it, or merge it yourself.');
+  }
+  const merged = step('merge', 'maker', 'Merge the pull request', [
+    `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: step 5 only. Merge the pull request ${request.url}.`,
+    'Merge it the way this repository merges: read its history to see whether that is a merge commit, a squash or a rebase. Then update the local default branch.',
+    'Delete no branch, make no tag and no release, and deploy nothing.',
+  ]);
+  return settings.approveMerge === 'ask' ? { ...merged, gate: 'merge' } : merged;
 }
