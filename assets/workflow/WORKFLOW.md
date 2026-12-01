@@ -274,6 +274,33 @@ One `--approved` lets the loop through one gate, the one it last stopped at; it 
 
 The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged. Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
 
+## Guard, hooks and upkeep
+
+A rule an agent has to remember is a rule it follows most of the time. Three commands turn the rules a program can check into something that is checked.
+
+| Command | What it holds | When it runs |
+| --- | --- | --- |
+| `npx collab-swarm guard` | Every plan follows this contract; the agent files are what `sync` would write; no document links to a file, a heading or an identifier that is not there. With `--checks`, also the project checks; with `--reviews`, also that no open document finding blocks approval | Before a commit and a push, from the hooks; on every pull request, from the build pipeline |
+| `npx collab-swarm hooks install` | Writes two Git hooks into this checkout: `pre-commit` runs the guard, `pre-push` runs it with the project checks | Once in each checkout, by a person |
+| `npx collab-swarm upkeep` | What has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, and the project's own `upkeep:` commands | On a schedule, before a milestone, after a long pause |
+
+`validate` also holds a complete plan to its own files: a plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted, does not validate.
+
+- **Hooks are never installed for you.** `init` and `sync` do not write them: a hook lives in one checkout, outside what Git shares, and a project may already use that directory. A hook file this program did not write is never changed.
+- **A hook is not skipped.** Never pass `--no-verify`, edit a hook, or remove one to get a commit through. When the guard is wrong, say so and stop: the guard is repaired, not avoided.
+- **`upkeep:` commands report, they do not fail a build.** A command that exits with an error means "look at this".
+
+```yaml
+upkeep:
+  - name: dependencies
+    run: npm outdated
+    when: package.json
+  - name: security
+    run: npm audit --audit-level=high
+```
+
+The `upkeep` skill sorts what the report finds into what can be done now and what needs a decision. It never upgrades a major version and never changes what the product does: those get a feature row.
+
 ## Compacting history
 
 Plans are written to be read while a feature is being built. Once it ships, its tickets are spent, its sequencing is spent, and its requirements describe the behaviour as it was on the day it merged. A year of them buries the plans still in flight, and an agent that searches `<plans>/` finds requirements the code has since outgrown — the worst of them belonging to features that were later replaced.

@@ -261,13 +261,16 @@ npx collab-swarm run <slug>              # deliver one claimed feature step by s
 npx collab-swarm validate                # the workflow contract and every plan
 npx collab-swarm audit [<document...>]   # the documents against each other: links, identifiers, decisions
 npx collab-swarm reviews [<scope>]       # open document reviews and their findings; --check exits 1 while one blocks approval
+npx collab-swarm guard [--checks]        # the contract, the agent files and the documents in one answer; exits 1 when one does not hold
+npx collab-swarm hooks [install|remove]  # Git hooks in this checkout that run the guard before a commit and a push
+npx collab-swarm upkeep [--check]        # what has gone stale: rule sets, documents, findings, dependencies
 npx collab-swarm history                 # what has been delivered, and what can be compacted
 npx collab-swarm impact [--since <ref>]  # which rows and plans a change to the sources reaches
 npx collab-swarm check [--focus <path>]  # your configured checks, in order; --repo <name> for one code repository
 npx collab-swarm doctor                  # what is installed, stale, or missing
 ```
 
-`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `audit`, `reviews`, `run`, `packs`, `steps` and `validate` accept `--json`.
+`pull`, `status`, `next`, `repos`, `rules`, `history`, `impact`, `audit`, `reviews`, `run`, `guard`, `upkeep`, `packs`, `steps` and `validate` accept `--json`.
 
 The board reads the backlog, decisions and history — and the settings in `collab-swarm.yml` that locate them — from the remote's default branch, where claims are cut from, so every checkout sees the same one however far behind it is; `status` and `next` say when this checkout is behind, or when a fetch failed. `--working-tree` reads this checkout's backlog instead, to check a draft before it merges.
 
@@ -349,6 +352,59 @@ run:
 ```
 
 Where the program cannot see pull requests — no remote, no `gh`, no sign-in, or a hub whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
+
+## Guard, hooks and upkeep
+
+A rule an agent has to remember is a rule it follows most of the time. Three commands turn the rules a program can check into something that is checked.
+
+| Command | What it does |
+| --- | --- |
+| `npx collab-swarm guard` | One answer to three questions: does every plan follow the workflow contract, are the agent files what `sync` would write, and does every document link to something that exists? `--checks` adds your project checks; `--reviews` adds "no open document finding blocks approval" |
+| `npx collab-swarm hooks install` | Writes two Git hooks into this checkout: `pre-commit` runs the guard, `pre-push` runs it with your checks |
+| `npx collab-swarm upkeep` | Lists what has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, and your own `upkeep:` commands |
+
+- **A complete plan is held to its own files.** A plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted, no longer validates. So the guard stops a commit that marks unfinished work done.
+- **Hooks are installed by a person, in one checkout.** `init` and `sync` never write them, and a hook file collab-swarm did not write is never changed: you get the line to add to it. `hooks remove` deletes only its own.
+- **Agents are told not to go round a hook.** The agent guide says never to pass `--no-verify`, edit a hook or remove one.
+- **Upkeep reports; it does not fail your build.** With `--check` it exits 1 when something needs looking after, for a scheduled job that should tell you.
+
+Your stack's own commands go under `upkeep:`. The `upkeep` skill proposes them the first time, then sorts what the report finds: mechanical repairs now, a major upgrade as a feature row, an unfixed security problem as a question for the owner.
+
+```yaml
+upkeep:
+  - name: dependencies
+    run: npm outdated
+    when: package.json
+  - name: security
+    run: npm audit --audit-level=high
+```
+
+In a build pipeline, the guard is one line on every pull request, and upkeep one line on a schedule:
+
+```yaml
+# .github/workflows/collab-swarm.yml
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"   # every Monday morning
+jobs:
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - run: npm ci
+      - run: npx collab-swarm guard --checks
+  upkeep:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - run: npm ci
+      - run: npx collab-swarm upkeep --check
+```
 
 ## Project documents
 
