@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **Four document skills, linked to each other.** The workflow planned every feature from "the sources" and said little about how those sources are written, so each project invented its own shape and its own way of pointing from one document to the next.
   - **`to-business-requirements`** writes the business requirements document (BRD): goals with success measures, scope, a process diagram, business rules with their reasons, and prioritised requirements — each with an identifier in full words, such as `BUSINESS-RULE-04` and `ADMIN-VOTING-01`.
