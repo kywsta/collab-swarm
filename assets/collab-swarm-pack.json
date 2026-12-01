@@ -21,6 +21,10 @@
       "role": "coordinator"
     },
     {
+      "name": "refactor",
+      "role": "coordinator"
+    },
+    {
       "name": "run-delivery",
       "role": "coordinator"
     },

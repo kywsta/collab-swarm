@@ -210,6 +210,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`investigate-defect` checks the report against the sources, reproduces the problem, narrows it to its cause, and proves the cause with a test that fails; then the repair goes to `small-change` or a plan. It changes no product code, proposes no fix for a problem it did not see, and says so when the "defect" is what was decided',
         ],
         [
+          '`Clean up <area>` / `What should we refactor?`',
+          '`refactor` finds where the structure of the code has cost something, with evidence from the history and the rule set, and proposes a ranked list. It changes only what the user agrees, in small steps under tests it does not edit, and shows that behaviour is the same before a review',
+        ],
+        [
           '`Research the rule set for <repository>`',
           '`to-rules` reads the repository and the official guidance for the versions it uses, proposes the conventions it is built by, and writes the agreed ones to `.collab-swarm/rules/<repository>/`; `npx collab-swarm rules` says when one has fallen behind',
         ],
@@ -243,7 +247,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   lines.push('Non-negotiable. A change that breaks one is not done, whatever else it achieves.');
   lines.push('');
   const rules: string[] = [
-    `**Spec first.** Feature code exists only under a plan in \`${config.plans}/<slug>/\` with requirements, specification, and tickets, or is a small change with a contract the user confirmed through \`small-change\`. No contract, no code.`,
+    `**Spec first.** Feature code exists only under a plan in \`${config.plans}/<slug>/\` with requirements, specification, and tickets, is a small change with a contract the user confirmed through \`small-change\`, or is a refactoring the user agreed to from the list \`refactor\` proposed. No contract, no code.`,
     Object.keys(config.sources).length > 0
       ? '**Grounded, not invented.** Behaviour comes from the sources listed below. A question the sources leave open is recorded and asked, never answered in code.'
       : '**Grounded, not invented.** Behaviour comes from the request and the code already here. A question neither answers is asked, never guessed.',

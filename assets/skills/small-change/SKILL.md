@@ -9,7 +9,7 @@ Deliver one small change without requirements, specification and tickets. The ch
 
 A small change is not on the delivery board: it claims no row and is never offered by `whats-next`.
 
-A fix needs a known cause. When the request is a defect and nobody knows yet why it happens, `investigate-defect` comes first and hands you the cause, the steps that show the problem, and a test that already fails.
+A fix needs a known cause. When the request is a defect and nobody knows yet why it happens, `investigate-defect` comes first and hands you the cause, the steps that show the problem, and a test that already fails. A change to structure alone, with no change in behaviour, goes to `refactor`: it has no failing test to start from, and needs another proof.
 
 ## 1. Confirm it is small
 
