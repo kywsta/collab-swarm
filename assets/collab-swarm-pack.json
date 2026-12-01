@@ -89,6 +89,10 @@
       "role": "stage"
     },
     {
+      "name": "upkeep",
+      "role": "stage"
+    },
+    {
       "name": "tdd",
       "role": "ticket"
     },

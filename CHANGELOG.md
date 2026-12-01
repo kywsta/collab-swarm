@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A guard, hooks and upkeep.** Every rule depended on an agent choosing to follow it, and nothing looked at a repository between features.
+  - **`npx collab-swarm guard`** gives one answer to what a program can hold a change to: every plan follows the workflow contract, the agent files are what `sync` would write, and no document links to a file, a heading or an identifier that is not there. `--checks` adds the project checks, `--reviews` adds "no open document finding blocks approval", and `--json` gives the parts as data. It exits 1 when one does not hold.
+  - **`npx collab-swarm hooks install`** writes two Git hooks into the checkout: `pre-commit` runs the guard and `pre-push` runs it with the project checks. `init` and `sync` never install them, a hook file collab-swarm did not write is never changed, and `hooks remove` deletes only its own. `core.hooksPath` is respected.
+  - **A complete plan is held to its own files.** `validate` rejects a plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted. A plan without those files validates as before.
+  - **`npx collab-swarm upkeep`** lists what has gone stale: the guard's parts, document warnings, open review findings, rule sets behind their code, plans that can be compacted, missing hooks, and the project's own **`upkeep:`** commands for outdated dependencies and known security problems. `--check` exits 1 when something needs looking after.
+  - **The `upkeep` skill** sorts what the report finds: mechanical repairs now, each ending with the project checks; a major upgrade as a feature row; an unfixed security problem as a question for the owner, said first. It never upgrades a major version on its own.
+  - The agent guide gains "A hook is not skipped": never `--no-verify`, never an edited or removed hook.
+
 - **A release manager.** The delivery loop ended at a complete plan, and a person carried the work the rest of the way. `npx collab-swarm run <slug>` now goes on to the pull request, a failed build, and the merge.
   - **`open-pull-request`** commits what is left, pushes the feature branch, and opens one pull request written from the plan: what it delivers, each acceptance criterion with how it was verified, the review rounds, every working assumption it was built on, and what is not included.
   - **The program reads the pull request**, with `gh`: whether one is open, whether its checks pass, whether it can be merged. A failing check or a conflict with the default branch goes to a maker, who repairs the cause and pushes; never by weakening a test, skipping a check or changing the pipeline. While checks are still running the loop stops and says so.

@@ -7,6 +7,7 @@ import { unresolvedMarkers, unresolvedVars } from '../options.js';
 import { exists, listDirs, listFiles, readTextOrNull } from '../util/fs.js';
 import { isSlug, readFrontMatter } from '../util/yaml.js';
 import { filesMatching } from './audit.js';
+import { REVIEW_FILE, VERIFICATION_FILE, parseReviewFile, parseVerificationFile } from './delivery.js';
 import { readReviews } from './reviews.js';
 import { Git } from './git.js';
 import { countsAsDone, historyFindings, historyPath, parseHistory } from './history.js';
@@ -487,6 +488,26 @@ export function validatePlan(
       checkNotTemplate(ticket.file, template('ticket.md'), TICKET_SECTIONS, findings);
     }
     checkTicketGraph(tickets, findings);
+  }
+
+  // A plan that says complete while its own files say otherwise. The files are optional; when
+  // they are there, they are what "complete" has to agree with.
+  if (plan.stage === 'complete') {
+    const names = (items: string[]) => items.map((item) => `"${item}"`).join(', ');
+    const review = readTextOrNull(join(planDir, REVIEW_FILE));
+    if (review !== null) {
+      const parsed = parseReviewFile(review);
+      const left = parsed === null ? null : [...parsed.open, ...parsed.repaired, ...parsed.unknown];
+      if (left === null) findings.error(join(planDir, REVIEW_FILE), 'the plan is complete, and this file has no findings table to show the review is clean');
+      else if (left.length > 0) findings.error(join(planDir, REVIEW_FILE), `the plan is complete, and ${left.length} blocking finding${left.length === 1 ? ' is' : 's are'} not confirmed: ${names(left)}`);
+    }
+    const verification = readTextOrNull(join(planDir, VERIFICATION_FILE));
+    if (verification !== null) {
+      const parsed = parseVerificationFile(verification);
+      const left = parsed === null ? null : [...parsed.failed, ...parsed.repaired, ...parsed.unchecked, ...parsed.unknown];
+      if (left === null) findings.error(join(planDir, VERIFICATION_FILE), 'the plan is complete, and this file has no criteria table to show what was verified');
+      else if (left.length > 0) findings.error(join(planDir, VERIFICATION_FILE), `the plan is complete, and ${left.length} acceptance criteri${left.length === 1 ? 'on is' : 'a are'} neither passed nor accepted: ${names(left)}`);
+    }
   }
 
   if (stageAtLeast(plan.stage, 'review') && tickets.some((ticket) => !isSettled(ticket.status))) {

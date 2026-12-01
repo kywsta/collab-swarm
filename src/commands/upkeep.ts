@@ -1,0 +1,180 @@
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { flagBool, type Args } from '../cli.js';
+import { loadConfig, type Config } from '../config.js';
+import { auditDocuments } from '../core/audit.js';
+import { survey } from '../core/history.js';
+import { countReview, readReviews } from '../core/reviews.js';
+import { ruleSetStatus, scopes } from '../core/rulesets.js';
+import { exists } from '../util/fs.js';
+import { fail, heading, ok, out, style } from '../util/log.js';
+import { INVOCATION } from '../util/program.js';
+import { guardParts } from './guard.js';
+import { HOOKS, hookState, hooksDir } from './hooks.js';
+
+/** One thing that needs looking after, whether or not it needs attention today. */
+export interface UpkeepItem {
+  name: string;
+  /** `attention` is something to act on; `clear` is nothing to do; `skipped` could not be looked at. */
+  state: 'clear' | 'attention' | 'skipped';
+  summary: string;
+  /** A few lines of detail, most useful first. */
+  detail: string[];
+  /** The command or skill that deals with it. */
+  next: string;
+}
+
+const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
+
+const safely = (name: string, next: string, look: () => UpkeepItem): UpkeepItem => {
+  try {
+    return look();
+  } catch (error) {
+    return { name, state: 'skipped', summary: `could not be read: ${(error as Error).message.split('\n')[0]}`, detail: [], next };
+  }
+};
+
+/**
+ * Everything in a repository that goes stale while nobody is working on it.
+ *
+ * A feature has a plan, a review and a verification. Nothing asks for the
+ * rest: rule sets fall behind the code they describe, documents drift apart,
+ * findings wait for an answer, finished plans pile up, dependencies age. Each
+ * of these has a command of its own already; this is the one place that asks
+ * all of them, so that looking after the repository is one question.
+ */
+export function upkeepItems(root: string, config: Config): UpkeepItem[] {
+  const items: UpkeepItem[] = [];
+
+  for (const part of guardParts(root, config)) {
+    items.push({
+      name: part.name,
+      state: part.ok ? 'clear' : 'attention',
+      summary: part.summary,
+      detail: part.problems.slice(0, 5),
+      next: part.name === 'Agent files' ? `${INVOCATION} sync` : part.name === 'Documents' ? `${INVOCATION} audit, then the \`review-documents\` skill` : part.fix,
+    });
+  }
+
+  items.push(
+    safely('Document warnings', `${INVOCATION} audit`, () => {
+      const warnings = auditDocuments(root, config).findings.filter((finding) => finding.severity === 'warning');
+      return {
+        name: 'Document warnings',
+        state: warnings.length > 0 ? 'attention' : 'clear',
+        summary: warnings.length > 0 ? `${plural(warnings.length, 'point')} to look at` : 'none',
+        detail: warnings.slice(0, 5).map((finding) => `${finding.path} ${finding.message}`),
+        next: `${INVOCATION} audit`,
+      };
+    }),
+  );
+
+  items.push(
+    safely('Document reviews', `${INVOCATION} reviews`, () => {
+      const records = readReviews(root);
+      const open = records.reduce((sum, record) => sum + countReview(record).open, 0);
+      const blocking = records.reduce((sum, record) => sum + countReview(record).blocking, 0);
+      return {
+        name: 'Document reviews',
+        state: open > 0 ? 'attention' : 'clear',
+        summary: open > 0 ? `${plural(open, 'finding')} open, ${blocking} of them block approval` : 'no open finding',
+        detail: records.filter((record) => countReview(record).open > 0).map((record) => `${record.scope}: ${countReview(record).open} open`),
+        next: `${INVOCATION} reviews, then answer the questions in each record's work list`,
+      };
+    }),
+  );
+
+  items.push(
+    safely('Rule sets', `${INVOCATION} rules`, () => {
+      const statuses = scopes(config).map((scope) => ruleSetStatus(root, config, scope));
+      const behind = statuses.filter((status) => status.verdict === 'stale' || status.verdict === 'unrecorded');
+      return {
+        name: 'Rule sets',
+        state: behind.length > 0 ? 'attention' : 'clear',
+        summary: behind.length > 0 ? `${plural(behind.length, 'rule set')} behind the code` : 'none is behind its code',
+        detail: behind.map((status) => `${status.name}: ${status.verdict}${status.detail ? `, ${status.detail}` : ''}`),
+        next: `${INVOCATION} rules, then the \`to-rules\` skill`,
+      };
+    }),
+  );
+
+  items.push(
+    safely('Delivery history', `${INVOCATION} history`, () => {
+      const result = survey(root, config, { board: null });
+      const ready = result.candidates.filter((candidate) => candidate.verdict === 'ready');
+      return {
+        name: 'Delivery history',
+        state: ready.length >= 5 || result.problems.length > 0 ? 'attention' : 'clear',
+        summary:
+          result.problems.length > 0
+            ? `${plural(result.problems.length, 'problem')} in the history file`
+            : ready.length > 0
+              ? `${plural(ready.length, 'finished plan')} can be compacted`
+              : 'nothing to compact',
+        detail: result.problems.slice(0, 3).map((problem) => problem.message),
+        next: `${INVOCATION} history, then the \`compact-history\` skill`,
+      };
+    }),
+  );
+
+  const dir = hooksDir(root);
+  if (dir !== null) {
+    const missing = HOOKS.filter((hook) => hookState(dir, hook.name) !== 'installed').map((hook) => hook.name);
+    items.push({
+      name: 'Git hooks',
+      state: missing.length > 0 ? 'attention' : 'clear',
+      summary: missing.length > 0 ? `${missing.join(' and ')} ${missing.length === 1 ? 'does' : 'do'} not run the guard in this checkout` : 'the guard runs before every commit and push',
+      detail: [],
+      next: `${INVOCATION} hooks install`,
+    });
+  }
+
+  // The project's own upkeep: what only its ecosystem can answer.
+  for (const check of config.upkeep) {
+    if (check.when && !exists(join(root, check.when))) continue;
+    const result = spawnSync(check.run, { cwd: root, shell: true, encoding: 'utf8' });
+    const lines = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.split('\n').map((line) => line.trimEnd()).filter((line) => line !== '');
+    items.push({
+      name: check.name,
+      state: result.status === 0 ? 'clear' : 'attention',
+      summary: result.status === 0 ? 'nothing to report' : `\`${check.run}\` ended with exit code ${result.status ?? 'unknown'}`,
+      detail: result.status === 0 ? [] : lines.slice(-6),
+      next: check.run,
+    });
+  }
+  return items;
+}
+
+export async function run(args: Args): Promise<number> {
+  const { config, root } = loadConfig();
+  const items = upkeepItems(root, config);
+  const attention = items.filter((item) => item.state === 'attention');
+  const check = flagBool(args, 'check');
+
+  if (flagBool(args, 'json')) {
+    out(JSON.stringify({ ok: attention.length === 0, items }, null, 2));
+    return check && attention.length > 0 ? 1 : 0;
+  }
+
+  heading('Upkeep');
+  for (const item of items) {
+    const mark = item.state === 'clear' ? style.green('✓') : item.state === 'attention' ? style.yellow('!') : style.dim('·');
+    out(`  ${mark} ${style.bold(item.name)}: ${item.summary}`);
+    if (item.state === 'clear') continue;
+    for (const line of item.detail) out(`      ${style.dim(line)}`);
+    out(`      ${style.dim('Next:')} ${item.next}`);
+  }
+  if (config.upkeep.length === 0) {
+    out('');
+    out(style.dim('No `upkeep:` commands are configured. Add the ones your stack has for outdated dependencies and known security problems.'));
+  }
+  out('');
+  if (attention.length === 0) {
+    ok('Nothing needs looking after');
+    return 0;
+  }
+  const message = `${plural(attention.length, 'thing')} need${attention.length === 1 ? 's' : ''} looking after`;
+  if (check) fail(message);
+  else out(`${style.yellow('!')} ${message}. The \`upkeep\` skill sorts them into what can be done now and what needs a decision.`);
+  return check ? 1 : 0;
+}

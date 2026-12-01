@@ -98,6 +98,9 @@ ${style.bold('Deliver')}
   audit [<document...>]    Check the documents against each other: links, identifiers, decisions
   reviews [<scope>]        Open document reviews, and the findings that block approval
         [--check]          ...exit 1 while one does, so a script or a loop stops there
+  guard [--checks]         Everything a program can hold a change to: the contract, the agent files, the documents
+  hooks [install|remove]   Git hooks in this checkout that run the guard before a commit and a push
+  upkeep [--check]         What has gone stale while nobody was looking: rule sets, documents, findings, dependencies
   history                  What has been delivered, and what can be compacted
   impact [--since <ref>]   Which rows and plans a change to the sources reaches
   check [--focus <path>]   Run the project's configured checks
@@ -128,6 +131,12 @@ async function dispatch(args: Args): Promise<number> {
       return (await import('./commands/audit.js')).run(args);
     case 'reviews':
       return (await import('./commands/reviews.js')).run(args);
+    case 'guard':
+      return (await import('./commands/guard.js')).run(args);
+    case 'hooks':
+      return (await import('./commands/hooks.js')).run(args);
+    case 'upkeep':
+      return (await import('./commands/upkeep.js')).run(args);
     case 'pull':
       return (await import('./commands/pull.js')).run(args);
     case 'status':

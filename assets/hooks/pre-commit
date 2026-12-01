@@ -1,0 +1,9 @@
+#!/bin/sh
+# collab-swarm:hook
+# Written by `npx collab-swarm hooks install`. Remove it with `npx collab-swarm hooks remove`.
+# Stops a commit that breaks the workflow contract, leaves the agent files stale, or breaks a document link.
+if ! npx --no-install collab-swarm --version >/dev/null 2>&1; then
+  echo "collab-swarm is not installed in this checkout, so the guard did not run. Install the dependencies to turn it on." >&2
+  exit 0
+fi
+exec npx --no-install collab-swarm guard

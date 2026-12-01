@@ -158,6 +158,12 @@ export interface Config {
   team: TeamConfig;
   /** The delivery loop's settings. */
   run: RunConfig;
+  /**
+   * Commands that look after what no feature asks for: outdated dependencies,
+   * known security problems. A command that exits with an error means "look at
+   * this", not "the build is broken".
+   */
+  upkeep: CheckConfig[];
 }
 
 export interface LoadedConfig {
@@ -183,6 +189,7 @@ export const DEFAULT_CONFIG: Config = {
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
   run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
+  upkeep: [],
 };
 
 function parsePackOptions(raw: unknown): Record<string, Selections> {
@@ -317,6 +324,7 @@ export function parseConfig(text: string): Config {
     packOptions: parsePackOptions(raw.packOptions),
     team: parseTeam(raw.team),
     run: parseRun(raw.run),
+    upkeep: parseChecks(raw.upkeep),
   };
 }
 
@@ -398,6 +406,8 @@ export function serializeConfig(config: Config): string {
       ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),
     };
   }
+
+  if (config.upkeep.length > 0) body.upkeep = config.upkeep.map(serializeCheck);
 
   return [
     '# collab-swarm — how humans and agents deliver features in this repository.',

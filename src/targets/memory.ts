@@ -222,6 +222,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
           '`review-documents` runs the audit and three independent read-only checkers, shows every finding with the words it quotes, and changes a document only from a change list the user approved',
         ],
         [
+          '`Look after the repository` / `What has gone stale?`',
+          '`upkeep` runs the upkeep report, repairs what is mechanical after the user agrees, and turns the rest into feature rows or questions for the owner; it never upgrades a major version on its own',
+        ],
+        [
           '`Compact the project history`',
           '`compact-history` folds finished plans and small changes into `HISTORY.md` beside the plans, promotes what still matters, and retires delivered milestones from the backlog — after the user agrees to the scope',
         ],
@@ -395,6 +399,9 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       '- **Stop where the program stops.** A gate, an open question, a blocking document finding, a criterion no agent can check, or a round limit is the user\'s to resolve. Report it and wait; do not work past it.',
     );
     lines.push(
+      `- **A hook is not skipped.** Never pass \`--no-verify\`, edit a hook or remove one to get a commit through. When \`${cli(context)} guard\` is wrong, say so and stop.`,
+    );
+    lines.push(
       '- **One yes covers one thing.** Approval to build is not approval to open a pull request, and approval to open one is not approval to merge it. Never weaken a test, skip a check or change the pipeline to make a build pass.',
     );
     lines.push(
@@ -469,6 +476,8 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ? ([[`${cli(context)} repos <slug>`, "a feature's branch in each code repository"]] as [string, string][])
         : []),
       [`${cli(context)} validate`, 'the workflow contract and every plan'],
+      [`${cli(context)} guard`, 'the contract, the agent files and the documents in one answer; the Git hooks run it'],
+      [`${cli(context)} upkeep`, 'what has gone stale: rule sets, documents, findings, dependencies'],
       [`${cli(context)} audit`, 'the documents against each other: links, identifiers, decisions'],
       [`${cli(context)} reviews`, 'open document reviews, and the findings that block approval'],
       [`${cli(context)} status`, 'the delivery board'],
