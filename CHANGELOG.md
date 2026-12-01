@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.
+  - **The repository's own way.** The method is read from the last release: where the version is written, the form of the tag, and what a tag starts. A first release proposes a method and records it in the decision table.
+  - **The notes come from the records.** Every commit since the last tag is sorted into breaking, added, changed, fixed or internal, and is read for what it changes, not only for its message. A breaking item says what the user must do.
+  - **The user sees the plan first.** The version, the notes and every step are shown with what each makes public and whether it can be undone. A yes covers what was shown.
+  - **Publishing and deploying need a yes of their own**, given after the user was told that the step publishes or deploys. Pushing a tag that starts either one counts as that step, and the tag is not created before that yes.
+  - **What would be published is looked at before the yes**: a package is built without publishing, and its files are compared with the last release.
+  - **A check that could not be run is said so**, and is never counted as passed.
+  - **A pushed tag is never moved or deleted**, and a failed step is looked at before it is tried again.
+  - **The release is checked from outside**: fetched the way a user would, and seen to report the new version.
+
 ## 0.8.0
 
 - **A skill that finds the cause of a defect.** `small-change` repairs a problem whose cause is known, and nothing found the cause. `investigate-defect` does, in six steps: write down the report, reproduce it, narrow it down, name the cause, prove it with a test that fails, and hand the repair over.
