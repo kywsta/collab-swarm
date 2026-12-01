@@ -122,6 +122,66 @@ Group plan rows under the milestone headings of the backlog, with one sentence p
 
 The history is not a changelog or an event log: one row per compacted directory, written once, and never a record of who did what when.
 
+## Review file
+
+`review.md` holds the findings of a feature's review. It is written by `code-review` when the feature is delivered by the [delivery loop](WORKFLOW.md#delivery-loop), because the agent that repairs a finding is not the agent that found it, and a file is how one tells the other.
+
+```markdown
+# Review: Password recovery
+
+| Item | Value |
+| --- | --- |
+| Round | 1 |
+| Reviewed | The diff from `implementation_base_sha` to the branch head |
+
+## Findings
+
+| Finding | Axis | Severity | Where | Problem | Status |
+| --- | --- | --- | --- | --- | --- |
+| Reset link can be used twice | Feature | Blocking | `src/auth/reset.ts`, `consumeToken` | The token is checked and not deleted, so the criterion "Link works once" fails | Open |
+| Screen imports the database client | Standards | Advisory | `src/screens/Reset.tsx`, the imports | The rule set keeps data access behind the repository | Open |
+```
+
+| Column | What to write |
+| --- | --- |
+| Finding | A short plain name. It is how the repair and the next round refer to the finding, so it never changes |
+| Axis | `Standards` or `Feature` |
+| Severity | `Blocking` or `Advisory`. Only a blocking finding stops the feature |
+| Where | The file and the function, hunk or heading |
+| Problem | What is wrong and what follows from it, in one or two sentences |
+| Status | `Open`; `Repaired`, set by the agent that repaired it; `Confirmed`, set by the next review; or `Dismissed by <name>: <reason>`, set only by a person |
+
+A review that finds nothing still writes the file, with an empty table: a missing file means "not reviewed".
+
+## Verification file
+
+`verification.md` holds what happened when the real product was held against each acceptance criterion. It is written by `verify-feature`.
+
+```markdown
+# Verification: Password recovery
+
+| Item | Value |
+| --- | --- |
+| Round | 1 |
+| Product run as | `npm run dev`, in the browser at the sign-in page |
+
+## Criteria
+
+| Criterion | How it was checked | Evidence | Result |
+| --- | --- | --- | --- |
+| **Link works once** | Asked for a reset, opened the link twice | The first visit showed the new password form. The second showed "This link has already been used." | Pass |
+| **Email arrives within a minute** | Needs the real mail provider | No agent has its account. A person must send one reset on the staging service and time it | Not checked |
+```
+
+| Column | What to write |
+| --- | --- |
+| Criterion | The criterion's name, exactly as `requirements.md` gives it. One row for each |
+| How it was checked | What was done to the running product, or which test was run now |
+| Evidence | What was seen: the words on the screen, the line a command printed, the response. One or two sentences |
+| Result | `Pass`; `Fail`; `Repaired`, set by the agent that repaired it; `Not checked`, with the reason in the evidence; or `Accepted by <name>`, set only by a person |
+
 ## History and verification
 
-Git records edits to plan artifacts and code. Test commands and review results are reported in the task and, when valuable long-term, in normal project documentation. The workflow does not create approval hashes, revision copies, event logs, attempt leases, traceability matrices, or evidence directories.
+Git records edits to plan artifacts and code. Test commands are reported in the task and, when valuable long-term, in normal project documentation. The workflow does not create approval hashes, revision copies, event logs, attempt leases, traceability matrices, or evidence directories.
+
+`review.md` and `verification.md` are the two exceptions, and they are kept small on purpose: one table each, written only when a feature is delivered by the loop or a person asks for them. They exist because the loop gives every step to a different agent, and what one agent found has to reach the next one somewhere a program can read.

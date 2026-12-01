@@ -195,6 +195,68 @@ Blocking findings are correctness, security, privacy, data-loss, architecture, a
 
 Completion requires every ticket done or deferred, no blocking review finding, generated sources current, and the full check set passing. In a [hub](#code-repositories), the review covers each repository's diff from its own base, and the feature is delivered only when each repository's branch merges; the plan's completion reports the merge request each one still needs. Update the domain vocabulary, the decision table, routing instructions, or design system when the delivered change alters those contracts.
 
+## Delivery loop
+
+`npx collab-swarm run <slug>` delivers one claimed feature without a person starting each stage. It reads the plan's files, says which step comes next, and gives that step to an agent with a fresh context. No agent's word moves the feature forward: the stage in `plan.yml`, the ticket statuses, the findings in [`review.md`](ARTIFACTS.md#review-file) and the results in [`verification.md`](ARTIFACTS.md#verification-file) do.
+
+```mermaid
+flowchart TD
+    PLAN["Plan: requirements, specification, tickets"]
+    GATE{"A person reads the plan"}
+    BUILD["Build one ticket"]
+    REVIEW["Review the whole diff"]
+    REPAIR["Repair what was found"]
+    VERIFY["Verify each acceptance criterion against the running product"]
+    CHECKS["The program runs the project checks"]
+    DONE["Plan complete"]
+
+    PLAN -- "the plan is ready" --> GATE
+    GATE -- "approved" --> BUILD
+    BUILD -- "more tickets" --> BUILD
+    BUILD -- "every ticket settled" --> REVIEW
+    REVIEW -- "a blocking finding is open" --> REPAIR
+    REPAIR -- "marked repaired" --> REVIEW
+    REVIEW -- "nothing blocking is open" --> VERIFY
+    VERIFY -- "a criterion fails" --> REPAIR
+    REPAIR -- "marked repaired" --> VERIFY
+    VERIFY -- "every criterion passes" --> CHECKS
+    CHECKS -- "they pass" --> DONE
+```
+
+| Step | Who carries it out | Finished when |
+| --- | --- | --- |
+| Plan | A maker, with `deliver-change` | `plan.yml` says `stage: tickets`, `status: ready` |
+| Build one ticket | A maker, with `implement` | The ticket is `done` |
+| Review | A checker that built none of it, with `code-review` | `review.md` lists the findings, each with a status |
+| Repair | A maker | Each finding or criterion it repaired says `Repaired` |
+| Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
+| Checks, and complete | The program itself | The full project checks pass, and the program sets the plan to `complete` |
+
+**A maker never approves its own work.** Each step is one agent with a fresh context. The agent that repaired a finding sets it to `Repaired`; only the next review sets it to `Confirmed`, and only the verifier writes `Pass`.
+
+A plan that an agent marked `blocked` does not need a hand edit to continue. While a gate or a question of the row is open, the loop names it and stops. Once the row has nothing open, the loop offers the step again, and that agent first checks that the reason is gone.
+
+The loop stops, and says what a person must do, when:
+
+- **the plan is ready** and nobody has read it yet. `--approved` continues; `run.approve.plan: auto` in `collab-swarm.yml` removes this stop;
+- **the feature must wait**: a gate is open, a question has neither an answer nor a working assumption, or a document the row is planned from has an open finding that blocks approval (`npx collab-swarm reviews`);
+- **no ticket can start**, because the ones left are blocked;
+- **no agent could check a criterion**: a person checks it and writes `Accepted by <name>`;
+- **a round limit is reached**: review or verification sent the work back `run.maxRounds` times (3 unless set);
+- **a step changed nothing**, left a plan that does not validate, or the agent ended with an error.
+
+Who carries out a step is set by `run.command`, the command that starts one agent, with `{prompt}` where the step's instructions go. With no command set, `run` prints the step and stops, and `run --next` always does only that — so a person, or the `run-delivery` skill inside one session, can hand each step to a fresh sub-agent.
+
+```yaml
+run:
+  command: claude -p {prompt}
+  approve:
+    plan: ask
+  maxRounds: 3
+```
+
+The loop ends at a complete plan. It opens no pull request and pushes nothing.
+
 ## Compacting history
 
 Plans are written to be read while a feature is being built. Once it ships, its tickets are spent, its sequencing is spent, and its requirements describe the behaviour as it was on the day it merged. A year of them buries the plans still in flight, and an agent that searches `<plans>/` finds requirements the code has since outgrown — the worst of them belonging to features that were later replaced.

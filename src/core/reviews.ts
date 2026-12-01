@@ -9,7 +9,7 @@
  * so the table is read here rather than left to whoever remembers to look.
  */
 
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { exists, listFiles, readTextOrNull } from '../util/fs.js';
 import { SEPARATOR_ROW, cells, normalizeHeader } from './register.js';
 
@@ -31,6 +31,8 @@ export interface ReviewFinding {
   state: ReviewState;
   /** Open, and severe enough that the documents must not be built from. */
   blocking: boolean;
+  /** The documents its block links to, relative to the repository root. */
+  files: string[];
 }
 
 export interface ReviewRecord {
@@ -73,6 +75,22 @@ export function parseReview(text: string, path: string): ReviewRecord {
     lines.map((line) => /^#{2,6}\s+(FINDING-\d+)\b/.exec(line)?.[1]).filter((id): id is string => Boolean(id)),
   );
 
+  // Which documents each finding is about: the links inside its own block.
+  const linked = new Map<string, Set<string>>();
+  let current: string | null = null;
+  for (const line of lines) {
+    const title = /^#{1,6}\s+(?:(FINDING-\d+)\b)?/.exec(line);
+    if (title) current = title[1] ?? null;
+    if (current === null) continue;
+    for (const match of line.matchAll(/\]\(\s*<?([^)\s>#]+)(?:#[^)\s>]*)?>?\s*\)/g)) {
+      const target = match[1]!;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+      const file = posix.normalize(posix.join(posix.dirname(path), target));
+      if (!linked.has(current)) linked.set(current, new Set());
+      linked.get(current)!.add(file);
+    }
+  }
+
   let found = false;
   for (let index = 0; index < lines.length - 1; index++) {
     const line = lines[index]!.trim();
@@ -101,6 +119,7 @@ export function parseReview(text: string, path: string): ReviewRecord {
         status,
         state: state ?? 'open',
         blocking: (state ?? 'open') === 'open' && blocks(severity),
+        files: [...(linked.get(id) ?? [])],
       });
     }
     break;

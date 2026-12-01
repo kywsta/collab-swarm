@@ -17,6 +17,10 @@
       "role": "coordinator"
     },
     {
+      "name": "run-delivery",
+      "role": "coordinator"
+    },
+    {
       "name": "to-requirements",
       "role": "stage"
     },
@@ -58,6 +62,10 @@
     },
     {
       "name": "code-review",
+      "role": "stage"
+    },
+    {
+      "name": "verify-feature",
       "role": "stage"
     },
     {
