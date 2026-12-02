@@ -121,6 +121,8 @@ export interface RunConfig {
   approvePlan: 'ask' | 'auto';
   /** Whether a complete feature waits for a person before its branch is pushed and a pull request is opened. */
   approvePullRequest: 'ask' | 'auto';
+  /** Whether review comments on the pull request wait for a person before an agent answers them under the user's name. */
+  approveReplies: 'ask' | 'auto';
   /** Whether a pull request whose checks pass waits for a person before it is merged. */
   approveMerge: 'ask' | 'auto';
   /** How a pull request is merged here; null leaves it to what the repository's history shows. */
@@ -188,7 +190,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
-  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
+  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
   upkeep: [],
 };
 
@@ -290,6 +292,7 @@ function parseRun(raw: unknown): RunConfig {
     command: asString(run.command),
     approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
     approvePullRequest: asString(approve.pullRequest) === 'auto' ? 'auto' : 'ask',
+    approveReplies: asString(approve.replies) === 'auto' ? 'auto' : 'ask',
     approveMerge: asString(approve.merge) === 'auto' ? 'auto' : 'ask',
     mergeMethod: MERGE_METHODS.find((method) => method === asString(run.mergeMethod)) ?? null,
     maxRounds: rounds,
@@ -396,6 +399,7 @@ export function serializeConfig(config: Config): string {
   const approve = {
     ...(run.approvePlan !== 'ask' ? { plan: run.approvePlan } : {}),
     ...(run.approvePullRequest !== 'ask' ? { pullRequest: run.approvePullRequest } : {}),
+    ...(run.approveReplies !== 'ask' ? { replies: run.approveReplies } : {}),
     ...(run.approveMerge !== 'ask' ? { merge: run.approveMerge } : {}),
   };
   if (run.command !== null || Object.keys(approve).length > 0 || run.mergeMethod !== null || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {

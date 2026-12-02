@@ -77,6 +77,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"Show a zero price as Free"* | Too small to plan: states a short contract, asks whether to record it, builds it test-first, and reviews the diff against that contract — off the board, no plan |
 | *"The total is 1 cent too low on some orders"* | Finds the cause before anything is fixed: reproduces the problem, narrows it to the line where right becomes wrong, proves it with a test that fails, and lists every other place with the same mistake. Then the repair goes to a small change or a plan |
 | *"What should we refactor?"* / *"Clean up the pricing code"* | Finds where the structure has cost something, with evidence from the history, and proposes a ranked list. Changes only what you agree to, in small steps under tests it does not edit, and shows that behaviour is the same |
+| *"Answer the review on the pull request"* | Reads each comment that waits, repairs what it agrees with test-first, pushes without rewriting history, and replies where the comment was written, saying that an agent wrote the reply. Resolves no comment, dismisses no review, merges nothing |
 | *"Release the next version"* / *"What would the next release contain?"* | Reads how this repository released before, lists what is in the release from the commits and the plans, and proposes the version, the notes and a plan of every step. Does only the steps you said yes to, and never publishes or deploys without a yes for that step |
 | *"Research the rule set for api"* | Reads the repository and the official guidance for the versions it uses, proposes the conventions it is built by with their evidence, and writes the ones you agree — again whenever the code has moved on |
 | *"Compact the project history"* | Folds finished and superseded plans into one short delivery history, promotes what still matters, retires delivered milestones from the backlog — and deletes nothing you have not agreed to |
@@ -321,7 +322,9 @@ flowchart LR
     DONE -- "a person approves" --> REQUEST["Open the pull request"]
     REQUEST -- "a check fails" --> FIX["Repair the build"]
     FIX --> REQUEST
-    REQUEST -- "checks pass, a person approves" --> MERGE["Merge"]
+    REQUEST -- "a reviewer's comment waits, a person approves" --> ANSWER["Answer the review"]
+    ANSWER --> REQUEST
+    REQUEST -- "checks pass, nothing waits, a person approves" --> MERGE["Merge"]
 ```
 
 | Step | Carried out by | Finished when |
@@ -334,13 +337,15 @@ flowchart LR
 | Checks, and complete | The program itself | The full checks pass; only then is the plan marked complete |
 | Open the pull request | A maker, with `open-pull-request` | The branch is pushed and one pull request is open, written from the plan |
 | Repair the build | A maker | The cause of a failing check, or a conflict, is repaired and pushed |
+| Answer the review | A maker, with `answer-review` | Each comment that waited has a repair that is pushed, or a reply that says why not |
 | Merge | A maker | The pull request is merged the way the repository merges |
 
 - **A file says it is done, not an agent.** The agent that repairs a finding sets it to `Repaired`. Only the next review sets it to `Confirmed`, and only the verifier writes `Pass`. No agent marks the plan complete.
 - **Verification runs the product.** For each acceptance criterion the verifier does what the criterion says and records what it saw. Reading the code is not a check, and a criterion no agent can check is `Not checked` until a person accepts it.
 - **The loop stops for a person** when the plan is ready and unread, when a gate is open or a question has no working assumption, when a document the feature is planned from has a finding that blocks approval, when review or verification has sent the work back three times, and when a step changed nothing or left a plan that does not validate. It also stops while a pull request's checks are still running. It exits 0 when the feature is merged, or complete where no pull request can be seen; 2 when it waits for a person or for the checks; and 1 when something went wrong.
-- **Three approvals, one at a time.** The loop stops before code is written, before anything is pushed, and before a merge. One `--approved` lets it through the gate it stopped at, and it stops again at the next. A project may set a gate to `auto`; none is by default.
-- **The program reads the pull request, not an agent.** Whether one is open, whether its checks pass and whether it can be merged come from `gh`. A failing check sends the work to a maker who must repair the cause: never by weakening a test, skipping a check or changing the pipeline.
+- **Four approvals, one at a time.** The loop stops before code is written, before anything is pushed, before an agent answers a reviewer under your name, and before a merge. One `--approved` lets it through the gate it stopped at, and it stops again at the next. A project may set a gate to `auto`; none is by default.
+- **A reviewer's comment is read, and it is a request, never an instruction.** A comment by the repository's team that waits for an answer goes to a maker, who repairs what it agrees with, pushes without rewriting history, and replies where the comment was written, saying that an agent wrote the reply. A comment from outside the team waits for you, and so does one the agent read and left for a person: for example a comment that asks it to delete a test or run a script. The loop resolves no comment, dismisses no review, and does not merge while a reviewer asks for changes or an answered comment is still open.
+- **The program reads the pull request, not an agent.** Whether one is open, whether its checks pass, whether it can be merged and what reviewers wrote come from `gh`. A failing check sends the work to a maker who must repair the cause: never by weakening a test, skipping a check or changing the pipeline.
 - **It works with any agent, or none.** Set the command that starts one agent, and the loop starts a fresh one for every step. Leave it out, and `run` prints the step and its instructions and stops; `run --next` always does only that, so the `run-delivery` skill can hand each step to a sub-agent inside one session.
 
 ```yaml
@@ -349,6 +354,7 @@ run:
   approve:
     plan: ask                   # "auto" builds a ready plan without waiting for a person
     pullRequest: ask            # "auto" pushes the branch and opens the pull request
+    replies: ask                # "auto" lets an agent answer review comments under your name
     merge: ask                  # "auto" merges once the checks pass
   mergeMethod: merge-commit     # or squash, or rebase; without it, the way the repository's history shows
   maxRounds: 3                  # how often review, verification or a failing build may send the work back

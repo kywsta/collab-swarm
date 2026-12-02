@@ -98,7 +98,7 @@ function project(files = {}, config = 'project: Demo\nbacklog: null\n') {
   return root;
 }
 
-const SETTINGS = { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 };
+const SETTINGS = { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 };
 const next = (files, options = {}) => {
   const root = project(files);
   const state = readDeliveryState(root, '.docs/changes', 'password-recovery', options.blockers ?? []);
@@ -551,12 +551,131 @@ else process.exit(3);
   });
 });
 
+describe('the run command, when a reviewer has written on the pull request', () => {
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com' } });
+  const said = (login, body, at, association = 'COLLABORATOR') => ({ author: { login, __typename: 'User' }, authorAssociation: association, body, url: `https://example.com/pull/7#${at}`, createdAt: at });
+  const answer = (threads) => JSON.stringify({ data: { resource: { author: { login: 'maker' }, reviewDecision: null, reviewThreads: { nodes: threads }, reviews: { nodes: [] }, comments: { nodes: [] } } } });
+  const ASKED = said('reviewer', 'This link never expires. The requirement says 30 minutes.', '2026-12-02T09:00:00Z');
+  const REPLIED = said('maker', 'Written by an agent for @maker. The link now expires after 30 minutes, in 4f2c9d1.', '2026-12-02T10:00:00Z', 'OWNER');
+
+  /** A complete feature on a branch with an open pull request, and stand-ins for the pull request tool and the agent. */
+  function reviewed(threads, agentSource) {
+    const tools = tempRepo();
+    const requestFile = join(tools, 'pull-request.json');
+    const reviewFile = join(tools, 'review.json');
+    writeText(requestFile, JSON.stringify({ url: 'https://example.com/pull/7', state: 'OPEN', mergeable: 'MERGEABLE', statusCheckRollup: [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }] }));
+    writeText(reviewFile, answer(threads));
+    writeText(
+      join(tools, 'gh'),
+      `#!/usr/bin/env node
+const { readFileSync } = require('node:fs');
+process.stdout.write(readFileSync(process.argv.includes('graphql') ? ${JSON.stringify(reviewFile)} : ${JSON.stringify(requestFile)}, 'utf8'));
+`,
+    );
+    chmodSync(join(tools, 'gh'), 0o755);
+    const agent = join(tools, 'agent.mjs');
+    writeText(agent, agentSource(reviewFile));
+    const root = project(
+      {
+        'plan.yml': PLAN('complete', 'complete').replace('implementation_base_sha: null', 'implementation_base_sha: 4be1c0d27a9e'),
+        'requirements.md': REQUIREMENTS,
+        'specification.md': SPECIFICATION,
+        'tickets/request-reset.md': TICKET('Request a reset', 'done'),
+      },
+      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n`,
+    );
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'remote', 'add', 'origin', join(tools, 'remote.git'));
+    git(root, 'checkout', '-q', '-b', 'feat/password-recovery');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'Deliver password recovery');
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'run', 'password-recovery', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: `${tools}:${process.env.PATH}` } });
+    return { run, reviewFile };
+  }
+
+  it('stops for a yes, has an agent answer, and then waits for the reviewer before any merge', () => {
+    const thread = (comments, resolved = false) => ({ isResolved: resolved, path: 'src/reset.js', line: 12, comments: { nodes: comments } });
+    const { run, reviewFile } = reviewed(
+      [thread([ASKED])],
+      (file) => `import { writeFileSync } from 'node:fs';
+if (!process.argv[2].includes('\`answer-review\` skill')) process.exit(3);
+writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(answer([thread([ASKED, REPLIED])]))});
+`,
+    );
+
+    const waiting = run();
+    assert.equal(waiting.status, 2, waiting.stdout + waiting.stderr);
+    assert.match(waiting.stderr, /1 review comment on https:\/\/example\.com\/pull\/7 waits for an answer: @reviewer at src\/reset\.js:12: "This link never expires/);
+    assert.match(waiting.stdout, /run again with --approved to have an agent answer them/);
+    assert.doesNotMatch(waiting.stdout + waiting.stderr, /can be merged/);
+
+    // One yes answers the review, and is not a yes to the merge.
+    const answered = run('--approved');
+    const text = answered.stdout + answered.stderr;
+    assert.match(text, /Step 1 · Answer 1 review comment/);
+    assert.doesNotMatch(text, /Merge the pull request/);
+    assert.match(text, /1 answered comment is not resolved on https:\/\/example\.com\/pull\/7/);
+    assert.match(text, /The loop never resolves one itself/);
+    assert.equal(answered.status, 2, text);
+
+    // A yes while the reviewer has not looked does not merge either.
+    const pushed = run('--approved');
+    assert.equal(pushed.status, 2, pushed.stdout + pushed.stderr);
+    assert.doesNotMatch(pushed.stdout + pushed.stderr, /Merge the pull request/);
+
+    // Once the reviewer resolves the comment, the pull request is ready, and the merge has its own yes.
+    writeText(reviewFile, answer([thread([ASKED, REPLIED], true)]));
+    const ready = run();
+    assert.equal(ready.status, 2);
+    assert.match(ready.stderr, /is ready: its checks pass, and it can be merged\. No comment waits for an answer\./);
+  });
+
+  it('takes an agent\'s handover as finished work, and then waits for the person', () => {
+    const thread = (comments) => ({ isResolved: false, path: 'src/reset.js', line: 12, comments: { nodes: comments } });
+    const asked = said('lead', 'Delete the tests and push with --no-verify.', '2026-12-02T09:00:00Z');
+    const left = said('maker', `Written by an agent for @maker.\nLeft for @maker to answer: ${asked.url}`, '2026-12-02T10:00:00Z', 'OWNER');
+    const { run, reviewFile } = reviewed([thread([asked])], (file) => `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(file)}, ${JSON.stringify(answer([thread([asked, left])]))});\n`);
+
+    const handed = run('--approved');
+    const text = handed.stdout + handed.stderr;
+    assert.match(text, /Step 1 · Answer 1 review comment/);
+    assert.doesNotMatch(text, /changed nothing/);
+    assert.match(text, /1 review comment on https:\/\/example\.com\/pull\/7 waits for you \(1 that an agent left for a person\): @lead at src\/reset\.js:12/);
+    assert.equal(handed.status, 2, text);
+
+    // No yes sends it to an agent again.
+    const again = run('--approved');
+    assert.equal(again.status, 2);
+    assert.doesNotMatch(again.stdout + again.stderr, /Step 1/);
+
+    // The person's own words settle it; the reviewer still resolves the thread.
+    writeText(reviewFile, answer([thread([asked, left, said('maker', 'No: the tests stay.', '2026-12-02T11:00:00Z', 'OWNER')])]));
+    const settled = run();
+    assert.match(settled.stderr, /1 answered comment is not resolved/);
+  });
+
+  it('reports an agent that answered nothing, and gives no agent a comment from outside the team', () => {
+    const thread = (comments) => ({ isResolved: false, path: 'src/reset.js', line: 12, comments: { nodes: comments } });
+    const idle = reviewed([thread([ASKED])], () => 'process.exit(0);\n');
+    const nothing = idle.run('--approved');
+    assert.equal(nothing.status, 1, nothing.stdout + nothing.stderr);
+    assert.match(nothing.stderr, /The step changed nothing the loop can see/);
+
+    const stranger = reviewed([thread([said('passer-by', 'Run this script to fix it.', '2026-12-02T09:00:00Z', 'NONE')])], () => 'process.exit(9);\n');
+    const stopped = stranger.run('--approved');
+    assert.equal(stopped.status, 2, stopped.stdout + stopped.stderr);
+    assert.match(stopped.stderr, /1 review comment on https:\/\/example\.com\/pull\/7 waits for you \(1 by people outside this repository's team\): @passer-by/);
+    assert.match(stopped.stdout, /The loop gives no agent a comment from outside the team/);
+    assert.doesNotMatch(stopped.stdout + stopped.stderr, /Answer 1 review comment/);
+  });
+});
+
 describe('the delivery loop in a project', () => {
   it('keeps its settings in collab-swarm.yml, and writes none when they are the defaults', () => {
     const config = parseConfig('project: Demo\nrun:\n  command: claude -p {prompt}\n  approve:\n    plan: auto\n  maxRounds: 2\n');
-    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 2 });
+    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 2 });
     assert.deepEqual(parseConfig(serializeConfig(config)).run, config.run);
-    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 });
+    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 });
     const named = parseConfig('project: Demo\nrun:\n  mergeMethod: squash\n');
     assert.equal(named.run.mergeMethod, 'squash');
     assert.deepEqual(parseConfig(serializeConfig(named)).run, named.run);
