@@ -11,6 +11,8 @@ This is the shared contract for the four documents a project is planned from. Ea
 | Entity relationship document (ERD) | Which data exists, what does each record hold, and how are records related? | `data` | `to-entity-relationships` | `docs/entity-relationships.md` |
 | Decision table | What has been decided — in business, product, data and architecture — and which questions are still open? | `decisions` | `to-decision-table` | `docs/decisions.md` |
 
+A project whose programs talk to each other adds a fifth, [the API contract](#the-api-contract).
+
 The path of each document in this project is under `sources:` in `collab-swarm.yml`. The default path is used only when the project has no document of that kind yet. The skill that creates the first one adds it under `sources:` and runs `npx collab-swarm sync`, so every agent reads it from then on.
 
 ## How the documents connect
@@ -47,6 +49,30 @@ Every link is written in both directions, so a reader can start from any documen
 | A document section changed by a decision | The decision row | The decision identifier in the changed sentence, linked to the decision table: `([DECISION-12](../decisions.md))` |
 | A feature row in the delivery plan | The sections it is planned from | The `Sources` cell, by path and heading |
 
+## The API contract
+
+Not every project has one. A product with one program and no callers leaves it out, and that is a shape, not an omission. A project in which one program asks another for something writes it, so that both sides build against the same promise.
+
+| Document | The question it answers | Source kind in `collab-swarm.yml` | Written with | Default path |
+| --- | --- | --- | --- | --- |
+| API contract | What may one program ask of another, what comes back, and what can go wrong? | `api` | `to-api-contract` | `docs/api/<service>.md` |
+
+The `owned:` flag on the `api` source says which side this repository is on. With `owned: true` it defines the contract, and the document is the promise its callers build against. Without the flag it calls a contract another team defines, and an operation that team has not delivered is `Proposed`, with a gate in the delivery plan.
+
+It links to the other documents the same way they link to each other:
+
+| From | To | How the link is written |
+| --- | --- | --- |
+| An operation | The capabilities it carries | A `Serves` line under the operation heading, with one link per capability |
+| A product capability that crosses the wire | The operations that carry it | An `Operations` line under the capability heading, with one link per operation |
+| An operation | The entities it reads or writes | A `Data` line under the operation heading, with one link per entity heading |
+| A decision row | Every operation it changed | The `Applies to` cell, as for any other section |
+
+- **An operation exists because a capability needs it.** `npx collab-swarm audit` reports an operation with no `Serves` link.
+- **A field keeps its name and its type** from the entity relationship document. An entity or a field the contract needs and that document does not have is added there first.
+- **Where a machine-readable contract exists**, such as an OpenAPI file or a GraphQL schema, that file holds the shapes and this document holds what it cannot say: whom each operation is for, its rules, and what each error means to a caller.
+- **A change that breaks a caller is a decision first**: a field removed or renamed, a type changed, a new required input, a new error for a request that worked. The request for such a change is the wish. It is made once the decision also says how the callers move.
+
 ## One fact, one home
 
 A fact is written in one document. Every other document links to it and does not repeat it.
@@ -56,6 +82,7 @@ A fact is written in one document. Every other document links to it and does not
 | A goal, a business rule, the scope, a priority | Business requirements | Product requirements, as a second copy |
 | What the user sees and does, a state, an acceptance criterion | Product requirements | Business requirements, the entity relationship document |
 | An entity, a field, a relationship, a record life cycle | Entity relationship document | Product requirements, as a field list |
+| An operation, what a caller sends and receives, an error code, a convention all operations share | API contract, or the machine-readable contract for the shapes | Product requirements, a feature plan as the only record |
 | A choice between options, the reason, who made it and when | Decision table | The body of another document, as the only record |
 | An architecture decision that is hard to reverse: a database, a framework, who owns which data | Decision table, with a decision record for the long form when the row is not enough | A record file that has no row |
 | A word of the project's own language | Domain vocabulary (`domain` source) | Any document, with a different meaning |
@@ -73,6 +100,8 @@ An identifier is full words in capital letters, joined by hyphens, and ends with
 | A product capability | The capability heading, in plain words | *Vote for one contestant* | Product requirements |
 | An acceptance criterion | A bold plain name | **Second vote refused** | Product requirements |
 | An entity | The entity name, one word or two, the same in every document | *Participant* | Entity relationship document |
+| An operation | The operation heading, in plain words for what the caller gets | *Cast a vote* | API contract |
+| An error a caller reads | Capital words joined by underscores, as the caller receives it | `VOTE_ALREADY_CAST` | API contract |
 
 - An identifier is given once and is never reused. A withdrawn requirement keeps its row and says *Withdrawn*, with the decision that withdrew it.
 - A decision number is unique in the whole project. A second document never starts its own `DECISION-1`.
@@ -129,7 +158,7 @@ flowchart LR
 
 | Who checks | The question | Kinds of finding |
 | --- | --- | --- |
-| `npx collab-swarm audit` | Do the links, the identifiers and the decision rows hold together? | A broken link, an identifier defined twice or never, a business requirement no capability mentions, a decision that names no document |
+| `npx collab-swarm audit` | Do the links, the identifiers and the decision rows hold together? | A broken link, an identifier defined twice or never, a business requirement no capability mentions, a decision that names no document, an operation that serves no capability |
 | Consistency checker | Would two careful readers build the same product? | A contradiction, a decision not applied, a fact with two homes, a word with two meanings |
 | User advocate | Can every user group get through every journey as written? | A user who is stuck, lost or excluded, a state nobody described, a group nobody wrote a journey for |
 | Domain expert | Built exactly as written, would this reach its goals in the real world? | A goal nothing causes, a design that contradicts the project's own research, a reward that points the wrong way |
@@ -144,7 +173,7 @@ flowchart LR
 A change is applied in the same order every time, so no document is left behind.
 
 1. **Record the decision.** Add or answer the row in the decision table (`to-decision-table`). A change nobody decided is a question, not a change.
-2. **Update the documents the decision applies to**, from the top down: business requirements, then product requirements, then the entity relationship document. Cite the decision identifier in each changed sentence.
+2. **Update the documents the decision applies to**, from the top down: business requirements, then product requirements, then the entity relationship document, then the API contract. Cite the decision identifier in each changed sentence.
 3. **Fill the decision's `Applies to` cell** with a link to every section changed in step 2.
 4. **Review what changed.** `review-documents` checks the changed sections and the sections that link to them. A change can be right in its own document and wrong against another.
 5. **Find the work the change reaches.** `npx collab-swarm impact` lists the feature rows and plans that cite the changed sections; `to-backlog` reconciles them.

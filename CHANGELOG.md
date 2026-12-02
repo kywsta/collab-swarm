@@ -17,6 +17,16 @@
   - **The reviewer has the last judgement.** The loop resolves no comment, dismisses no review and asks for no new review. It does not merge while a reviewer asks for changes, while an answered comment is still open, or while the repository needs an approving review.
   - When the review cannot be read, the merge gate says so.
 
+- **A skill that writes the API contract.** The product, the data and the decisions each had a skill and a format. The promise between two programs had neither, so each feature wrote its operations its own way.
+  - **`to-api-contract`** writes one document for each service: an overview of every operation, the conventions they all share, and for each operation what a caller sends, what comes back, every error with a stable code and what the caller should do, and one real example.
+  - **An operation exists because a capability needs it.** Each has a `Serves` link to the product requirements, and a capability that crosses the wire links back with an `Operations` line. **`npx collab-swarm audit`** reports an operation that serves no capability.
+  - **Every refusal is an error a caller can tell apart.** Where the product requirements show the user two messages, the contract has two codes.
+  - **A change that breaks a caller is a decision first**: a field removed or renamed, a type changed, a new required input, a new error for a request that worked. The callers it reaches are named.
+  - **One fact, one home.** Where the project has an OpenAPI file, a GraphQL schema or a protocol file, that file holds the shapes, and the document holds what it cannot say.
+  - **Both sides of the wire.** With `owned: true` on the `api` source the document is the promise callers build against; without it, an operation another team has not delivered is `Proposed`, with a gate in the delivery plan.
+  - **A first contract for code that already runs** asks whether any program calls the service today: each difference between the code and the contract breaks that caller, or is free, or is a question for the owner.
+  - The documents contract has a section for it, and names it as the fifth document some projects add. The agent guide's table of sources names the skill that writes it.
+
 ## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.

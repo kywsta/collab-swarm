@@ -21,6 +21,8 @@ const DOCUMENT_SKILLS: Record<string, { name: string; skill: string; optional?: 
   data: { name: 'entity relationship document', skill: 'to-entity-relationships' },
   decisions: { name: 'decision table', skill: 'to-decision-table' },
   domain: { name: 'domain vocabulary', skill: 'domain-modeling' },
+  // Only a project whose programs talk to each other has one, so it is never reported as missing.
+  api: { name: 'API contract', skill: 'to-api-contract', optional: true },
   // The long form of a decision row: written only when a row is not enough, so never reported as missing.
   architecture: { name: 'architecture decision records', skill: 'to-decision-table', optional: true },
 };
@@ -220,6 +222,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         [
           '`Write the business requirements for <area>` / `Write the product requirements` / `Draw the data model`',
           '`to-business-requirements`, `to-product-requirements` and `to-entity-relationships` write the documents every plan is grounded in, each linked to the others; nothing enters a document the user did not confirm',
+        ],
+        [
+          '`Write the API contract for <service>` / `Specify the operation for <capability>`',
+          '`to-api-contract` writes what one program may ask of another: each operation with what a caller sends and receives, every error a caller can meet and what to do about it, and the conventions all operations share. Each operation is linked to the capability it serves; a change that breaks a caller is a decision first',
         ],
         [
           '`Record this decision` / `What is decided about <X>?`',

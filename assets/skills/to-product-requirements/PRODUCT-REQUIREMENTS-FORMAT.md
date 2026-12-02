@@ -59,6 +59,7 @@ A checked-in participant chooses one contestant while voting is open.
 | Heading | What the user can do, starting with a verb. Other documents link to it, so it stays stable |
 | `Traces to` | Every business requirement and business rule this capability delivers. Never empty: a capability nobody asked for is a question |
 | `Data` | Every entity it reads or writes. `None` for a capability that touches no stored data |
+| `Operations` | Only where one program asks another for something, and the project has an [API contract](../../workflow/DOCUMENTS.md#the-api-contract): a link to every operation that carries this capability. Leave the line out otherwise |
 | `Decisions` | Every decision row that shaped it, or `None` |
 | Acceptance criteria | Each has a bold plain name. Given, when, then. One behaviour per criterion |
 | States | Leave out a state the capability can never be in, and say why in one line |
