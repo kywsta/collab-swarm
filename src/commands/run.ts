@@ -10,7 +10,9 @@ import {
   type DeliveryState,
   type Next,
   type PullRequest,
+  type PullRequestReview,
   type ReleaseState,
+  type ReviewComment,
   type Step,
 } from '../core/delivery.js';
 import { Git } from '../core/git.js';
@@ -98,6 +100,147 @@ export function parsePullRequest(json: string): PullRequest | null {
  * `gh`, no sign-in, or a hub whose feature is one pull request per repository —
  * the answer is null, and the loop ends at the complete plan as it did before.
  */
+/** Asked of the host once the pull request is known: everything reviewers wrote, with who wrote it and when. */
+export const REVIEW_QUERY = `query($url: URI!) {
+  resource(url: $url) {
+    ... on PullRequest {
+      author { login }
+      reviewDecision
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          path
+          line
+          comments(first: 100) { nodes { author { login __typename } authorAssociation body url createdAt } }
+        }
+      }
+      reviews(last: 100) { nodes { author { login __typename } authorAssociation state body url submittedAt } }
+      comments(last: 100) { nodes { author { login __typename } authorAssociation body url createdAt } }
+    }
+  }
+}`;
+
+const TEAM = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+/** How every reply an agent posts begins. The person and the agent write under one name; this line tells them apart. */
+export const AGENT_LINE = /^\s*Written by an agent for @\S+\./;
+/** How an agent says it read a comment and left it for a person. */
+export const HANDOVER = /^\s*Written by an agent for @\S+\.\s+Left for @\S+ to answer\b/;
+
+interface Written {
+  author: string;
+  bot: boolean;
+  team: boolean;
+  body: string;
+  url: string;
+  at: string;
+}
+
+const written = (node: unknown, time: 'createdAt' | 'submittedAt'): Written => {
+  const data = (node ?? {}) as Record<string, unknown>;
+  const author = (data.author ?? {}) as Record<string, unknown>;
+  const login = typeof author.login === 'string' ? author.login : '';
+  return {
+    author: login,
+    bot: author.__typename === 'Bot' || login.endsWith('[bot]'),
+    team: TEAM.has(String(data.authorAssociation ?? '').toUpperCase()),
+    body: typeof data.body === 'string' ? data.body : '',
+    url: typeof data.url === 'string' ? data.url : '',
+    at: typeof data[time] === 'string' ? (data[time] as string) : '',
+  };
+};
+
+const nodes = (value: unknown): unknown[] => {
+  const list = (value as { nodes?: unknown } | null | undefined)?.nodes;
+  return Array.isArray(list) ? list : [];
+};
+
+/** The first words of a comment on one line: enough for a person to know which one it is. */
+const firstWords = (body: string) => {
+  const line = body.replace(/\s+/g, ' ').trim();
+  return line.length > 160 ? `${line.slice(0, 157)}...` : line;
+};
+
+/**
+ * What the host answered to `REVIEW_QUERY`, as the loop reads it.
+ *
+ * A comment on a line waits while someone other than the pull request's author
+ * has the last word in its thread. A review with words of its own, and a
+ * comment in the conversation, wait until the person has written in the
+ * conversation after them, or an agent has answered them by their link. A
+ * comment an agent left for a person keeps waiting, for the person. Automated
+ * tools are counted and never answered.
+ */
+export function parsePullRequestReview(json: string): PullRequestReview | null {
+  let request: Record<string, unknown> | null;
+  try {
+    const parsed = JSON.parse(json) as { data?: { resource?: unknown } };
+    request = (parsed.data?.resource ?? null) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+  if (request === null || typeof request !== 'object' || !('reviewThreads' in request)) return null;
+
+  const ours = String(((request.author ?? {}) as Record<string, unknown>).login ?? '');
+  const waiting: (ReviewComment & { at: string })[] = [];
+  let answered = 0;
+  let automated = 0;
+  const wait = (item: Written, place: string, handed = false) =>
+    waiting.push({ author: item.author, place, url: item.url, text: firstWords(item.body), team: item.team, handed, at: item.at });
+
+  for (const node of nodes(request.reviewThreads)) {
+    const thread = node as Record<string, unknown>;
+    if (thread.isResolved === true) continue;
+    const comments = nodes(thread.comments).map((comment) => written(comment, 'createdAt'));
+    const last = comments[comments.length - 1];
+    if (last === undefined) continue;
+    const place = `${String(thread.path ?? 'a file')}${typeof thread.line === 'number' ? `:${thread.line}` : ''}`;
+    if (last.author !== ours) {
+      if (last.bot) automated += 1;
+      else wait(last, place);
+      continue;
+    }
+    // The author's side has the last word. When that word is an agent's "left for a person", the comment before it still waits.
+    const asked = [...comments].reverse().find((comment) => comment.author !== ours && !comment.bot);
+    if (HANDOVER.test(last.body) && asked !== undefined) wait(asked, place, true);
+    else answered += 1;
+  }
+
+  // In the conversation nothing is threaded. A person's later comment answers everything before it;
+  // an agent's answers only the comment whose link it names.
+  const conversation = nodes(request.comments).map((comment) => written(comment, 'createdAt'));
+  const mine = conversation.filter((comment) => comment.author === ours);
+  const consider = (item: Written, place: string) => {
+    if (item.bot) {
+      automated += 1;
+      return;
+    }
+    const later = mine.filter((comment) => comment.at > item.at);
+    if (later.some((comment) => !AGENT_LINE.test(comment.body))) return;
+    const naming = later.filter((comment) => item.url !== '' && comment.body.includes(item.url));
+    if (naming.some((comment) => !HANDOVER.test(comment.body))) return;
+    wait(item, place, naming.length > 0);
+  };
+  for (const comment of conversation) {
+    if (comment.author !== ours) consider(comment, 'the conversation');
+  }
+  for (const node of nodes(request.reviews)) {
+    const review = written(node, 'submittedAt');
+    const state = String((node as Record<string, unknown>).state ?? '').toUpperCase();
+    if (review.author === ours || review.body.trim() === '') continue;
+    if (state !== 'CHANGES_REQUESTED' && state !== 'COMMENTED') continue;
+    consider(review, 'the review');
+  }
+
+  const decision = String(request.reviewDecision ?? '').toUpperCase();
+  return {
+    decision: decision === 'APPROVED' ? 'approved' : decision === 'CHANGES_REQUESTED' ? 'changes-requested' : decision === 'REVIEW_REQUIRED' ? 'review-required' : 'none',
+    waiting: waiting.sort((a, b) => a.at.localeCompare(b.at)).map(({ at: _at, ...comment }) => comment),
+    answered,
+    automated,
+  };
+}
+
 export function readRelease(root: string, config: Config): ReleaseState | null {
   const git = new Git(root);
   if (!git.available) return null;
@@ -114,7 +257,12 @@ export function readRelease(root: string, config: Config): ReleaseState | null {
   if (result.status !== 0) {
     return { ...base, pullRequest: /no pull requests? found/i.test(result.stderr ?? '') ? 'none' : null };
   }
-  return { ...base, pullRequest: parsePullRequest(result.stdout ?? '') };
+  const request = parsePullRequest(result.stdout ?? '');
+  if (request === null || request.state !== 'open') return { ...base, pullRequest: request };
+  // What reviewers wrote is a second question to the host. When it cannot be answered, that is said, not guessed.
+  const asked = spawnSync('gh', ['api', 'graphql', '-f', `query=${REVIEW_QUERY}`, '-f', `url=${request.url}`], { cwd: root, encoding: 'utf8' });
+  const review = asked.error || asked.status !== 0 ? null : parsePullRequestReview(asked.stdout ?? '');
+  return { ...base, pullRequest: { ...request, review } };
 }
 
 /** Splits a command template into arguments, keeping quoted parts whole; no shell is involved. */

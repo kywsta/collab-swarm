@@ -90,7 +90,7 @@ Merge the way the repository merges, in this order of what decides it:
 
 Say in your report which of these decided it.
 
-Before merging, confirm that the checks pass and that the pull request is still at the commit that was reviewed. After merging, update the local default branch. Delete no branch, make no tag and no release, and deploy nothing: those are other decisions. A release is made with the `release` skill, when the user asks for one.
+Before merging, confirm that the checks pass, that no reviewer asks for changes and no comment waits for an answer, and that the pull request is still at the commit that was reviewed. Comments are answered with the `answer-review` skill, never in this step. After merging, update the local default branch. Delete no branch, make no tag and no release, and deploy nothing: those are other decisions. A release is made with the `release` skill, when the user asks for one.
 
 Done when the pull request is merged and the local default branch holds the merge.
 

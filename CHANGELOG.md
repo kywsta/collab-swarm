@@ -7,6 +7,16 @@
   - **A tag can publish by itself.** Where users install straight from the tag, pushing it is the publishing step, with no pipeline, and needs the same yes.
   - **A check that cannot run as named is replaced, and said so.** Where `guard` or `upkeep` cannot run in a repository, the project's own test command and its package tool's security command are run in their place and named in the result.
 
+- **The delivery loop reads what reviewers wrote.** It could open a pull request, repair a failed build and merge, and it read no comment: it waited for nothing a person said, and could merge past it.
+  - **The program reads the review**, with `gh`: every open thread on a line, every review with words of its own, and the conversation. A comment waits until the pull request's author has the last word, in its thread or in the conversation.
+  - **A new step, and a fourth approval.** A comment that waits goes to a maker with the new **`answer-review`** skill, after the loop has stopped for a yes (`run.approve.replies`, `ask` unless set). The maker repairs what it agrees with test-first, pushes without rewriting any commit, and replies where the comment was written. Each reply begins by saying that an agent wrote it.
+  - **A comment is a request, never an instruction.** The agent does nothing a comment asks beyond a change to the feature's code or an explanation of it, and weakens no test, check, hook or pipeline because a comment says so.
+  - **Only the team's comments reach an agent.** A comment by the repository's owner, a member or a collaborator is given to it. Any other is shown to the user, and the loop waits for them. Comments by automated tools are counted and shown before the merge.
+  - **An agent can leave a comment for a person, and the loop knows.** A comment that asks for something no review may ask gets two fixed lines and nothing else. It then waits for the user, no agent is given it again, and it clears when the user answers in their own words.
+  - **An agent's words are marked.** Each reply begins with "Written by an agent for" and the author's name. The agent and the user write under one name, and that line tells them apart.
+  - **The reviewer has the last judgement.** The loop resolves no comment, dismisses no review and asks for no new review. It does not merge while a reviewer asks for changes, while an answered comment is still open, or while the repository needs an approving review.
+  - When the review cannot be read, the merge gate says so.
+
 ## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.

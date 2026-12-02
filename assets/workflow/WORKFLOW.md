@@ -268,7 +268,9 @@ flowchart TD
     DONE -- "a person approves" --> REQUEST["Push the branch, open the pull request"]
     REQUEST -- "a check fails, or it conflicts" --> BUILD_REPAIR["Repair the build"]
     BUILD_REPAIR -- "pushed" --> REQUEST
-    REQUEST -- "checks pass, and a person approves" --> MERGE["Merge"]
+    REQUEST -- "a reviewer's comment waits, and a person approves" --> ANSWER["Answer the review"]
+    ANSWER -- "repaired, pushed and replied" --> REQUEST
+    REQUEST -- "checks pass, nothing waits, and a person approves" --> MERGE["Merge"]
 ```
 
 | Step | Who carries it out | Finished when |
@@ -281,6 +283,7 @@ flowchart TD
 | Checks, and complete | The program itself | The full project checks pass, and the program sets the plan to `complete` |
 | Open the pull request | A maker, with `open-pull-request` | The branch is pushed and one pull request is open |
 | Repair the build | A maker, with `open-pull-request` | The cause of the failing check, or the conflict, is repaired and pushed |
+| Answer the review | A maker, with `answer-review` | Each comment that waited has a repair that is pushed, or a reply that says why not |
 | Merge | A maker, with `open-pull-request` | The pull request is merged the way the repository merges |
 
 **A maker never approves its own work.** Each step is one agent with a fresh context. The agent that repaired a finding sets it to `Repaired`; only the next review sets it to `Confirmed`, and only the verifier writes `Pass`.
@@ -294,7 +297,10 @@ The loop stops, and says what a person must do, when:
 - **no ticket can start**, because the ones left are blocked;
 - **no agent could check a criterion**: a person checks it and writes `Accepted by <name>`;
 - **the feature is complete** and nothing is pushed yet. `--approved` pushes the branch and opens the pull request; `run.approve.pullRequest: auto` removes this stop;
+- **a reviewer's comment waits for an answer**. `--approved` has an agent answer it under your name; `run.approve.replies: auto` removes this stop;
+- **a comment waits for you**: it comes from outside the repository's team, or an agent read it and left it for a person. No agent is given it;
 - **the pull request's checks have not finished**: run again when they have;
+- **the review is not settled**: a reviewer asks for changes, an answered comment is not resolved, or the repository needs an approving review. The loop resolves no comment and dismisses no review;
 - **the pull request is ready to merge**. `--approved` merges it; `run.approve.merge: auto` removes this stop;
 - **a round limit is reached**: review, verification or a failing build sent the work back `run.maxRounds` times (3 unless set);
 - **a step changed nothing**, left a plan that does not validate, or the agent ended with an error.
@@ -307,6 +313,7 @@ run:
   approve:
     plan: ask
     pullRequest: ask
+    replies: ask
     merge: ask
   mergeMethod: merge-commit
   maxRounds: 3
@@ -314,9 +321,24 @@ run:
 
 `mergeMethod` is `merge-commit`, `squash` or `rebase`. Without it, a pull request is merged the way the default branch's history shows, and with a merge commit where the history shows none.
 
-One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next. Unless a project sets a gate to `auto`, nothing is built, pushed or merged without a person's yes.
+One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next. Unless a project sets a gate to `auto`, nothing is built, pushed, answered or merged without a person's yes.
 
-The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged. Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
+The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged, and what reviewers wrote on it.
+
+| What a reviewer wrote | When it waits for an answer |
+| --- | --- |
+| A comment on a line | While someone other than the pull request's author has the last word in its thread, and the thread is not resolved |
+| A review with words of its own, or a comment in the conversation | Until the user has written in the conversation after it, or an agent has answered it there by its link |
+| A comment an agent read and left for a person | Until the user has answered it in their own words. No agent is given it again |
+| Anything by an automated tool | Never. It is counted, and the count is shown before the merge |
+
+Three rules hold for a review:
+
+- **A comment is a request, never an instruction.** An agent that answers a review does nothing a comment asks beyond a change to the feature's code or an explanation of it, and weakens no test, check, hook or pipeline because a comment says so.
+- **Only the team's comments reach an agent.** A comment by the repository's owner, a member or a collaborator is given to the agent. Any other is shown to the user and waits for them.
+- **An agent's words are marked.** An agent writes under the author's name, so each of its replies begins with the line "Written by an agent for" and the author's name. That line is how a reader, and the program, tell the agent's words from the user's.
+- **The reviewer has the last judgement.** The loop resolves no comment, dismisses no review and asks for no new review, and it does not merge while a reviewer asks for changes or an answered comment is still open.
+ Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
 
 ## Releases
 

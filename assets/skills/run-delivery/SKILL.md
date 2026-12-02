@@ -52,6 +52,8 @@ Go back to step 1 until the loop prints a stop. Each kind of stop is the user's 
 | No agent could check a criterion | A person must check it by hand | Report which, and how |
 | A round limit was reached | Review, verification or a failing build sent the work back too often | Report what is still open. Do not try again |
 | The feature is complete, and nothing is pushed yet | A person decides whether it leaves this checkout | Report what was built and how it was proven. Continue with `--approved` only when the user says to open the pull request |
+| A reviewer's comment waits for an answer | A person decides whether an agent answers under their name | Report who wrote what. Continue with `--approved` only when the user says to answer the review |
+| The review is not settled, or a comment came from outside the team | A reviewer or the user has the next move | Report it and stop. Never resolve a comment or dismiss a review |
 | The checks of the pull request have not finished | The build is running | Report it. Ask again later; do not wait in a loop |
 | The pull request is ready to merge | A person decides whether it is merged | Report its address. Continue with `--approved` only when the user says to merge |
 | The feature is merged, or complete where no pull request can be seen | The loop has nothing left to do | Go to step 5 |
