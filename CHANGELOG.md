@@ -27,6 +27,15 @@
   - **A first contract for code that already runs** asks whether any program calls the service today: each difference between the code and the contract breaks that caller, or is free, or is a question for the owner.
   - The documents contract has a section for it, and names it as the fifth document some projects add. The agent guide's table of sources names the skill that writes it.
 
+- **A skill that writes the design brief.** Every source kind in `collab-swarm.yml` now has a skill that writes it. Until now a feature described its screens its own way, or not at all, and each developer invented the states nobody had drawn.
+  - **`to-design-brief`** writes one document for each product a person uses: who uses it and where, three to five principles that each settle a real choice, the rules every surface shares, a map of surfaces, and for each surface its one main action, its layout from top to bottom, every state and its edge cases.
+  - **A surface exists because a capability needs it.** Each has a `Serves` link, and the capability links back with a `Surfaces` line. **`npx collab-swarm audit`** reports a surface that serves no capability.
+  - **Every state has a design**, and each surface is described with real content at its longest, in each language the product speaks.
+  - **The words stay in the product requirements.** A message a user reads has one home. The brief says where it stands and links to it.
+  - **Access is part of the design**: the size of what is tapped, contrast, text that grows, and meaning that does not rest on colour alone, with a measure for each.
+  - **With a design tool**, the brief is a map from each capability to its frame, and names every state the tool does not draw.
+  - The documents contract has a section for it, and the agent guide's table of sources names the skill that writes it.
+
 ## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.

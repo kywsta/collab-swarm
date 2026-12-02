@@ -19,7 +19,7 @@ Business requirements, product requirements, the entity relationship document an
 
 ## Design specification
 
-Written where this project has surfaces to draw. A service whose only interface is its contract declares no design source and describes its operations and events in the API contract instead; leaving this document out is a shape, not an omission.
+Written where this project has surfaces to draw, with the `to-design-brief` skill and in its format, so each surface is linked to the capability it serves. A service whose only interface is its contract declares no design source and describes its operations and events in the API contract instead; leaving this document out is a shape, not an omission.
 
 One entry per surface the feature presents: its purpose, the states it must render, the actions it offers, and the rules a developer cannot see in a picture — ordering, truncation, pagination, what a long value does, what a failure looks like next to an empty result.
 

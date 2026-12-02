@@ -11,7 +11,7 @@ This is the shared contract for the four documents a project is planned from. Ea
 | Entity relationship document (ERD) | Which data exists, what does each record hold, and how are records related? | `data` | `to-entity-relationships` | `docs/entity-relationships.md` |
 | Decision table | What has been decided — in business, product, data and architecture — and which questions are still open? | `decisions` | `to-decision-table` | `docs/decisions.md` |
 
-A project whose programs talk to each other adds a fifth, [the API contract](#the-api-contract).
+Some projects add two more: [the API contract](#the-api-contract), where programs talk to each other, and [the design brief](#the-design-brief), where a person uses the product.
 
 The path of each document in this project is under `sources:` in `collab-swarm.yml`. The default path is used only when the project has no document of that kind yet. The skill that creates the first one adds it under `sources:` and runs `npx collab-swarm sync`, so every agent reads it from then on.
 
@@ -73,6 +73,29 @@ It links to the other documents the same way they link to each other:
 - **Where a machine-readable contract exists**, such as an OpenAPI file or a GraphQL schema, that file holds the shapes and this document holds what it cannot say: whom each operation is for, its rules, and what each error means to a caller.
 - **A change that breaks a caller is a decision first**: a field removed or renamed, a type changed, a new required input, a new error for a request that worked. The request for such a change is the wish. It is made once the decision also says how the callers move.
 
+## The design brief
+
+A product that a person looks at has one. A service whose only interface is its API contract leaves it out, and that is a shape, not an omission.
+
+| Document | The question it answers | Source kind in `collab-swarm.yml` | Written with | Default path |
+| --- | --- | --- | --- | --- |
+| Design brief | What does a user see and do on each surface, and what does every surface share? | `design` | `to-design-brief` | `docs/design/<product>.md` |
+
+The `owned:` flag on the `design` source says where the design itself is made. With `owned: true` it is made in this repository, and the brief is the design, in words: two developers who read it build the same screen. Without the flag it is made in a design tool, and the brief is a map from each capability to its place there, with what the pictures do not show.
+
+| From | To | How the link is written |
+| --- | --- | --- |
+| A surface | The capabilities it serves | A `Serves` line under the surface heading, with one link per capability |
+| A product capability a person meets | The surfaces that show it | A `Surfaces` line under the capability heading, with one link per surface |
+| A surface | The entities it shows | A `Data` line under the surface heading, with one link per entity heading |
+| A surface | The operations it calls | An `Operations` line under the surface heading, where the project has an API contract |
+| A decision row | Every surface it changed | The `Applies to` cell, as for any other section |
+
+- **A surface exists because a capability needs it.** `npx collab-swarm audit` reports a surface with no `Serves` link.
+- **Every state has a design.** Each state a capability names is a row on one of its surfaces. A state with no design is a state the developer invents.
+- **The words stay in the product requirements.** A message a user reads is written there once. The brief says where it stands and links to it.
+- **Access is part of the design**: what can be tapped, read, made larger and understood without colour is settled in the brief, not in a later pass.
+
 ## One fact, one home
 
 A fact is written in one document. Every other document links to it and does not repeat it.
@@ -83,6 +106,8 @@ A fact is written in one document. Every other document links to it and does not
 | What the user sees and does, a state, an acceptance criterion | Product requirements | Business requirements, the entity relationship document |
 | An entity, a field, a relationship, a record life cycle | Entity relationship document | Product requirements, as a field list |
 | An operation, what a caller sends and receives, an error code, a convention all operations share | API contract, or the machine-readable contract for the shapes | Product requirements, a feature plan as the only record |
+| Where things stand on a surface, what is seen first, how a state looks, a rule every surface shares | Design brief, or the design tool for the pictures | Product requirements, as a description of a screen |
+| A sentence a user reads: a message, a label, an error | Product requirements | The design brief, in other words |
 | A choice between options, the reason, who made it and when | Decision table | The body of another document, as the only record |
 | An architecture decision that is hard to reverse: a database, a framework, who owns which data | Decision table, with a decision record for the long form when the row is not enough | A record file that has no row |
 | A word of the project's own language | Domain vocabulary (`domain` source) | Any document, with a different meaning |
@@ -102,6 +127,7 @@ An identifier is full words in capital letters, joined by hyphens, and ends with
 | An entity | The entity name, one word or two, the same in every document | *Participant* | Entity relationship document |
 | An operation | The operation heading, in plain words for what the caller gets | *Cast a vote* | API contract |
 | An error a caller reads | Capital words joined by underscores, as the caller receives it | `VOTE_ALREADY_CAST` | API contract |
+| A surface | The surface heading, in plain words for what the user comes to do | *Choose a contestant* | Design brief |
 
 - An identifier is given once and is never reused. A withdrawn requirement keeps its row and says *Withdrawn*, with the decision that withdrew it.
 - A decision number is unique in the whole project. A second document never starts its own `DECISION-1`.
@@ -158,7 +184,7 @@ flowchart LR
 
 | Who checks | The question | Kinds of finding |
 | --- | --- | --- |
-| `npx collab-swarm audit` | Do the links, the identifiers and the decision rows hold together? | A broken link, an identifier defined twice or never, a business requirement no capability mentions, a decision that names no document, an operation that serves no capability |
+| `npx collab-swarm audit` | Do the links, the identifiers and the decision rows hold together? | A broken link, an identifier defined twice or never, a business requirement no capability mentions, a decision that names no document, an operation or a surface that serves no capability |
 | Consistency checker | Would two careful readers build the same product? | A contradiction, a decision not applied, a fact with two homes, a word with two meanings |
 | User advocate | Can every user group get through every journey as written? | A user who is stuck, lost or excluded, a state nobody described, a group nobody wrote a journey for |
 | Domain expert | Built exactly as written, would this reach its goals in the real world? | A goal nothing causes, a design that contradicts the project's own research, a reward that points the wrong way |
@@ -173,7 +199,7 @@ flowchart LR
 A change is applied in the same order every time, so no document is left behind.
 
 1. **Record the decision.** Add or answer the row in the decision table (`to-decision-table`). A change nobody decided is a question, not a change.
-2. **Update the documents the decision applies to**, from the top down: business requirements, then product requirements, then the entity relationship document, then the API contract. Cite the decision identifier in each changed sentence.
+2. **Update the documents the decision applies to**, from the top down: business requirements, then product requirements, then the entity relationship document, then the API contract and the design brief. Cite the decision identifier in each changed sentence.
 3. **Fill the decision's `Applies to` cell** with a link to every section changed in step 2.
 4. **Review what changed.** `review-documents` checks the changed sections and the sections that link to them. A change can be right in its own document and wrong against another.
 5. **Find the work the change reaches.** `npx collab-swarm impact` lists the feature rows and plans that cite the changed sections; `to-backlog` reconciles them.

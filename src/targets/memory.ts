@@ -23,6 +23,8 @@ const DOCUMENT_SKILLS: Record<string, { name: string; skill: string; optional?: 
   domain: { name: 'domain vocabulary', skill: 'domain-modeling' },
   // Only a project whose programs talk to each other has one, so it is never reported as missing.
   api: { name: 'API contract', skill: 'to-api-contract', optional: true },
+  // Only a product that a person looks at has one.
+  design: { name: 'design brief', skill: 'to-design-brief', optional: true },
   // The long form of a decision row: written only when a row is not enough, so never reported as missing.
   architecture: { name: 'architecture decision records', skill: 'to-decision-table', optional: true },
 };
@@ -234,6 +236,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         [
           '`Review the documents` / `Do these documents contradict each other?`',
           '`review-documents` runs the audit and three independent read-only checkers, shows every finding with the words it quotes, and changes a document only from a change list the user approved',
+        ],
+        [
+          '`Write the design brief for <product>` / `Describe the screen for <capability>`',
+          '`to-design-brief` writes what a user sees and does: who uses the product and where, the rules every surface shares, the map of surfaces, and for each surface its one main action, what is seen first, every state and what a picture cannot show. Each surface is linked to the capability it serves; the words a user reads stay in the product requirements',
         ],
         [
           '`Answer the review on <pull request>`',

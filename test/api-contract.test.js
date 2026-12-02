@@ -257,8 +257,8 @@ describe('the API contract format and template', () => {
 });
 
 describe('the API contract among the other documents', () => {
-  it('is the fifth document, which a project without callers leaves out', () => {
-    assert.match(DOCUMENTS, /adds a fifth, \[the API contract\]\(#the-api-contract\)/);
+  it('is a document some projects add, which a project without callers leaves out', () => {
+    assert.match(DOCUMENTS, /Some projects add two more: \[the API contract\]\(#the-api-contract\), where programs talk to each other/);
     assert.match(DOCUMENTS, /that is a shape, not an omission/);
     assert.match(DOCUMENTS, /\| API contract \| What may one program ask of another, what comes back, and what can go wrong\? \| `api` \| `to-api-contract` \|/);
     assert.match(DOCUMENTS, /\| An operation \| The capabilities it carries \| A `Serves` line/);
