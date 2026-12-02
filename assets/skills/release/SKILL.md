@@ -23,7 +23,7 @@ Do not bring a release method with you. Read the one this repository has:
 | The commit the last tag is on | `git show --stat <tag>` | Which files a release changes, the commit message, and whether it is a merge of a pull request or a commit on the default branch |
 | Every place the version is written | Search the repository for the current version number | The files to change, and the ones that only mention an old version |
 | The change log | The file itself, and what the last release did to it | Its headings, whether changes wait under a heading such as "Unreleased", and whether that heading stays after a release |
-| What a tag starts | The build pipeline files, and the scripts in the manifest | Whether pushing a tag publishes a package, builds an installer or deploys |
+| What a tag starts | The build pipeline files, the scripts in the manifest, and the install line in the README | Whether pushing a tag publishes a package, builds an installer or deploys. Where users install straight from the tag, the tag publishes by itself, with no pipeline |
 | What was decided | The decision table, the README and the contributor guide | Rules a person wrote down |
 
 Write the result as one table, "How this repository releases", with the lines **Version is written in**, **Change log**, **Commit**, **Branch and pull request**, **Tag**, and **What the tag starts**. Add a line for anything else the last release shows.
@@ -37,6 +37,8 @@ Done when the table is written from what the repository shows, or a method for a
 ## 2. Check that it is ready
 
 Every check has one of three results: it passes, it fails, or it could not be run. A check that could not be run is said so. It is never counted as passed.
+
+Where a command in the table cannot run in this repository, run what it stands for and name it: the project's own test command for the guard, the security command of its package tool for upkeep. Report such a check as "could not be run as named", with the command you ran in its place and what it showed.
 
 | Check | How | When it does not pass |
 | --- | --- | --- |
@@ -119,7 +121,7 @@ Ask for a yes. Three rules say what a yes covers:
 
 - **A yes covers the steps the user saw in the plan**, with the version and the notes as shown.
 - **A yes given before the plan was shown covers a step it names**, as long as the plan holds no surprise about that step.
-- **Publishing a package and deploying need a yes of their own, given after the user was told in this conversation that the step publishes or deploys.** When pushing the tag would start a pipeline that publishes or deploys, the push of the tag is that step. A yes to "push the tag" from a user who was not told what the push starts does not cover it.
+- **Publishing a package and deploying need a yes of their own, given after the user was told in this conversation that the step publishes or deploys.** When pushing the tag would start a pipeline that publishes or deploys, or when users install straight from the tag, the push of the tag is that step. A yes to "push the tag" from a user who was not told what the push starts does not cover it.
 
 When the user asked only what the next release would contain, the proposal is the answer: stop here.
 
@@ -131,13 +133,13 @@ Start only after the yes of step 4. Work the way step 1 found: on a branch such 
 
 | Change | How |
 | --- | --- |
-| The version, in every place step 1 listed | By the package manager's own command where it has one, so a lock file stays correct; by hand elsewhere |
+| The version, in every place step 1 listed | By the package manager's own command where it has one, so a lock file stays correct; by hand elsewhere. Read the diff after the command: when it changed anything but the version, put that file back and change the line by hand |
 | The change log | The way the last release did it: the same heading form, with the day of this commit where earlier headings have a date, and the waiting heading kept where the last release kept it |
 | Anything the last release also changed | An install line in the README, a badge, a constant in the code |
 
 Leave every mention of an older version as it is: earlier headings of the change log, and the versions of other packages.
 
-Then search the repository for the old version number once more. Every place that is left must be one you can explain.
+Then search the repository for the old version number once more. Every place that is left must be one you can explain. Compare the files you changed with the files the last release changed: the same files, and about as many lines.
 
 Run `npx collab-swarm guard --checks`. Where the product is a package, build it once more as in step 2, and read the version inside what was built.
 

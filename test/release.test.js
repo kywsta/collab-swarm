@@ -89,6 +89,14 @@ describe('release', () => {
     assert.match(SKILL, /The way the last release did it: the same heading form/);
   });
 
+  it('carries what its first real release showed', () => {
+    assert.match(SKILL, /Read the diff after the command: when it changed anything but the version, put that file back and change the line by hand/);
+    assert.match(SKILL, /Compare the files you changed with the files the last release changed/);
+    assert.match(SKILL, /Where users install straight from the tag, the tag publishes by itself, with no pipeline/);
+    assert.match(SKILL, /or when users install straight from the tag, the push of the tag is that step/);
+    assert.match(SKILL, /Report such a check as "could not be run as named", with the command you ran in its place/);
+  });
+
   it('links only to places that exist', () => {
     const workflow = asset('workflow', 'WORKFLOW.md');
     assert.match(workflow, /^## Releases$/m);
