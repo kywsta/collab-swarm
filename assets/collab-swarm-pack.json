@@ -57,6 +57,10 @@
       "role": "stage"
     },
     {
+      "name": "to-api-contract",
+      "role": "stage"
+    },
+    {
       "name": "to-decision-table",
       "role": "stage"
     },

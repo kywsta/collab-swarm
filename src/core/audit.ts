@@ -26,6 +26,7 @@ export type AuditCheck =
   | 'undefined-identifier'
   | 'untraced-requirement'
   | 'decision-not-applied'
+  | 'operation-without-capability'
   | 'long-document';
 
 /** The order findings are reported in, and how each group is named to a human. */
@@ -35,6 +36,7 @@ export const AUDIT_CHECKS: { id: AuditCheck; title: string }[] = [
   { id: 'undefined-identifier', title: 'Identifiers cited and never defined' },
   { id: 'untraced-requirement', title: 'Business requirements no product requirement mentions' },
   { id: 'decision-not-applied', title: 'Decisions in force that name no document' },
+  { id: 'operation-without-capability', title: 'Operations of the API contract that serve no capability' },
   { id: 'long-document', title: 'Long documents' },
 ];
 
@@ -482,6 +484,39 @@ export function auditDocuments(root: string, config: Config): AuditReport {
         });
       }
     }
+  }
+
+  // An operation nothing in the product needs: written "for completeness", or its link was never made.
+  for (const document of documents) {
+    if (!document.kinds.has('api')) continue;
+    let inOperations = false;
+    let operation: { name: string; line: number; serves: boolean; withdrawn: boolean } | null = null;
+    const close = () => {
+      if (operation !== null && !operation.serves && !operation.withdrawn) {
+        findings.push({
+          check: 'operation-without-capability',
+          severity: 'warning',
+          path: document.path,
+          line: operation.line,
+          message: `the operation "${operation.name}" serves no capability. Link the capability it carries on its \`Serves\` line, or ask whether the operation is needed`,
+        });
+      }
+      operation = null;
+    };
+    document.prose.forEach((line, index) => {
+      const heading = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+      if (heading) {
+        const level = heading[1]!.length;
+        if (level <= 3) close();
+        if (level <= 2) inOperations = level === 2 && /^operations$/i.test(heading[2]!.trim());
+        else if (level === 3 && inOperations) operation = { name: heading[2]!.trim(), line: index + 1, serves: false, withdrawn: false };
+        return;
+      }
+      if (operation === null) return;
+      if (/\*\*Serves:?\*\*:?.*\]\(/.test(line)) operation.serves = true;
+      if (/\*\*Status:?\*\*:?\s*Withdrawn/i.test(line)) operation.withdrawn = true;
+    });
+    close();
   }
 
   for (const document of documents) {

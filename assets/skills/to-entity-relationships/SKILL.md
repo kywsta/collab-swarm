@@ -65,6 +65,7 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-do
 - Under each entity, fill `Used by` with a link to every capability that reads or writes it. An entity nothing uses is a question: remove it, or find the capability that is missing.
 - Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with `to-product-requirements` where a line is missing.
 - Add each new entity name to the domain vocabulary, with the same one-sentence definition.
+- Where the project has an API contract and an operation carries an entity or a field changed here, update it with `to-api-contract`: a renamed or removed field breaks a caller.
 - For a change, fill the decision's `Applies to` cell with a link to every entity changed here.
 
 Done when every entity links to its capabilities and every capability links back, in both files.

@@ -46,7 +46,7 @@ Done when two careful developers would build the same thing from the answers, an
 Start from [the template](../../workflow/templates/product-requirements.md) for a new document. Extend the existing document for a change.
 
 - **One heading per capability**, named by what the user can do: *Vote for one contestant*, not *Voting module*.
-- **Three link lines under each heading**: `Traces to` the business requirements, `Data` to the entities, `Decisions` to the decision rows.
+- **Three link lines under each heading**: `Traces to` the business requirements, `Data` to the entities, `Decisions` to the decision rows. Where the project has an API contract, a capability that crosses the wire has a fourth, `Operations`, which `to-api-contract` writes.
 - **Acceptance criteria are named and observable**: a bold plain name, then given a situation, when the user acts, then something specific is true. Tickets and reviews cite the name.
 - **States are a table**, one row per state, with what the user sees and can do in each.
 - **Rules come with one real example**, with real values.

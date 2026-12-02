@@ -27,7 +27,7 @@ Where a design tool is connected, cite the file and the node reference for each 
 
 ## API contract
 
-The operations the feature works with: path or name, method, request and response shape, error cases, pagination, and the header or envelope conventions the project has settled on.
+The operations the feature works with: path or name, method, request and response shape, error cases, pagination, and the header or envelope conventions the project has settled on. Write them with the `to-api-contract` skill, in its format, so each operation is linked to the capability it serves.
 
 Which way this document is written depends on `owned:` on the source, because the same file means opposite things on each side of the wire:
 
