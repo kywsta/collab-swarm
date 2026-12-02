@@ -233,7 +233,7 @@ Review the whole feature against two questions:
 1. Does the diff follow repository and architecture standards?
 2. Does it deliver the requirements and specification — or, for a small change, its contract?
 
-Run every review-role skill an installed pack provides, for the surfaces that changed.
+Run every review-role skill an installed pack provides, for the surfaces that changed. The core pack has one: `security-review`, which applies when the diff touches sign-in, permissions, money, personal data, input from outside, secrets, configuration or dependencies. It checks the code against what the documents say each role must never be able to do, and a finding counts only with a path someone can take.
 
 Blocking findings are correctness, security, privacy, data-loss, architecture, accessibility, requirement, or failing-check problems. Fix them before completion. Advisory findings may be reported as follow-up work.
 
@@ -277,7 +277,7 @@ flowchart TD
 | --- | --- | --- |
 | Plan | A maker, with `deliver-change` | `plan.yml` says `stage: tickets`, `status: ready` |
 | Build one ticket | A maker, with `implement` | The ticket is `done` |
-| Review | A checker that built none of it, with `code-review` | `review.md` lists the findings, each with a status |
+| Review | A checker that built none of it, with `code-review`, and with `security-review` where the diff calls for it | `review.md` lists the findings, each with a status |
 | Repair | A maker | Each finding or criterion it repaired says `Repaired` |
 | Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
 | Checks, and complete | The program itself | The full project checks pass, and the program sets the plan to `complete` |

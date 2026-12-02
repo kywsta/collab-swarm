@@ -36,6 +36,16 @@
   - **With a design tool**, the brief is a map from each capability to its frame, and names every state the tool does not draw.
   - The documents contract has a section for it, and the agent guide's table of sources names the skill that writes it.
 
+- **A security review.** `code-review` asks whether the code does what it should. Nothing asked what the code lets someone do that it should not. **`security-review`** does, as a review-role skill of the core pack.
+  - **It starts from the project's own promises.** Every "what they must never be able to do" line of the product requirements, every row of `Data and privacy`, and every business rule about money or ownership is a claim. Each claim is followed through the code: is it checked where the user cannot change it, for every way in, and for this record and not only for this role?
+  - **A finding is a path, not a pattern.** Who does what, and gets what. It is `Shown` on a local copy, `Traced` line by line, or `Suspected`, and only the first two can block.
+  - **Four limits**: only a local copy is tried, no code is changed, no secret is printed, and nothing is taken.
+  - **It runs at feature review** when the diff touches sign-in, permissions, money, personal data, input from outside, secrets, configuration or dependencies. In the delivery loop its findings are rows of `review.md` with `Security` in the `Axis` column.
+  - **Where anyone can read the repository**, a committed file holds the name, the place and the severity of a finding, and the path goes to the user only. The name says which promise is broken, not how, and an exposed secret is not named in the file until it is replaced.
+  - **It reads what a product logs before it runs it.** A product that prints its settings prints its secrets into the session.
+  - **An exposed secret goes to the user at once**, and must be replaced where it was issued. A risk is accepted only by the owner, as a row of the decision table.
+  - A review with no findings still gives the table of claims, each with where the code makes it true.
+
 ## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.

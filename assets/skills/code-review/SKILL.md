@@ -77,6 +77,6 @@ Location: <file and hunk>
 Impact: <consequence>
 ```
 
-When the feature is delivered by the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop), or the user asks for the review as a file, also write the findings to `review.md` in the plan directory, in the [review file format](../../workflow/ARTIFACTS.md#review-file): the loop reads that file to decide whether a repair, a second review or the verification comes next. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, and never repair one yourself.
+When the feature is delivered by the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop), or the user asks for the review as a file, also write the findings to `review.md` in the plan directory, in the [review file format](../../workflow/ARTIFACTS.md#review-file): the loop reads that file to decide whether a repair, a second review or the verification comes next. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, and never repair one yourself. A review-role skill that applies, such as `security-review`, adds its findings to the same file under its own axis.
 
 Write `Source` and `Impact` in [plain names](../../workflow/WORKFLOW.md#plain-names): the rule, criterion, or heading as written, never a register id alone. End with counts by severity. The implementation owner classifies disputed findings, repairs blocking findings, reruns affected checks, and requests re-review.

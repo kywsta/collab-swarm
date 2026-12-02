@@ -124,7 +124,7 @@ The history is not a changelog or an event log: one row per compacted directory,
 
 ## Review file
 
-`review.md` holds the findings of a feature's review. It is written by `code-review` when the feature is delivered by the [delivery loop](WORKFLOW.md#delivery-loop), because the agent that repairs a finding is not the agent that found it, and a file is how one tells the other.
+`review.md` holds the findings of a feature's review. It is written by `code-review`, and by each review-role skill that applies, such as `security-review`, when the feature is delivered by the [delivery loop](WORKFLOW.md#delivery-loop), because the agent that repairs a finding is not the agent that found it, and a file is how one tells the other.
 
 ```markdown
 # Review: Password recovery
@@ -145,13 +145,15 @@ The history is not a changelog or an event log: one row per compacted directory,
 | Column | What to write |
 | --- | --- |
 | Finding | A short plain name. It is how the repair and the next round refer to the finding, so it never changes |
-| Axis | `Standards` or `Feature` |
+| Axis | `Standards` or `Feature` for `code-review`. A review-role skill writes its own: `Security` for `security-review` |
 | Severity | `Blocking` or `Advisory`. Only a blocking finding stops the feature |
 | Where | The file and the function, hunk or heading |
 | Problem | What is wrong and what follows from it, in one or two sentences |
 | Status | `Open`; `Repaired`, set by the agent that repaired it; `Confirmed`, set by the next review; or `Dismissed by <name>: <reason>`, set only by a person |
 
 A review that finds nothing still writes the file, with an empty table: a missing file means "not reviewed".
+
+A security finding is written in full only where the team alone can read the repository. Where anyone can read it, the row holds the name, the place and the severity, and says in `Problem` that the path was given to the user: a file that is pushed would tell a stranger how to use the fault before it is repaired. The name says which promise is broken, not how. An exposed secret has no row at all until it is replaced.
 
 ## Verification file
 

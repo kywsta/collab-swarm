@@ -381,6 +381,7 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
     const again = review !== null;
     return step('review', 'checker', again ? `Review again: confirm ${review!.repaired.length} repaired finding${review!.repaired.length === 1 ? '' : 's'}` : 'Review the whole feature diff', [
       `Run the \`code-review\` skill for the \`${slug}\` plan in \`${dir}/\`. You built none of this feature: review it as a stranger would.`,
+      'Then run each review-role skill that applies to what the diff touched. `security-review` applies when the diff touches sign-in, permissions, money, personal data, input from outside, secrets, configuration or dependencies. Its findings go into the same file, with its own name in the `Axis` column.',
       'When the plan is still at `stage: implementation`, set `stage: review` first.',
       again
         ? `\`${dir}/${REVIEW_FILE}\` exists. For each finding with the status \`Repaired\`, read the code again: set it to \`Confirmed\` when the problem is gone, or back to \`Open\` with one sentence saying what is still wrong. Add any new finding the repairs caused. Add 1 to \`Round\`.`
