@@ -27,6 +27,7 @@ export type AuditCheck =
   | 'untraced-requirement'
   | 'decision-not-applied'
   | 'operation-without-capability'
+  | 'surface-without-capability'
   | 'long-document';
 
 /** The order findings are reported in, and how each group is named to a human. */
@@ -37,6 +38,7 @@ export const AUDIT_CHECKS: { id: AuditCheck; title: string }[] = [
   { id: 'untraced-requirement', title: 'Business requirements no product requirement mentions' },
   { id: 'decision-not-applied', title: 'Decisions in force that name no document' },
   { id: 'operation-without-capability', title: 'Operations of the API contract that serve no capability' },
+  { id: 'surface-without-capability', title: 'Surfaces of the design brief that serve no capability' },
   { id: 'long-document', title: 'Long documents' },
 ];
 
@@ -486,37 +488,43 @@ export function auditDocuments(root: string, config: Config): AuditReport {
     }
   }
 
-  // An operation nothing in the product needs: written "for completeness", or its link was never made.
+  // An operation or a surface nothing in the product needs: written "for completeness", or its link was never made.
+  const SERVED: { kind: string; section: RegExp; check: AuditCheck; thing: string; needed: string }[] = [
+    { kind: 'api', section: /^operations$/i, check: 'operation-without-capability', thing: 'operation', needed: 'the capability it carries' },
+    { kind: 'design', section: /^surfaces$/i, check: 'surface-without-capability', thing: 'surface', needed: 'the capability it serves' },
+  ];
   for (const document of documents) {
-    if (!document.kinds.has('api')) continue;
-    let inOperations = false;
-    let operation: { name: string; line: number; serves: boolean; withdrawn: boolean } | null = null;
-    const close = () => {
-      if (operation !== null && !operation.serves && !operation.withdrawn) {
-        findings.push({
-          check: 'operation-without-capability',
-          severity: 'warning',
-          path: document.path,
-          line: operation.line,
-          message: `the operation "${operation.name}" serves no capability. Link the capability it carries on its \`Serves\` line, or ask whether the operation is needed`,
-        });
-      }
-      operation = null;
-    };
-    document.prose.forEach((line, index) => {
-      const heading = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
-      if (heading) {
-        const level = heading[1]!.length;
-        if (level <= 3) close();
-        if (level <= 2) inOperations = level === 2 && /^operations$/i.test(heading[2]!.trim());
-        else if (level === 3 && inOperations) operation = { name: heading[2]!.trim(), line: index + 1, serves: false, withdrawn: false };
-        return;
-      }
-      if (operation === null) return;
-      if (/\*\*Serves:?\*\*:?.*\]\(/.test(line)) operation.serves = true;
-      if (/\*\*Status:?\*\*:?\s*Withdrawn/i.test(line)) operation.withdrawn = true;
-    });
-    close();
+    for (const rule of SERVED) {
+      if (!document.kinds.has(rule.kind)) continue;
+      let inSection = false;
+      let entry: { name: string; line: number; serves: boolean; withdrawn: boolean } | null = null;
+      const close = () => {
+        if (entry !== null && !entry.serves && !entry.withdrawn) {
+          findings.push({
+            check: rule.check,
+            severity: 'warning',
+            path: document.path,
+            line: entry.line,
+            message: `the ${rule.thing} "${entry.name}" serves no capability. Link ${rule.needed} on its \`Serves\` line, or ask whether the ${rule.thing} is needed`,
+          });
+        }
+        entry = null;
+      };
+      document.prose.forEach((line, index) => {
+        const heading = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+        if (heading) {
+          const level = heading[1]!.length;
+          if (level <= 3) close();
+          if (level <= 2) inSection = level === 2 && rule.section.test(heading[2]!.trim());
+          else if (level === 3 && inSection) entry = { name: heading[2]!.trim(), line: index + 1, serves: false, withdrawn: false };
+          return;
+        }
+        if (entry === null) return;
+        if (/\*\*Serves:?\*\*:?.*\]\(/.test(line)) entry.serves = true;
+        if (/\*\*Status:?\*\*:?\s*Withdrawn/i.test(line)) entry.withdrawn = true;
+      });
+      close();
+    }
   }
 
   for (const document of documents) {
