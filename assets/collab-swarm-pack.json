@@ -29,6 +29,10 @@
       "role": "coordinator"
     },
     {
+      "name": "map-codebase",
+      "role": "coordinator"
+    },
+    {
       "name": "to-requirements",
       "role": "stage"
     },

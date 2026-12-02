@@ -587,6 +587,14 @@ function applyAndReport(
         style.bold(`"Research the rule set for ${first === ROOT_SCOPE ? 'this repository' : first}"`) +
         style.dim(' (the `to-rules` skill; run it again as the code grows)'),
     );
+    // The same sign says there is code. Without documents, a plan would be written from a guess at what it is for.
+    if (!config.sources.business && !config.sources.product) {
+      out(
+        `  Where the product was built before its documents: ` +
+          style.bold('"Map this codebase"') +
+          style.dim(' (the `map-codebase` skill writes down what the code does today, for you to confirm)'),
+      );
+    }
     const available = bundledPacks();
     if (available.length > 0) {
       out(

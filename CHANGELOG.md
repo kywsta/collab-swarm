@@ -46,6 +46,18 @@
   - **Where anyone can read the repository**, a committed file holds the name, the place and the severity of a finding, and the path goes to the user only. The name says which promise is broken, not how, and an exposed secret is not named in the file until it is replaced.
   - **It reads what a product logs before it runs it.** A product that prints its settings prints its secrets into the session.
   - **An exposed secret goes to the user at once**, and must be replaced where it was issued. A risk is accepted only by the owner, as a row of the decision table.
+
+- **A map of a product that was built before its documents.** Every plan is written from documents. A product with code and none of them was planned from what an agent guessed the code is for.
+  - **`map-codebase`** follows every way in: each request, screen, command, job on a schedule and message from another system. It writes down what each lets a person or a program do, the rules the code enforces, the data, the outside systems and the choices already made.
+  - **A row is an observation, never a requirement.** It says what happens, with its file and line, and with a proof: `Tested` by a test of the project, `Tried` by hand on a local copy, `Read`, or only `Named`. The code shows what is. It does not show what was meant, and a reason is written only as a quotation.
+  - **Every way in is counted**, so a map that missed half the product can be told from one that did not. Code that no way in reaches is listed apart.
+  - **What does not fit is a question**: two ways in with two rules, a README or a test that disagrees with the code, something promised and not there. Each has both readings and what the history says. The skill chooses no reading.
+  - **The owner answers each row**: `Wanted`, `Wanted, changed`, `Not wanted`, `Unused` or `Open`. A row nobody answered stays `Seen`, and nothing is written from it.
+  - **It writes none of the documents.** The answered rows go to the skill that owns the next step, and the map names that step beside each answer. A row a document now holds becomes a link. A finished map is deleted.
+  - **A yes to the whole map is a thin yes.** It covers the rows that name no question, and a document skill still gets its own yes before it writes.
+  - The map is a source of the kind `map`, so every agent reads it. The documents contract has a section for it, and `to-business-requirements` and `to-product-requirements` read it as evidence.
+  - `to-decision-table` gathers the choices the code already made, and writes "Reason not recorded" where nobody knows the reason.
+  - `npx collab-swarm init` names the skill where a repository has code and no documents.
   - A review with no findings still gives the table of claims, each with where the code makes it true.
 
 ## 0.9.0
