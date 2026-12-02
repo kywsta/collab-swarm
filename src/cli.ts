@@ -185,8 +185,13 @@ export async function main(argv: string[]): Promise<number> {
     out(VERSION);
     return 0;
   }
-  if ((flagBool(args, 'help') || flagBool(args, 'h')) && args.command === '') {
+  // A help flag never runs a command, wherever it stands: `init --help` used to install the workflow.
+  if (flagBool(args, 'help') || flagBool(args, 'h')) {
     out(HELP);
+    if (args.command !== '' && args.command !== 'help') {
+      out('');
+      out(`\`${args.command}\` was not run. A help flag only shows this help: no command has a help of its own.`);
+    }
     return 0;
   }
   try {

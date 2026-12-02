@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A help flag no longer runs the command.** `npx collab-swarm init --help` installed the workflow, and `run <feature> --help` would have started an agent: the flag was read only when no command was named. Now `--help` or `-h` shows the help wherever it stands, says that the command was not run, and changes nothing.
+
 - **Three things the `release` skill learned from its first real release.** Release 0.9.0 of collab-swarm was made by following the skill.
   - **A package manager's command can change more than the version.** The skill now says to read the diff after it, and to put the file back and change the line by hand when anything else changed. The files changed are compared with the files the last release changed.
   - **A tag can publish by itself.** Where users install straight from the tag, pushing it is the publishing step, with no pipeline, and needs the same yes.
