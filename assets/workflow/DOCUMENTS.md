@@ -96,6 +96,39 @@ The `owned:` flag on the `design` source says where the design itself is made. W
 - **The words stay in the product requirements.** A message a user reads is written there once. The brief says where it stands and links to it.
 - **Access is part of the design**: what can be tapped, read, made larger and understood without colour is settled in the brief, not in a later pass.
 
+## A product built before its documents
+
+A product that already has code and none of these documents does not get them written from the code. The code shows what the product does today. It does not show what was meant, and it never shows why. `map-codebase` writes down what the code does, and the owner answers each line.
+
+| Document | The question it answers | Source kind in `collab-swarm.yml` | Written with | Default path |
+| --- | --- | --- | --- | --- |
+| Codebase map | What does the code do today, and where do the code, its tests and its own documents disagree? | `map` | `map-codebase` | `docs/codebase-map.md` |
+
+The map is a working document, not one of the project's documents. It is never `Approved`, and it is deleted when its last row has found a home.
+
+```mermaid
+flowchart LR
+    CODE["Code, and no documents"] -- "every way in is followed" --> MAP["Codebase map<br/>each row is Seen"]
+    MAP -- "the owner answers each row" --> ANSWERED["Wanted, Wanted but changed,<br/>Not wanted, Unused or Open"]
+    ANSWERED -- "Wanted, as the owner wants it" --> DOCUMENTS["The project's documents"]
+    ANSWERED -- "changed, Not wanted, or Unused" --> WORK["A repair or a feature row"]
+    ANSWERED -- "Open" --> DECISIONS["A question in the decision table"]
+```
+
+| A row of the map | What it is | What may be written from it |
+| --- | --- | --- |
+| `Seen` | An observation nobody has confirmed | Nothing. A plan that needs it asks the owner |
+| `Wanted` | The owner said the product should do this | The document that is its home, by that document's own skill |
+| `Wanted, changed` | The owner said the product should do this another way | The document, in the owner's words and not as the code does it. The difference is a repair or a feature row |
+| `Not wanted`, `Unused` | The code does something the product should not do, or nobody needs | A repair, or a feature row that removes it |
+| `Open` | Nobody can say today | A question in the decision table |
+| `Written` | A document now holds it | Nothing more. The document is the home, and the row is a link |
+
+- **An observation is not a requirement.** A row says what happens: "can", "is refused". Only the owner's answer makes it something the product should do.
+- **A reason is quoted or it is missing.** The map gives a reason only where a commit, a comment or a document states it.
+- **Every way in is counted.** The map says how many ways in the code has, and each is in one row or is named as not mapped.
+- **The map is true for one commit.** It names that commit. A plan that relies on a row first looks at what changed in the row's files since.
+
 ## One fact, one home
 
 A fact is written in one document. Every other document links to it and does not repeat it.
@@ -112,6 +145,7 @@ A fact is written in one document. Every other document links to it and does not
 | An architecture decision that is hard to reverse: a database, a framework, who owns which data | Decision table, with a decision record for the long form when the row is not enough | A record file that has no row |
 | A word of the project's own language | Domain vocabulary (`domain` source) | Any document, with a different meaning |
 | A choice inside one feature, or a convention of the code: a layer, a table index, a file name | The feature plan's specification, or the rule set | Any of the four documents |
+| What the code does today, where no document says it yet | Codebase map, until the owner has answered it and a document holds it | Any document, before the owner said it is wanted |
 
 ## Identifiers
 

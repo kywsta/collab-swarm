@@ -40,7 +40,7 @@ Both fetch the remote with prune first; add `--no-fetch` offline. Pass `--lane` 
 
 The tool derives every row's state: **done** (plan complete on the default branch, or compacted into the delivery history — and, in a [hub](../../workflow/WORKFLOW.md#code-repositories), its branch merged in every code repository the plan names), **in progress** (a claim branch on the remote, with holder and plan stage), **available**, or **blocked** (a dependency not done, a gate whose tracker status is open, or a decision with neither an answer nor a working assumption). Proposals are ranked by earliest milestone, the named lane, most rows unblocked, then size.
 
-Done when the command has run and its output is in hand. If it fails, report the error verbatim; do not reconstruct the board by hand. When the project has no backlog file yet, or its register holds no rows, say so and offer `to-backlog`, which writes one from the project's sources.
+Done when the command has run and its output is in hand. If it fails, report the error verbatim; do not reconstruct the board by hand. When the project has no backlog file yet, or its register holds no rows, say so and offer `to-backlog`, which writes one from the project's sources. When the project also has no documents and the repository has code, offer `map-codebase` first: it writes down what the code does today, and the documents are written from what the owner confirms.
 
 ## 3. Present it
 

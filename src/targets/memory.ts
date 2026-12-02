@@ -27,6 +27,8 @@ const DOCUMENT_SKILLS: Record<string, { name: string; skill: string; optional?: 
   design: { name: 'design brief', skill: 'to-design-brief', optional: true },
   // The long form of a decision row: written only when a row is not enough, so never reported as missing.
   architecture: { name: 'architecture decision records', skill: 'to-decision-table', optional: true },
+  // A working document for a product built before its documents; deleted when its last row has a home.
+  map: { name: 'codebase map', skill: 'map-codebase', optional: true },
 };
 
 /**
@@ -216,6 +218,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         [
           '`Clean up <area>` / `What should we refactor?`',
           '`refactor` finds where the structure of the code has cost something, with evidence from the history and the rule set, and proposes a ranked list. It changes only what the user agrees, in small steps under tests it does not edit, and shows that behaviour is the same before a review',
+        ],
+        [
+          '`Map this codebase` / `What does <area> do today?`',
+          '`map-codebase` writes down what a product that already has code does today: every way in, what each lets a person or a program do, the rules the code enforces, and each place where the code, its tests and its own documents disagree. Every line is an observation with its place in the code, and the owner answers each one. It changes no code and writes no requirement; the document skills write what the owner called wanted',
         ],
         [
           '`Research the rule set for <repository>`',

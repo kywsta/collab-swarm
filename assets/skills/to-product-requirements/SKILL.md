@@ -19,7 +19,7 @@ Then read, in this order:
 2. The decision table: decisions in force and open questions on this area.
 3. The product requirements that already exist, so a change extends the document that owns the capability.
 4. The design source and the entity relationship document, for the screens and the data the capabilities use.
-5. The code, for what is already built and the words it already uses.
+5. The code, for what is already built and the words it already uses. Where the project has a codebase map (`map` under `sources:`), read it first: a row the owner answered `Wanted` is confirmed, and a row that is still `Seen` is a question for the user, not a capability.
 
 Make a working list: each business requirement, and the capability that will deliver it. A requirement with no capability is a gap; a capability with no requirement is a question.
 

@@ -19,6 +19,7 @@ Then read, in this order:
 2. The decision table, for decisions in force and open questions on this area.
 3. Everything the user points at: mockups, meeting notes, messages, spreadsheets, an older system.
 4. The product requirements and the code, only to learn what is already built. They are evidence of what happens today, not of what the business wants.
+5. The codebase map, where the project has one (`map` under `sources:`). A rule the owner answered `Wanted` there is confirmed, and still needs its reason. A row that is still `Seen` is confirmed by nobody.
 
 List what the material states, what it leaves out, and where two pieces disagree. Each disagreement becomes a question with both readings.
 

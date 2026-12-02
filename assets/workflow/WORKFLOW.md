@@ -12,6 +12,8 @@ The backlog is one Markdown file — `backlog:` in `collab-swarm.yml` — holdin
 
 A row is planned from the [sources](#sources-of-truth), so a capability no source describes is shaped before it is registered: `new-feature` researches what exists, interviews until the behaviour is settled, writes the product, design and API documents, and hands the rows to `to-backlog`. The documents themselves — business requirements, product requirements, the entity relationship document and the decision table — each have a skill that writes them and a fixed way of linking to the others: see [project documents](DOCUMENTS.md). Before a document is approved, `review-documents` has it [judged by checkers who did not write it](DOCUMENTS.md#review-before-approval). A change to behaviour a source already describes skips that and goes straight to a plan.
 
+A product that already has code and no documents starts with `map-codebase`. It writes down [what the code does today](DOCUMENTS.md#a-product-built-before-its-documents): every way in, what each lets someone do, the rules the code enforces, and each place where the code, its tests and its own documents disagree. The owner answers each line, and only what they call wanted goes on to the document skills. It changes no code and writes no requirement.
+
 Not every change is a feature. A fix, a tweak, or a copy or configuration change that fits one ticket is a [small change](#small-changes): no row, no plan, and a short contract instead. A problem whose cause nobody knows yet is a [defect](#defects): it is investigated before anything is changed. A change to how delivered code is built, with no change in what it does, is a [refactoring](#refactoring).
 
 ## Small changes
@@ -140,6 +142,7 @@ A source is cited by path and heading, never summarised from memory. For each so
 - **design** — which screens or components a surface must match. An index is a map to the design tool, not a substitute for the design: open the linked node during implementation or review when visual or interaction detail matters.
 - **api** — the operations, payloads and error cases the feature works with. Cite each one and where it came from, whether a local contract file or a connected server.
 - **domain** — the words to use in code, tests and plans. Add a term before inventing one.
+- **map** — what the code does today, where no document says it yet. A row is an observation, not a requirement: plan from a row the owner answered `Wanted`, and ask about a row that is still `Seen`.
 - **decisions** — the decision table: every decision in force, every open question, and the working assumptions standing behind them. It is the one place decisions are listed — business, product, data and architecture alike — so read it before planning and before building.
 
 How the business requirements, the product requirements, the entity relationship document and the decision table link to each other, and which skill writes each, is [project documents](DOCUMENTS.md).
@@ -148,7 +151,7 @@ A project declares the kinds it has, and a kind with no counterpart here is omit
 
 **Read or owned.** `owned: true` marks a contract this repository *defines*: a feature extends it as part of delivery, and an operation or surface it lacks is the work itself, added here and cited by everything downstream. Every other source is *read*: the contract is taken as given, and something the feature needs but the contract lacks is a gate — planned around with a stand-in and one deferred ticket, never invented. The same `api:` source therefore means opposite things to the service that defines it and the app that calls it, and this flag is what tells them apart. It belongs on a contract a feature reads or extends; the project's own registers — the product documents, the vocabulary, the decisions — are written here whoever else reads them, so they carry no flag, and `validate` reports one that does.
 
-A source marked `required: true` must be read before planning proceeds. A project that declares no sources plans from the user's request and the code already present, and says so.
+A source marked `required: true` must be read before planning proceeds. A project that declares no sources plans from the user's request and the code already present, and says so. Where more than one feature will be planned that way, `map-codebase` first writes down what that code does, so that each plan starts from the same record and not from its own guess.
 
 Write acceptance criteria as named, observable statements. Names such as **Unknown email privacy** are useful to humans and can be linked from tickets. A plan names its criteria rather than numbering them. Where a source document gives a rule or a requirement an identifier in full words, such as `ADMIN-VOTING-01`, cite it beside the heading.
 
