@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Three things the `release` skill learned from its first real release.** Release 0.9.0 of collab-swarm was made by following the skill.
+  - **A package manager's command can change more than the version.** The skill now says to read the diff after it, and to put the file back and change the line by hand when anything else changed. The files changed are compared with the files the last release changed.
+  - **A tag can publish by itself.** Where users install straight from the tag, pushing it is the publishing step, with no pipeline, and needs the same yes.
+  - **A check that cannot run as named is replaced, and said so.** Where `guard` or `upkeep` cannot run in a repository, the project's own test command and its package tool's security command are run in their place and named in the result.
+
 ## 0.9.0
 
 - **A skill that makes a release.** The delivery loop ends at a merge and makes no tag, and every release so far was done by hand. `release` does it when the user asks, in seven steps: learn how this repository releases, check that it is ready, list what is in it, propose, prepare it, make it public, and check it from outside.

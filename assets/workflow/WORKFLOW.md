@@ -324,7 +324,7 @@ The delivery loop ends at a merge. It makes no tag and no release, because a ver
 
 | Step | What it produces |
 | --- | --- |
-| 1. Learn how this repository releases | One table, read from the last release: where the version is written, the change log, the tag, and what a tag starts |
+| 1. Learn how this repository releases | One table, read from the last release: where the version is written, the change log, the tag, and what a tag starts. Where users install straight from the tag, the tag publishes by itself |
 | 2. Check that it is ready | The default branch, clean and level with the remote, with the guard and the checks passing, and a look at what would be published. A check that could not be run is said so |
 | 3. List what is in it | Every commit since the last tag, sorted into breaking, added, changed, fixed and internal |
 | 4. Propose | The version, the release notes, and a plan of every step with what it makes public |
