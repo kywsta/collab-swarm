@@ -92,13 +92,14 @@ Where a writer wrote the document, first [hold it against the note](../handing-o
 
 ```bash
 npx collab-swarm impact      # the feature rows and plans the changed sections reach
+npx collab-swarm audit       # links, identifiers, and entities with no `Created` line
 npx collab-swarm validate
 ```
 
-Check that each diagram renders: every entity in a relationship line is declared, and every label is in quotation marks. Reread the document as a developer who joined today.
+Check that each diagram renders: every entity in a relationship line is declared, and every label is in quotation marks. An entity of a document written before the `Created` line existed is reported too: ask the user what creates its records, and do not guess. Reread the document as a developer who joined today.
 
 Report in plain words: the entities added or changed, in a table; the overview diagram; where the code stores something different from the document; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog` for the features that deliver the change, or the owner who must approve the model.
 
 You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
 
-Done when `validate` passes, the diagrams render, the report names what changed and what it reaches, and the user knows the next action.
+Done when the audit and `validate` pass, the diagrams render, the report names what changed and what it reaches, and the user knows the next action.

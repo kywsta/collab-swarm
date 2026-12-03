@@ -70,7 +70,7 @@ An empty `Working assumption` cell is what blocks a feature row. Leave it empty 
 | Why | The reason, or the option that was rejected and why |
 | Decided by | The person or role |
 | Decided on | The date, as year-month-day |
-| Applies to | One link per document section the decision changed, or `No document change` |
+| Applies to | One link per document section the decision changed, or `No document change`. Where the document it shapes is not written yet, or the section is not changed yet: `Not written yet:` with the name of the document, or `Not changed yet:` with a link to the section. Each is replaced by links when the change is made |
 
 ## Replaced decisions
 

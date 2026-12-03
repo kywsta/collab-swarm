@@ -136,7 +136,7 @@ describe('the competing-drafts skill', () => {
   it('has one hand write the result, deletes the folder, and leaves the review in place', () => {
     assert.match(SKILL, /\*\*The base is taken as it is\.\*\*/);
     assert.match(SKILL, /\*\*For a document\*\*, the choice becomes lines of `Settled` in the handover note, each with the decision row as its origin\./);
-    assert.match(SKILL, /\*\*Delete the folder when the result is written\*\*, in the same change\./);
+    assert.match(SKILL, /\*\*Delete the folder when the result is written and held against the note\*\*, in the same change\./);
     assert.match(SKILL, /\*\*The review still comes\.\*\* The judge compared shapes\. `review-documents` judges the document, and `code-review` the code\./);
     assert.match(SKILL, /a result that is the average of two drafts\./);
   });
@@ -193,7 +193,7 @@ describe("the judge's brief", () => {
     assert.match(JUDGE, /Use only these criteria\./);
     assert.match(JUDGE, /A fixed line with several parts gets one word for each part\./);
     assert.match(JUDGE, /its own words do not make the line `Broken`/);
-    assert.match(JUDGE, /A rule of the project, such as how a word is used, is not such a line\./);
+    assert.match(JUDGE, /A rule of the project, such as how a word is used, is not such a line, and neither is a step of a skill or a line of the agent guide\./);
   });
 
   it('asks for a quotation with every finding, and for no score', () => {
@@ -357,5 +357,68 @@ describe('draft comparisons in upkeep', () => {
 
     rmSync(folder, { recursive: true });
     assert.equal(cli(root, 'upkeep', '--check').status, 0);
+  });
+});
+
+describe('competing drafts after a third round of trials', () => {
+  const HANDOVER = asset('skills', 'handing-over', 'SKILL.md');
+  const DECISIONS = asset('skills', 'to-decision-table', 'DECISION-TABLE-FORMAT.md');
+
+  it('keeps the questions of a comparison out of the note and the decision table until the user has chosen', () => {
+    assert.match(SKILL, /They go into no handover note and no decision row before the user has chosen\./);
+    assert.match(HANDOVER, /The questions of a comparison of drafts wait in `comparison\.md` until the user has chosen/);
+  });
+
+  it('reads a comparison that waits before the note, and shows it again', () => {
+    assert.match(HANDOVER, /list `\.collab-swarm\/handover\/` and `\.collab-swarm\/drafts\/` first\. A comparison whose `Chosen` says `Not yet` is read before the note/);
+    assert.match(SKILL, /It shows the message again, and adds the date under `Shown to the user`/);
+  });
+
+  it('keeps the shape of a draft from the lead until the judge has reported', () => {
+    assert.doesNotMatch(DRAFTER, /one sentence that says what the shape is/);
+    assert.match(DRAFTER, /the lead does not learn your shape before the judge has reported/);
+  });
+
+  it('counts no step of a skill and no line of the agent guide as an instruction', () => {
+    for (const text of [DRAFTER, JUDGE]) assert.match(text, /neither is a step of a skill or a line of the agent guide/);
+  });
+
+  it('works in an answer that takes the other side, and a change it forces, by the same hand', () => {
+    assert.match(SKILL, /An answer of the user that takes the other side of an owner's decision is worked in by the same hand, in the same way: it is the user's answer, and no average of two drafts\./);
+    assert.match(SKILL, /Where a choice of the user forces a technical change elsewhere in the base, such as the direction of a call, the same hand makes it, and the report names it as its own\./);
+  });
+
+  it('holds a specification against the choice, and points the row at the feature', () => {
+    assert.match(SKILL, /While the drafts compete, the plan stays at the stage before the specification\./);
+    assert.match(SKILL, /hold what you wrote against the decision row and the base, line by line/);
+    assert.match(SKILL, /The row's `Applies to` names the feature by its slug in the delivery plan, not the specification/);
+  });
+
+  it('deletes the folder only after the result is held against the note', () => {
+    assert.match(SKILL, /\*\*Delete the folder when the result is written and held against the note\*\*, in the same change\. Until then the note may name places in the drafts\./);
+  });
+
+  it('confirms the words of a row with a yes to an answer shown in words', () => {
+    assert.match(SKILL, /A yes to an answer that you showed in words confirms those words\./);
+  });
+
+  it('puts what no draft answers, and nobody needs to decide, into the next summary as a proposal', () => {
+    assert.match(SKILL, /Where no person needs to decide it, it goes into the summary that the document's skill shows next, as your proposal/);
+  });
+
+  it('keeps the device and the language of a design brief out of the fixed lines', () => {
+    assert.match(SKILL, /or the device and the language of a design brief, is kept by the document later/);
+  });
+
+  it('keeps the report of the judge whole', () => {
+    assert.match(FORMAT, /The judge's report is no copied content: it is kept whole\./);
+  });
+
+  it('lets a decision row wait for a document that is not written or a section not changed yet', () => {
+    assert.match(DECISIONS, /`Not written yet:` with the name of the document, or `Not changed yet:` with a link to the section/);
+  });
+
+  it('lets a writer write a part that the skill gives it to propose', () => {
+    assert.match(HANDOVER, /A part that the skill of the document gives the writer to propose, such as the layout of a surface in a design brief, is no gap/);
   });
 });

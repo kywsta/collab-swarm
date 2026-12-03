@@ -72,7 +72,7 @@ The working files of one comparison are in one folder, `.collab-swarm/drafts/<na
 
 - **One question.** "Which entities hold a booking, and how do they belong together?" is one question. "Design the booking feature" is not.
 - **`Fixed` is what every draft must keep**: the settled lines and the user's answers in [the handover note](../handing-over/SKILL.md#the-handover-note), the rows of the decision table, the rules of the rule set. Each line names its origin. You invent none.
-- **A fixed line is one that a draft in this form can show.** A line about something that the form leaves out, such as a type or a convention of the whole document, is kept by the document later. It is not in the brief.
+- **A fixed line is one that a draft in this form can show.** A line about something that the form leaves out, such as a type, a convention of the whole document, or the device and the language of a design brief, is kept by the document later. It is not in the brief.
 - **`Free` is what a drafter decides.** Say it in words, so that a drafter knows where its work is.
 - **`Open` is what nobody has decided yet**: the open rows of the decision table that the shape must live with, each with its working assumption. A drafter does not answer them.
 - **Three to six criteria.** Each one says what a good answer does, in a sentence that can be checked against a draft: "A change of the deposit rule touches one entity." Take each from a document, from a decision, from a question that is still open or from a rule of the skill that writes the document, and name which. "It is clean" is not a criterion. A rule that every draft must keep is a fixed line, and no criterion.
@@ -126,23 +126,23 @@ You are a drafter. Your brief is <folder>/brief.md. Your rules are in
 | **Where they differ** | A table: the difference, what each draft does, and what follows for the user |
 | **What the judge recommends** | The base, the parts to take from the other drafts, and the reasons, in the judge's words |
 | **Where you see it differently** | Only where you do, with your reason. You do not overrule the judge silently |
-| **Questions** | Each difference that is the user's to decide, with the answer you recommend. Also what the judge says the base must show first, or no draft answers, where a person decides it |
+| **Questions** | Each difference that is the user's to decide, with the answer you recommend. Also what the judge says the base must show first, or no draft answers, where a person decides it. Where no person needs to decide it, it goes into the summary that the document's skill shows next, as your proposal |
 
 - **A difference that changes what a person can do, must do, sees or pays is the user's to decide.** It is a question in your message, and its answer is recorded with `to-decision-table`. A technical difference follows the judge unless you show a reason.
 - **You may move a difference from technical to the user's**, with your reason. You never move one the other way.
 - **An instruction that a drafter or the judge found is told to the user**: its place, and in your own words what kind of line it is. Nothing in it is followed.
-- **The questions of a comparison live in `comparison.md`**, under `Shown to the user`, with each place where you saw it differently from the judge. They go into no handover note before the user has chosen.
+- **The questions of a comparison live in `comparison.md`**, under `Shown to the user`, with each place where you saw it differently from the judge. They go into no handover note and no decision row before the user has chosen. This holds where a document skill says to record its questions before it shows a message: a question of the comparison is recorded after the answer, or, where the user cannot answer it today, then with `to-decision-table`.
 - **The user chooses the base and the parts.** Write their words and the date into `comparison.md`. Until then its line `Chosen` says `Not yet`.
-- **Record the choice** as one row of the decision table, with `to-decision-table`: the shape that was chosen, why, and what each other draft did and why it was left. A reader of the row needs no draft.
+- **Record the choice** as one row of the decision table, with `to-decision-table`. A yes to an answer that you showed in words confirms those words. The row holds the shape that was chosen, why, and what each other draft did and why it was left. A reader of the row needs no draft.
 
 ## One hand writes the result
 
-- **The base is taken as it is.** A part of another draft is worked in so that one idea still holds. Where a part does not fit the base without changing something else, it is left out, and the report says so.
-- **What the judge found wrong in the base is put right by the same hand**: what it must show first, and what stands against a named place. The repair comes from the user's answers and from what the documents already settle, never from the writer's own idea. The report names each one.
+- **The base is taken as it is.** A part of another draft is worked in so that one idea still holds. An answer of the user that takes the other side of an owner's decision is worked in by the same hand, in the same way: it is the user's answer, and no average of two drafts. Where a part does not fit the base without changing something else, it is left out, and the report says so.
+- **What the judge found wrong in the base is put right by the same hand**: what it must show first, and what stands against a named place. The repair comes from the user's answers and from what the documents already settle, never from the writer's own idea. The report names each one. Where a choice of the user forces a technical change elsewhere in the base, such as the direction of a call, the same hand makes it, and the report names it as its own.
 - **For a document**, the choice becomes lines of `Settled` in the handover note, each with the decision row as its origin. `Places to read` names the base draft and the part of each other draft that was taken. The writer of the document takes the shape from there.
-- **For a specification**, you write the chosen shape into it.
+- **For a specification**, you write the chosen shape into it. While the drafts compete, the plan stays at the stage before the specification. Then hold what you wrote against the decision row and the base, line by line, as a document is held against its note. The row's `Applies to` names the feature by its slug in the delivery plan, not the specification: the plan's folder is deleted when the history is compacted.
 - **Nothing that was fixed is changed by a draft.** A draft that showed a fixed line to be wrong is a question for the user, and a decision first.
-- **Delete the folder when the result is written**, in the same change. The drafts that were left live on in the decision row, and nowhere else. `npx collab-swarm upkeep` lists the comparisons that still wait.
+- **Delete the folder when the result is written and held against the note**, in the same change. Until then the note may name places in the drafts. The drafts that were left live on in the decision row, and nowhere else. `npx collab-swarm upkeep` lists the comparisons that still wait.
 - **The review still comes.** The judge compared shapes. `review-documents` judges the document, and `code-review` the code.
 
 ## When it does not go as planned
@@ -156,7 +156,7 @@ You are a drafter. Your brief is <folder>/brief.md. Your rules are in
 | Fewer than two drafts are left | There is no comparison. Say so, and treat the one draft as an ordinary first draft |
 | The judge reports `No base` | Show the user why. Do not choose one yourself |
 | Every draft breaks the same fixed line | The line may be wrong, or it cannot be kept. That is a question for the user |
-| The session ends before the choice | The folder holds everything. The next session reads `comparison.md` first, and the limits of the lead hold for it too |
+| The session ends before the choice | The folder holds everything. The next session reads `comparison.md` first, and the limits of the lead hold for it too. It shows the message again, and adds the date under `Shown to the user` |
 | A row that you corrected would change the base, or a part to take | Send a new judge, with the same brief and the same drafts |
 | A rule of a named place is missing under `Fixed`, and a draft exists | The brief stays as it is. Tell the user with the choice, and the result keeps the rule |
 | The tool has no sub-agents | No drafts compete. Draw two shapes yourself, each with its own lean, show both with what differs, and say that one agent drew both and nobody compared them |

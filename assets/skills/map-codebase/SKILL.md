@@ -17,6 +17,8 @@ This skill writes down **what the code does today**, and puts each line to the o
 
 It reads. It changes no code and repairs nothing. It writes one document, the map, and names it under `sources:` so that every agent reads it. Read the [map format](CODEBASE-MAP-FORMAT.md) and [how the documents connect](../../workflow/DOCUMENTS.md#a-product-built-before-its-documents) before starting.
 
+**Who does which step.** Steps 1, 2, 4, 5 and 6 are yours. The count of step 2 is the frame of the whole map, so you make it yourself, with a search or a command that changes nothing where you can. Following the ways in, in step 3, goes to [readers](../handing-over/SKILL.md#send-readers) when it is more than you will cite: one reader for each area, given the ways in of that area, their places, and the table of step 3 as its questions. A reader reads, and runs nothing of the product, so a row from its report has the proof `Read` or `Named`. `Tested` and `Tried` are yours: you run the tests and the local copy. Open the place of every row that becomes a question in step 4, and of every rule with a number, and read the lines around it. A row that you did not open keeps the reader's proof, and `What was read` says how many rows came from readers and were not opened. The map is its own handover between sessions: it says which areas are still one row, and the next pass reads it first.
+
 ## 1. Fix the scope and read the ground
 
 | Asked for | The scope |
@@ -255,7 +257,7 @@ Each document takes something else from the map, and asks the owner for the rest
 
 When a document skill has written a row, come back to the map: set the row's answer to `Written`, with a link to each heading that now holds it. A `Wanted, changed` row says after its link that the code does not do this yet, until the repair is delivered. The map gets shorter as the documents grow.
 
-- **A yes to the whole map is a thin yes.** A document skill still shows what it will write, and gets its own yes.
+- **A yes to the whole map is a thin yes.** A document skill still shows what it will write, and gets its own yes. It starts [its handover note](../handing-over/SKILL.md#the-handover-note) with the rows it takes, as what the material states, each with its row of the map as the place and the owner's answer beside it. A row enters `Settled` only after that skill's own yes.
 - **A row that is `Written` is no longer evidence.** The document is. Where they differ, the document holds.
 - **The map is true for its commit.** Before a plan relies on a row, look at what changed in the row's files since then, and map that area again where it moved.
 - **A finished map is removed.** When every row is `Written`, or ended as a repair, a feature row or a question, delete the file and take `map` out of `sources:` in the same commit. Every fact then has its home, and Git keeps the map.

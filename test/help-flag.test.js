@@ -19,6 +19,11 @@ after(() => scratch.forEach((dir) => rmSync(dir, { recursive: true, force: true 
 const cli = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
 
 describe('a help flag after a command', () => {
+  it('links to the repository that holds the docs', () => {
+    const result = cli(emptyFolder(), '--help');
+    assert.match(result.stdout, /Docs: https:\/\/github\.com\/kywsta\/collab-swarm/);
+  });
+
   for (const flag of ['--help', '-h']) {
     it(`shows the help and does not run the command: init ${flag}`, () => {
       const dir = emptyFolder();

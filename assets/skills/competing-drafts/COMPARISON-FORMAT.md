@@ -140,4 +140,4 @@ Next: "Go on with the comparison in `.collab-swarm/drafts/data-model-booking/`."
 
 ## Keep out
 
-A draft by the lead, a score, copied file content beyond a short quotation, a secret, and a person's data.
+A draft by the lead, a score, copied file content beyond a short quotation, a secret, and a person's data. The judge's report is no copied content: it is kept whole.

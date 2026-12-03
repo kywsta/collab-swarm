@@ -28,6 +28,7 @@ export type AuditCheck =
   | 'decision-not-applied'
   | 'operation-without-capability'
   | 'surface-without-capability'
+  | 'entity-without-created'
   | 'long-document';
 
 /** The order findings are reported in, and how each group is named to a human. */
@@ -39,6 +40,7 @@ export const AUDIT_CHECKS: { id: AuditCheck; title: string }[] = [
   { id: 'decision-not-applied', title: 'Decisions in force that name no document' },
   { id: 'operation-without-capability', title: 'Operations of the API contract that serve no capability' },
   { id: 'surface-without-capability', title: 'Surfaces of the design brief that serve no capability' },
+  { id: 'entity-without-created', title: 'Entities that do not say what creates a record' },
   { id: 'long-document', title: 'Long documents' },
 ];
 
@@ -489,23 +491,34 @@ export function auditDocuments(root: string, config: Config): AuditReport {
   }
 
   // An operation or a surface nothing in the product needs: written "for completeness", or its link was never made.
-  const SERVED: { kind: string; section: RegExp; check: AuditCheck; thing: string; needed: string }[] = [
-    { kind: 'api', section: /^operations$/i, check: 'operation-without-capability', thing: 'operation', needed: 'the capability it carries' },
-    { kind: 'design', section: /^surfaces$/i, check: 'surface-without-capability', thing: 'surface', needed: 'the capability it serves' },
+  // An entity with no `Created` line: nobody wrote down what makes a record of it, so two capabilities may each make one.
+  const served = (thing: string, needed: string) => (name: string) =>
+    `the ${thing} "${name}" serves no capability. Link ${needed} on its \`Serves\` line, or ask whether the ${thing} is needed`;
+  const SERVED: { kind: string; section: RegExp; check: AuditCheck; line: RegExp; message: (name: string) => string }[] = [
+    { kind: 'api', section: /^operations$/i, check: 'operation-without-capability', line: /\*\*Serves:?\*\*:?.*\]\(/, message: served('operation', 'the capability it carries') },
+    { kind: 'design', section: /^surfaces$/i, check: 'surface-without-capability', line: /\*\*Serves:?\*\*:?.*\]\(/, message: served('surface', 'the capability it serves') },
+    {
+      kind: 'data',
+      section: /^entities$/i,
+      check: 'entity-without-created',
+      line: /\*\*Created:?\*\*:?\s*[^\s*]/,
+      message: (name) =>
+        `the entity "${name}" does not say what creates a record. Add a \`Created\` line: the cause, and the capability that does it, or the system that fills it`,
+    },
   ];
   for (const document of documents) {
     for (const rule of SERVED) {
       if (!document.kinds.has(rule.kind)) continue;
       let inSection = false;
-      let entry: { name: string; line: number; serves: boolean; withdrawn: boolean } | null = null;
+      let entry: { name: string; line: number; found: boolean; withdrawn: boolean } | null = null;
       const close = () => {
-        if (entry !== null && !entry.serves && !entry.withdrawn) {
+        if (entry !== null && !entry.found && !entry.withdrawn) {
           findings.push({
             check: rule.check,
             severity: 'warning',
             path: document.path,
             line: entry.line,
-            message: `the ${rule.thing} "${entry.name}" serves no capability. Link ${rule.needed} on its \`Serves\` line, or ask whether the ${rule.thing} is needed`,
+            message: rule.message(entry.name),
           });
         }
         entry = null;
@@ -516,11 +529,11 @@ export function auditDocuments(root: string, config: Config): AuditReport {
           const level = heading[1]!.length;
           if (level <= 3) close();
           if (level <= 2) inSection = level === 2 && rule.section.test(heading[2]!.trim());
-          else if (level === 3 && inSection) entry = { name: heading[2]!.trim(), line: index + 1, serves: false, withdrawn: false };
+          else if (level === 3 && inSection) entry = { name: heading[2]!.trim(), line: index + 1, found: false, withdrawn: false };
           return;
         }
         if (entry === null) return;
-        if (/\*\*Serves:?\*\*:?.*\]\(/.test(line)) entry.serves = true;
+        if (rule.line.test(line)) entry.found = true;
         if (/\*\*Status:?\*\*:?\s*Withdrawn/i.test(line)) entry.withdrawn = true;
       });
       close();
