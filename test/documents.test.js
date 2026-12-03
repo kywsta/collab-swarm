@@ -407,3 +407,46 @@ describe('the document skills', () => {
     assert.deepEqual(findings.errors.map((finding) => finding.message), []);
   });
 });
+
+describe('a change to the entity relationship document', () => {
+  const skill = readFileSync(join(ASSETS, 'skills', 'to-entity-relationships', 'SKILL.md'), 'utf8');
+  const format = readFileSync(join(ASSETS, 'skills', 'to-entity-relationships', 'ENTITY-RELATIONSHIPS-FORMAT.md'), 'utf8');
+  const template = readFileSync(join(ASSETS, 'workflow', 'templates', 'entity-relationships.md'), 'utf8');
+
+  it('looks first for what is asked, and adds no second home for one fact', () => {
+    assert.match(skill, /\*\*Look first for what is asked\.\*\*/);
+    assert.match(skill, /show the user the place and what it says today/);
+    assert.match(skill, /a second field for the same thing is no repair/);
+    assert.match(skill, /You may propose a change in the same reply, and you write nothing\./);
+    assert.match(skill, /Where what you find is close, and you cannot tell that it is the same thing, show it and ask\./);
+  });
+
+  it('reads the sections it touches for a small change, and searches the rest', () => {
+    assert.match(skill, /For a change to one or two sections, read this document whole, every capability that names the entities you will change, and the decision table/);
+  });
+
+  it('asks what creates a record, and gives the answer a line of its own', () => {
+    assert.match(skill, /3\. When a record is created: what causes it, and which capability does it\./);
+    assert.match(skill, /\*\*Each entity says what creates a record\*\*, in its `Created` line/);
+    assert.match(format, /^- \*\*Created:\*\* /m);
+    assert.match(format, /^\| `Created` \| What causes a new record, and the capability that does it/m);
+    assert.match(template, /^- \*\*Created:\*\* /m);
+  });
+
+  it('counts a new field as a change that is a decision first', () => {
+    assert.match(skill, /when it changes what is stored or what it means: a new field, a removed or renamed field, a new rule, a different relationship/);
+    assert.match(skill, /A new field that a capability or a decision in force already asks for cites that one, and needs no new row/);
+    assert.match(skill, /Clearer words for what the document already says need none/);
+    assert.match(skill, /A wish in the conversation is not yet a row: record it\./);
+  });
+
+  it('shows the rows of today for a change that leaves the overview as it is', () => {
+    assert.match(skill, /For a change that leaves the overview as it is, show the rows as they stand today beside the words you propose, and get the same yes\./);
+    assert.match(skill, /name in your report each word that is yours/);
+  });
+
+  it('proposes a new criterion to the user, and adds only a missing Data line itself', () => {
+    assert.match(skill, /where a `Data` line is missing/);
+    assert.match(skill, /A new criterion or a new capability is not yours to add from here: propose it to the user first, and write it with `to-product-requirements` after their yes, before the entity changes\./);
+  });
+});

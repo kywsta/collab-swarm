@@ -39,6 +39,7 @@ One heading per entity, in alphabetical order. The name is the word in the domai
 
 One sentence: what one record of this entity is.
 
+- **Created:** What causes a new record, and the capability that does it
 - **Used by:** [Capability name](product-requirements/area.md#capability-name)
 - **Decisions:** [DECISION-1](decisions.md), or `None`
 

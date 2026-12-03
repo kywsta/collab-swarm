@@ -71,7 +71,7 @@ One Mermaid `erDiagram` with entities and relationships only, and a table under 
 ### The rules of the brief
 
 - **`Purpose`** is two sentences. A drafter who reads nothing else knows what the shape is for.
-- **`Fixed`** holds lines that are settled: from the handover note, from a document, from the decision table, from the rule set. Each ends with its origin. A line with no origin is not fixed.
+- **`Fixed`** holds lines that are settled: from the handover note, from a document, from the decision table, from the rule set. Each ends with its origin. A line with no origin is not fixed. Each is a line that a draft in the form below can show.
 - **`Free`** is written in words. It names what a drafter decides, and it proposes no answer.
 - **`Open`** holds the open rows of the decision table that touch the shape, each with its working assumption and its row. Where there is none, it says "Nothing". A drafter answers none of them.
 - **`Criteria`** has three to six rows. Each can be checked against a draft, and each names where it comes from. No criterion repeats a fixed line: a fixed line is kept or broken, and a criterion is met more or less.
@@ -105,7 +105,7 @@ The report, as the judge gave it. A row that you corrected against a draft says 
 
 ## Shown to the user
 
-The date, and the questions that were asked, each with the answer you recommended.
+The date, and the questions that were asked, each with the answer you recommended. Then each place where you saw it differently from the judge, with your reason.
 
 ## The choice
 
@@ -123,6 +123,7 @@ The date, and the questions that were asked, each with the answer you recommende
 | Brief | Agreed |
 | Drafts | Two written, one missing |
 | Judge | Reported |
+| Shown to the user | Not yet |
 | Choice | Not yet |
 
 Next: "Go on with the comparison in `.collab-swarm/drafts/data-model-booking/`."
@@ -133,7 +134,7 @@ Next: "Go on with the comparison in `.collab-swarm/drafts/data-model-booking/`."
 - **`Brief agreed`** holds the user's words and the date. Until then it says `Not yet`, and no drafter starts.
 - **`Chosen`** says `Not yet` until the user chooses. Then it holds their words in quotation marks, and the date. Only the user's own choice is written there.
 - **`Drafters`** is written when the drafters start. `Model` names the model of a drafter where you chose one. The judge is not given this file.
-- **`The judge's report`** is kept as it was given. You do not improve it. A row that the draft itself proves wrong is corrected, with the words "corrected against the draft".
+- **`The judge's report`** is kept as it was given. You do not improve it. Its headings go one level down, and no word changes. A row that the draft itself proves wrong is corrected, with the words "corrected against the draft" at the end of the corrected cell.
 - **`The choice`** names the decision row. The reasons are in that row, and not here.
 - **`Where this stands`** is brought up to date at the end of every turn in which the comparison is not done.
 

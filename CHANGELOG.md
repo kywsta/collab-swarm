@@ -10,7 +10,18 @@
   - **The user chooses.** The agent shows where the drafts agree, where they differ and what the judge recommends, and shows its own view where it differs. The choice is a row in the decision table, and the drafts are deleted.
   - **It is offered, never started silently.** The agent offers it before it draws a shape of its own, and only for a new document or a new area. It costs about one draft for each drafter and one more for the judge, and a run without a person does not start it. Requirements never compete: they are written from the user's answers.
   - `to-entity-relationships`, `to-api-contract`, `to-design-brief` and `to-spec` each say where they offer it. `upkeep` lists the comparisons that still wait. An agent of a pack has a third kind, `judge`.
-- **Two repairs to `handing-over`.** A section is now the part of a document under one heading, so each entity, operation or surface counts as one. A change to one or two sections has no readers, no note and no writer, and the skills and the guide say so.
+- **`competing-drafts` after a second round of trials**, on the cases the first round left out: every draft breaks a fixed line, the drafts agree, a drafter returns nothing, and the operations of an API contract.
+  - **A rule counts wherever a draft states it.** A rule that stands only in the draft's own table of claims is `Kept`, "by a rule in words, outside the shape". A claim with no rule in it counts for nothing, and the drafter is told to put each rule under `The shape`.
+  - **The judge has a rule for each case it met**: no base, no part to take, drafts with as many parts, two of three drafts that agree, an agreement that goes against a named place, and a difference that the brief already fixes.
+  - **A fixed line is one that a draft in the brief's form can show**, and a rule that every draft must keep is a fixed line and no criterion. One yes covers the offer and the brief when the offer showed the question, the criteria, the number of drafters and the cost.
+  - **What the judge found wrong in the base is put right by the one hand that writes the result**, from the user's answers and the documents, never from its own idea. A corrected row that would change the base goes to a new judge.
+  - **The questions of a comparison live in `comparison.md`.** An instruction that was found is told to the user by its place and its kind, and a lead that picks up a comparison keeps the limits of the lead that started it.
+- **`to-entity-relationships` closes three gaps that a trial found.**
+  - **It looks first for what is asked.** Where the document already holds it, on the entity that was named or on another, the agent shows the place and stops. A second field for the same thing is no repair.
+  - **Each entity says what creates a record**, in a `Created` line, in the format and in the template. The interview asks for it.
+  - **A new field is a decision first**, like a removed field or a new rule. A field that a capability or a decision in force already asks for cites that one. Clearer words need no row.
+  - A small change reads the whole document and the capabilities that name its entities, and shows the rows of today beside the proposed words. A new criterion for the product requirements is proposed to the user first.
+- **Repairs to `handing-over`.** A section is now the part of a document under one heading, so each entity, operation or surface counts as one, and a link line added elsewhere does not count. A change to one or two sections has no readers, no note and no writer, and the skills and the guide say so. The skills and the workflow files do not count as reading, and below the guide the agent reads the material itself and says so in the note.
 
 ## 0.11.0
 
