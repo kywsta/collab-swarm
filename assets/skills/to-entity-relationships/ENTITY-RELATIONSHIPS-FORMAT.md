@@ -52,6 +52,7 @@ How to write each line of the diagram:
 
 One person who attends the event: an employee, a family member or a guest.
 
+- **Created:** When the staff list is imported, or when a volunteer registers a guest at the gate with [Check in a participant](product-requirements/volunteer-app.md#check-in-a-participant)
 - **Used by:** [Check in a participant](product-requirements/volunteer-app.md#check-in-a-participant), [Vote for one contestant](product-requirements/participant-app.md#vote-for-one-contestant)
 - **Decisions:** [DECISION-9](decisions.md)
 
@@ -70,6 +71,7 @@ One person who attends the event: an employee, a family member or a guest.
 | --- | --- |
 | Heading | The entity name from the domain vocabulary. One word or two, singular |
 | First sentence | What one record is. The same sentence as the domain vocabulary |
+| `Created` | What causes a new record, and the capability that does it. An entity that another system fills says which system |
 | `Used by` | Every capability that reads or writes the entity. Never empty |
 | Field | Full words, as a person would say it: *Checked in at*, not `chk_in_ts` |
 | Type | One of the plain type words in the table below |

@@ -9,7 +9,7 @@ The entity relationship document says **which data exists**: each entity, what o
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [entity relationship format](ENTITY-RELATIONSHIPS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
-**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1 where it is more than you will cite, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
 ## 1. Read the ground
 
@@ -25,6 +25,10 @@ Then read, in this order:
 
 List every noun the capabilities read or write. Each is an entity, a field of an entity, or a word that needs a definition first.
 
+For a change to one or two sections, read this document whole, every capability that names the entities you will change, and the decision table. Search the other documents for the nouns of the request, and read what you find.
+
+**Look first for what is asked.** The document may hold it already: under this name or another, on the entity that was named or on another one. Then show the user the place and what it says today, say what is missing if something is, and stop until they answer. You may propose a change in the same reply, and you write nothing. Where what you find is close, and you cannot tell that it is the same thing, show it and ask. One fact has one home, so a second field for the same thing is no repair.
+
 Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every capability's data is on the list, and each item is marked as an entity, a field, or a question.
@@ -37,17 +41,18 @@ For each entity, work out:
 
 1. What one record is, in one sentence.
 2. What identifies a record, and whether that can ever change.
-3. Its fields: what each holds, whether it is required, and the rules for its values.
-4. Its relationships: how many of one belong to how many of the other, and what happens to them when a record is deleted.
-5. Its life cycle, when a record moves through states: which states, what causes each change, who may cause it.
+3. When a record is created: what causes it, and which capability does it.
+4. Its fields: what each holds, whether it is required, and the rules for its values.
+5. Its relationships: how many of one belong to how many of the other, and what happens to them when a record is deleted.
+6. Its life cycle, when a record moves through states: which states, what causes each change, who may cause it.
 
 Where the code and the documents disagree, show both and ask. Ask only what the sources do not answer, with the answer you recommend. A question the user cannot answer today goes to the decision table with `to-decision-table`.
 
-Then show the user the overview diagram and the entity list, and get a clear yes before writing the detail.
+Then show the user the overview diagram and the entity list, and get a clear yes before writing the detail. For a change that leaves the overview as it is, show the rows as they stand today beside the words you propose, and get the same yes. Where the user's message already holds every fact of the change, write it, and name in your report each word that is yours.
 
 Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
 
-Done when every entity has one sentence, an identifier and its relationships, the user has agreed to the overview, and each remaining question is a row in the decision table.
+Done when every entity has one sentence, an identifier, what creates a record and its relationships, the user has agreed to the overview, and each remaining question is a row in the decision table.
 
 ## 3. Write the document
 
@@ -60,7 +65,8 @@ Start from [the template](../../workflow/templates/entity-relationships.md) for 
 - **One heading per entity**, in alphabetical order, named with the word from the domain vocabulary.
 - **Fields are a table**: field, type in plain words, required, rules, one real example.
 - **A life cycle is a `stateDiagram-v2`**, with every arrow labelled by its cause, and the same changes as a table under it.
-- **A change is a decision first** when it changes meaning: a removed field, a new rule, a different relationship. Record it with `to-decision-table`, then edit the entity, and cite the decision.
+- **Each entity says what creates a record**, in its `Created` line: the cause, and the capability that does it.
+- **A change is a decision first** when it changes what is stored or what it means: a new field, a removed or renamed field, a new rule, a different relationship. Record it with `to-decision-table`, then edit the entity, and cite the decision. A new field that a capability or a decision in force already asks for cites that one, and needs no new row. A wish in the conversation is not yet a row: record it. Clearer words for what the document already says need none, and neither do words that only repeat here what another document states.
 
 A field that holds personal data says so in its `Rules` cell, with who may see it.
 
@@ -73,7 +79,7 @@ Done when every entity on the list has a heading with its fields and relationshi
 Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-documents-connect):
 
 - Under each entity, fill `Used by` with a link to every capability that reads or writes it. An entity nothing uses is a question: remove it, or find the capability that is missing.
-- Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with `to-product-requirements` where a line is missing.
+- Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with `to-product-requirements` where a `Data` line is missing. A new criterion or a new capability is not yours to add from here: propose it to the user first, and write it with `to-product-requirements` after their yes, before the entity changes.
 - Add each new entity name to the domain vocabulary, with the same one-sentence definition.
 - Where the project has an API contract and an operation carries an entity or a field changed here, update it with `to-api-contract`: a renamed or removed field breaks a caller.
 - For a change, fill the decision's `Applies to` cell with a link to every entity changed here.

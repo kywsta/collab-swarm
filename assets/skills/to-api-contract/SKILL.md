@@ -9,7 +9,7 @@ The API contract says **what one program may ask of another**: each operation, w
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md#the-api-contract) and the [API contract format](API-CONTRACT-FORMAT.md) before writing. This skill writes documents, not code. Nothing enters the contract that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
-**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1 where it is more than you will cite, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
 ## 1. Read the ground
 
