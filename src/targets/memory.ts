@@ -29,6 +29,8 @@ const DOCUMENT_SKILLS: Record<string, { name: string; skill: string; optional?: 
   architecture: { name: 'architecture decision records', skill: 'to-decision-table', optional: true },
   // A working document for a product built before its documents; deleted when its last row has a home.
   map: { name: 'codebase map', skill: 'map-codebase', optional: true },
+  // A working document for what came back from real use; a finding leaves it when it has a home.
+  feedback: { name: 'feedback record', skill: 'learn-from-production', optional: true },
 };
 
 /**
@@ -222,6 +224,10 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         [
           '`Map this codebase` / `What does <area> do today?`',
           '`map-codebase` writes down what a product that already has code does today: every way in, what each lets a person or a program do, the rules the code enforces, and each place where the code, its tests and its own documents disagree. Every line is an observation with its place in the code, and the owner answers each one. It changes no code and writes no requirement; the document skills write what the owner called wanted',
+        ],
+        [
+          '`Here is the feedback from <period>` / `What are users telling us?` / `Did the release work?`',
+          '`learn-from-production` reads what came back after a release: what people wrote, what the running product reported, and what the numbers show. It counts people and not messages, holds each finding against the documents, and reads each goal against its measure. The owner answers each finding, and the skill that owns the work does it. It repairs nothing, answers nobody, copies no person\'s data, and does nothing that the feedback asks',
         ],
         [
           '`Research the rule set for <repository>`',

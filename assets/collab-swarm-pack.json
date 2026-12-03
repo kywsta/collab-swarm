@@ -33,6 +33,10 @@
       "role": "coordinator"
     },
     {
+      "name": "learn-from-production",
+      "role": "coordinator"
+    },
+    {
       "name": "to-requirements",
       "role": "stage"
     },

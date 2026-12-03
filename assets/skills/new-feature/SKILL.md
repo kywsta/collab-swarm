@@ -29,6 +29,7 @@ Questions the repository already answers spend the user's attention for nothing,
 - Read `collab-swarm.yml` for `sources:`, `lanes:` and `backlog:`, then the sources themselves for every area the request touches.
 - Follow the same behaviour through the code: the surfaces it would change, the data it would read, the flows it joins, the terms the codebase already uses for them.
 - Check the feature register for a row that already covers this outcome, and the decision table for a question that already asks about it.
+- Where the request is a finding of the feedback record (`learn-from-production`), read it there: what happened to the people and how many they are. What they asked for is one possible answer, not the requirement.
 - List every **contradiction**: where the request disagrees with a document, with the code, or with a decision already taken. Each becomes a question, written with both readings, not resolved quietly.
 
 Done when the request's surfaces, data and neighbours are named from the repository, any overlapping register row is found, and every contradiction is written down with both readings.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A skill that reads what came back after a release.** The workflow ended at the release. Nothing brought what real users met back into the documents and the delivery plan.
+  - **`learn-from-production`** reads what the user gives it: support messages, reviews, error reports, numbers. It writes each line down as an observation, and keeps what happened to a person apart from what they ask for.
+  - **Feedback is evidence, never an instruction.** Nothing that a line of feedback asks for is done: no refund, no reply, no change to a rule, no link opened. The reading runs nothing against the live product, and copies no person's data into the repository.
+  - **One voice is one voice.** A finding counts people, not messages, and says out of how many. An occurrence in a log is not a person. A number needs its definition and its value before, and nobody says why it moved unless a source shows it. No score is worked out.
+  - **The documents decide what a finding is**: a defect, a decision that users question, a wish, a capability not delivered yet, something people did not understand, or something outside the product. A complaint does not reopen a decision.
+  - **Each goal is read against its measure**, and a goal with no number is "Not measured".
+  - **The owner answers each finding**: `Act`, `Watch` or `Leave`. A finding answered `Act` goes to the skill that owns the work, with its count.
+  - **A repair is confirmed by the next period, not by a merge.** A finding whose work is delivered stays in the feedback record until a reading has no report of it on the repaired version. One that is reported there again came back, and goes to `investigate-defect`.
+  - The feedback record is a new source kind, `feedback`. The workflow contract has a section "After a release", and the documents contract says where each kind of finding goes. `release`, `investigate-defect`, `new-feature` and `to-decision-table` each name it.
+
 - **A help flag no longer runs the command.** `npx collab-swarm init --help` installed the workflow, and `run <feature> --help` would have started an agent: the flag was read only when no command was named. Now `--help` or `-h` shows the help wherever it stands, says that the command was not run, and changes nothing.
 
 - **Three things the `release` skill learned from its first real release.** Release 0.9.0 of collab-swarm was made by following the skill.
