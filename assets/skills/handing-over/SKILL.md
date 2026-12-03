@@ -42,11 +42,12 @@ Whoever led the interview does not judge the document either: `review-documents`
 | More to read than you will cite | [Send readers](#send-readers) |
 | The user answers a question, agrees or chooses | [The handover note](#the-handover-note) |
 | A new document, or a change to three sections or more | [A writer with a fresh context](#a-writer-with-a-fresh-context) |
+| A shape that is open, and expensive to change later | [Competing drafts](../competing-drafts/SKILL.md), before the writer starts |
 | Several documents in a row | One writer for each, one at a time, the top document first |
 | A session ends, or has grown long | [End at a boundary](#end-at-a-boundary-start-from-the-note) |
 | A session starts on work like this | Look for a note first |
 
-A section is the part of a document under one heading of the second level.
+A section is the part of a document under one heading. Where a document has one heading for each entity, each operation or each surface, each of them is a section.
 
 ## Send readers
 

@@ -100,8 +100,11 @@ export interface AgentEntry {
   skill: string;
   /** The brief's file name inside that skill. */
   brief: string;
-  /** A checker replies with a verdict and findings; a reader replies with what it read. */
-  kind: 'checker' | 'reader';
+  /**
+   * A checker replies with a verdict and findings; a reader replies with what
+   * it read; a judge replies with a comparison of drafts it did not write.
+   */
+  kind: 'checker' | 'reader' | 'judge';
 }
 
 export interface RuleEntry {
@@ -343,7 +346,8 @@ export function loadPack(
     // An agent whose skill was ruled out, or whose brief is not there, has nothing to follow.
     if (!entry || !agentName || !skill || !brief) continue;
     if (!skills.some((candidate) => candidate.name === skill) || !exists(join(skillsRoot, skill, brief))) continue;
-    const kind = asString(entry.kind) === 'reader' ? 'reader' : 'checker';
+    const named = asString(entry.kind);
+    const kind = named === 'reader' || named === 'judge' ? named : 'checker';
     agents.push({ name: agentName, description: asString(entry.description) ?? '', skill, brief, kind });
   }
 

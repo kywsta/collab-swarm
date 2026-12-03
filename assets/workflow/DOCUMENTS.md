@@ -256,6 +256,7 @@ flowchart LR
 - **The handover note** is `.collab-swarm/handover/<name>.md`. It holds what was read, what the owner answered and what is settled. It is deleted when the document is written and held against it, and no question of the writer still waits.
 - **A small change needs none of this.** One or two sections whose sources the agent has read are written by that agent.
 - **Where a tool has no sub-agents**, the same files carry the work from one session to the next, and the report says that the writer was not fresh.
+- **Where a shape is open and expensive to change later**, `competing-drafts` has two or three drafters draw it alone, and a judge that drew none of them compare the drafts. The owner chooses, and the choice is a row in the decision table.
 
 ## Review before approval
 

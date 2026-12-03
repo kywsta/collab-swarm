@@ -9,7 +9,7 @@ The design brief says **what a user sees and does on each surface**, and what ev
 
 A surface is one screen, page, dialog or message a user meets. Read [how the documents connect](../../workflow/DOCUMENTS.md#the-design-brief) and the [design brief format](DESIGN-BRIEF-FORMAT.md) before writing. This skill writes documents, not code and not pictures. Nothing enters the brief that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
-**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
 ## 1. Read the ground
 
@@ -42,6 +42,8 @@ Where there is more to read than you will cite, [send readers](../handing-over/S
 Done when every such capability is on the list with its user, its device, its situation and its one purpose, or is marked as a question.
 
 ## 2. Settle the design
+
+**For a new document or a new area, ask first whether drafts should compete.** When more than one map of surfaces would meet what is settled, and other documents will be built on it, offer [competing drafts](../competing-drafts/SKILL.md) before you work one out yourself: two or three drafters each draw the map, or the layout of a main surface, alone, a judge that drew none of them compares the drafts, and the user chooses. Offer it with what it costs, and start only on the user's yes. The shape that is chosen is then the one you show below, and you draw none of your own. A change to an area that is there needs no drafts.
 
 Settle four things, in this order, before any single surface:
 

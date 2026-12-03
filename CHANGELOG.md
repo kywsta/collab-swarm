@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **A shape that is hard to change later is drawn more than once, and compared by an agent that drew none of it.** One agent drew the data model, the operations or the architecture once, and then defended what it drew.
+  - **`competing-drafts`**, a reference skill, says when drafts compete and how: one brief, two or three drafters, a judge, and the user's choice.
+  - **The brief is the contract.** It holds the question, what is fixed, what is free, and three to six criteria. The user agrees to it before a draft exists, and no criterion changes afterwards.
+  - **Each drafter works alone**, with a fresh context, its own file and its own lean: the smallest shape, the one most open to change, or the one closest to what exists. A draft must name where it is weak.
+  - **The judge wrote none of the drafts**, `draft-judge`. It reads only, and it is not told who wrote which draft. It checks what is fixed first, then compares by the criteria with a quotation for each finding. It works out no score, and it may report `No base`.
+  - **The user chooses.** The agent shows where the drafts agree, where they differ and what the judge recommends, and shows its own view where it differs. The choice is a row in the decision table, and the drafts are deleted.
+  - **It is offered, never started silently.** The agent offers it before it draws a shape of its own, and only for a new document or a new area. It costs about one draft for each drafter and one more for the judge, and a run without a person does not start it. Requirements never compete: they are written from the user's answers.
+  - `to-entity-relationships`, `to-api-contract`, `to-design-brief` and `to-spec` each say where they offer it. `upkeep` lists the comparisons that still wait. An agent of a pack has a third kind, `judge`.
+- **Two repairs to `handing-over`.** A section is now the part of a document under one heading, so each entity, operation or surface counts as one. A change to one or two sections has no readers, no note and no writer, and the skills and the guide say so.
+
 ## 0.11.0
 
 - **A document is written by several agents, and files carry the work between them.** One agent read the material, interviewed the user and wrote every document in one session. Its context filled, and what the user answered lived only in the conversation.

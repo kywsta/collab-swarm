@@ -545,6 +545,31 @@ flowchart LR
 - **A small change needs none of this.** One or two sections are written by the agent you talk to.
 - **In Claude Code the reader is a sub-agent**, `source-reader`, in `.claude/agents/`. Other tools are handed the same brief by the skill `handing-over`. Where a tool has no sub-agents, the note carries the work to a new session.
 
+### Competing drafts and a judge
+
+The first shape an agent thinks of is seldom the best one, and an agent that drew a shape defends it. So where a shape is open and expensive to change later, it is drawn more than once and compared, before you choose.
+
+```mermaid
+flowchart LR
+    LEAD["The lead writes the brief with you"] --> DRAFTERS["Two or three drafters, each alone"]
+    DRAFTERS -- "one draft each" --> JUDGE["The judge, who wrote none"]
+    JUDGE -- "the comparison" --> YOU["You choose"]
+    YOU --> RESULT["One shape, and a row in the decision table"]
+```
+
+| Who | What they do | What keeps them honest |
+| --- | --- | --- |
+| The lead | Writes the brief: the question, what is fixed, what is free, and three to six criteria | You agree to the brief before a draft exists. The lead writes no draft, and reads none before the judge has reported |
+| A drafter | Draws one short draft, with its own lean: the smallest, open to change, or closest to what exists | It does not see the other drafts. It must name where its own draft is weak |
+| The judge | Compares the drafts by the brief, and names a base and the parts to take from the others | It reads only, it is not told who wrote which draft, every finding has a quotation, and it works out no score |
+| You | Choose the base and the parts | The choice is a row in the decision table, with what was left and why |
+
+- **It is offered for four shapes**: the entities of a data model, the operations of an API contract, the map of surfaces of a design brief, and the architecture of a feature that crosses modules. The agent offers it before it draws a shape of its own, and only for a new document or a new area.
+- **It is never used for requirements.** They are written from your answers, and nothing in them is free.
+- **It costs about one draft for each drafter, and one more for the judge.** The agent says so, and starts only on your yes. A run without a person does not start it.
+- **The working files** are in `.collab-swarm/drafts/<name>/`. The folder is deleted when the chosen shape is written. `npx collab-swarm upkeep` lists the comparisons that still wait.
+- **In Claude Code the judge is a sub-agent**, `draft-judge`, in `.claude/agents/`. Other tools are handed the same brief by the skill `competing-drafts`.
+
 ### Readability rules for every agent
 
 `init` and `sync` write a **Readability and visuals** section into the managed block of `AGENTS.md` and `CLAUDE.md`, so every agent in every tool writes the same way, in chat and in files:

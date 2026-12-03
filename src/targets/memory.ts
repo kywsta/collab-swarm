@@ -427,13 +427,35 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       '- **A brief names the purpose and the paths.** It holds no copied content, and it never says what you expect to find.',
     );
     lines.push(
-      '- **An answer is written down when it is given.** A question goes into the handover note under `.collab-swarm/handover/` when you ask it, with the answer you recommend. The answer goes beside it in the same turn, in the user\'s words.',
+      '- **An answer is written down when it is given.** Where work is handed over, a question goes into the handover note under `.collab-swarm/handover/` when you ask it, with the answer you recommend. The answer goes beside it in the same turn, in the user\'s words.',
     );
     lines.push(
       '- **One document, one writer.** A new document is written by an agent with a fresh context, from what the note says is settled. A gap is written as `Not settled yet`, and comes back as a question. Then the document is held against the note, and the note is deleted when no question waits.',
     );
     lines.push(
       '- **Start from the note.** When a session starts on document work, look in `.collab-swarm/handover/` first. Do not ask again what a note answers.',
+    );
+    lines.push('');
+  }
+
+  if (installed.has('competing-drafts')) {
+    lines.push('## Competing drafts');
+    lines.push('');
+    lines.push(
+      'The first shape an agent thinks of is seldom the best one, and an agent that drew a shape defends it. Where a shape is open and expensive to change later — a data model, the operations of a contract, the map of surfaces, an architecture — `competing-drafts` says how it is drawn more than once and compared.',
+    );
+    lines.push('');
+    lines.push(
+      '- **Offer it before you draw, and start on the user\'s yes.** A lead that has drawn a shape has a favourite. It costs about one draft for each drafter, and one more for the judge. In a run without a person it does not start.',
+    );
+    lines.push(
+      '- **Each drafter works alone, from one brief.** The user agrees to the brief, with its criteria, before a draft exists.',
+    );
+    lines.push(
+      '- **The judge wrote none of the drafts**, and is not told who wrote which. You write no draft, and you read none before the judge has reported.',
+    );
+    lines.push(
+      '- **The user chooses.** Where you see it differently from the judge, show both views. No two drafts are averaged.',
     );
     lines.push('');
   }

@@ -9,7 +9,7 @@ The entity relationship document says **which data exists**: each entity, what o
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [entity relationship format](ENTITY-RELATIONSHIPS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
-**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+**Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
 ## 1. Read the ground
 
@@ -30,6 +30,8 @@ Where there is more to read than you will cite, [send readers](../handing-over/S
 Done when every capability's data is on the list, and each item is marked as an entity, a field, or a question.
 
 ## 2. Settle the model
+
+**For a new document or a new area, ask first whether drafts should compete.** When more than one model would meet what is settled, and other documents will be built on it, offer [competing drafts](../competing-drafts/SKILL.md) before you work one out yourself: two or three drafters each draw the overview diagram and the entity list alone, a judge that drew none of them compares the drafts, and the user chooses. Offer it with what it costs, and start only on the user's yes. The shape that is chosen is then the one you show below, and you draw none of your own. A change to an area that is there needs no drafts.
 
 For each entity, work out:
 

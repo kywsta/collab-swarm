@@ -23,7 +23,7 @@ In a [hub](../../workflow/WORKFLOW.md#code-repositories), read the code of each 
 
 Decide only relevant concerns: domain rules and interfaces, data and integration mapping, the dependency graph and lifetimes, state and concurrency, failure behaviour, interface composition and interaction, security, observability, performance, accessibility, localization, compatibility, migration, and rollback.
 
-Consult `codebase-design` as a reference when a public interface remains genuinely unsettled; it is a vocabulary, not a stage. Use descriptive headings and names; do not create decision or seam numbers.
+Consult `codebase-design` as a reference when a public interface remains genuinely unsettled; it is a vocabulary, not a stage. Where more than one architecture meets the requirements, and the feature crosses modules or repositories, offer [competing drafts](../competing-drafts/SKILL.md) before you decide, and before you draw an architecture of your own: two or three drafters each draw `Architecture and domain` alone, a judge that drew none of them compares the drafts, and the user chooses. Start it only on the user's yes. In a run without a person, do not start it: decide, and say in your report that the architecture was not compared. Use descriptive headings and names; do not create decision or seam numbers.
 
 Then review the feature's **scenarios** for structure the plain form handles badly: one behaviour with several variants today (payment providers, notification channels), the same conditional dispatch repeated across modules, an object with a lifecycle of states, a slow or failing collaborator to isolate. For each:
 
