@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 
 - **A shape that is hard to change later is drawn more than once, and compared by an agent that drew none of it.** One agent drew the data model, the operations or the architecture once, and then defended what it drew.
   - **`competing-drafts`**, a reference skill, says when drafts compete and how: one brief, two or three drafters, a judge, and the user's choice.
