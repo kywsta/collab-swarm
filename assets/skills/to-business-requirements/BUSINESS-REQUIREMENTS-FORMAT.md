@@ -44,6 +44,7 @@ The test for a requirement: could a stakeholder who has never seen the product s
 - Use two digits or more, so rows sort in order.
 - Numbers are given in order and never reused. A withdrawn row stays, with `Withdrawn` in its priority cell and the decision that withdrew it.
 - The area in an identifier is the heading the row sits under. A reader can find the row from the identifier alone.
+- An identifier is unique in the whole project. Where a project has more than one business requirements file, the numbers of the business rules and of the quality requirements go on from the last number of the other files.
 
 ## Business rules
 

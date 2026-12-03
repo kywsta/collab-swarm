@@ -5,6 +5,7 @@ import { loadConfig, type Config } from '../config.js';
 import { auditDocuments } from '../core/audit.js';
 import { survey } from '../core/history.js';
 import { PUBLISHED_FIX, groupPublished, publishedPackages, summarizePublished } from '../core/published.js';
+import { HANDOVER_DIR, handoverNotes } from '../core/handover.js';
 import { countReview, readReviews } from '../core/reviews.js';
 import { ruleSetStatus, scopes } from '../core/rulesets.js';
 import { exists } from '../util/fs.js';
@@ -81,6 +82,19 @@ export function upkeepItems(root: string, config: Config): UpkeepItem[] {
         summary: open > 0 ? `${plural(open, 'finding')} open, ${blocking} of them block approval` : 'no open finding',
         detail: records.filter((record) => countReview(record).open > 0).map((record) => `${record.scope}: ${countReview(record).open} open`),
         next: `${INVOCATION} reviews, then answer the questions in each record's work list`,
+      };
+    }),
+  );
+
+  items.push(
+    safely('Handover notes', 'the skill that started the work', () => {
+      const notes = handoverNotes(root);
+      return {
+        name: 'Handover notes',
+        state: notes.length > 0 ? 'attention' : 'clear',
+        summary: notes.length > 0 ? `${plural(notes.length, 'piece')} of work started and not written` : 'none waits',
+        detail: notes.slice(0, 5).map((note) => `${HANDOVER_DIR}/${note.file}: ${note.work ?? note.title}${note.agreed ? '' : ', not agreed yet'}`),
+        next: 'go on from the note with the skill it names, or delete a note whose work is written',
       };
     }),
   );

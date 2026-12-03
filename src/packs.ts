@@ -83,7 +83,8 @@ export interface SkillEntry {
 }
 
 /**
- * A checker a skill starts as a sub-agent of its own.
+ * A read-only agent a skill starts as a sub-agent of its own: a checker that
+ * judges documents, or a reader that reports what material states.
  *
  * Its instructions are a brief inside the skill that uses it, so there is one
  * source of behaviour for every tool. A tool with named sub-agents also gets a
@@ -99,6 +100,8 @@ export interface AgentEntry {
   skill: string;
   /** The brief's file name inside that skill. */
   brief: string;
+  /** A checker replies with a verdict and findings; a reader replies with what it read. */
+  kind: 'checker' | 'reader';
 }
 
 export interface RuleEntry {
@@ -148,7 +151,7 @@ export interface Pack {
   spec: string;
   skills: SkillEntry[];
   rules: RuleEntry[];
-  /** Read-only checkers its skills start as sub-agents. */
+  /** Read-only checkers and readers its skills start as sub-agents. */
   agents: AgentEntry[];
   /** Checks a project is offered when the pack is added. */
   checks: PackCheck[];
@@ -340,7 +343,8 @@ export function loadPack(
     // An agent whose skill was ruled out, or whose brief is not there, has nothing to follow.
     if (!entry || !agentName || !skill || !brief) continue;
     if (!skills.some((candidate) => candidate.name === skill) || !exists(join(skillsRoot, skill, brief))) continue;
-    agents.push({ name: agentName, description: asString(entry.description) ?? '', skill, brief });
+    const kind = asString(entry.kind) === 'reader' ? 'reader' : 'checker';
+    agents.push({ name: agentName, description: asString(entry.description) ?? '', skill, brief, kind });
   }
 
   return {

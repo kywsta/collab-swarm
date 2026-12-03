@@ -9,6 +9,8 @@ The design brief says **what a user sees and does on each surface**, and what ev
 
 A surface is one screen, page, dialog or message a user meets. Read [how the documents connect](../../workflow/DOCUMENTS.md#the-design-brief) and the [design brief format](DESIGN-BRIEF-FORMAT.md) before writing. This skill writes documents, not code and not pictures. Nothing enters the brief that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
+**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+
 ## 1. Read the ground
 
 Read `collab-swarm.yml` for `sources:`. The `design` source is where this document lives, and its `owned:` flag says where the design itself is made:
@@ -34,6 +36,8 @@ Where the project does not have one of these yet, go on without it and say so.
 List every capability a person meets. For each, write down who uses it, on which device, in which situation, and the one thing they come to do.
 
 A brief may start with some of the capabilities, when the user names them. The others stay on the list, marked as not in this brief yet.
+
+Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every such capability is on the list with its user, its device, its situation and its one purpose, or is marked as a question.
 
@@ -102,9 +106,13 @@ The yes covers what the message shows: who uses it, the principles, the shared r
 
 When the yes came before the message, in the user's first request, it covers what the request names. Anything else is written into the document as a proposal, and a choice the brief cannot be written without is marked "(open, DECISION-n)", with a question behind it. For a small change the request itself is the yes, where every detail follows from the documents.
 
+Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
+
 Done when the user has agreed to that message, and each question that is still open is a row in the decision table.
 
 ## 3. Write the document
+
+A change to one or two sections is written by you. A new document, or a change to three sections or more, is written by [a writer with a fresh context](../handing-over/SKILL.md#a-writer-with-a-fresh-context), from the handover note. When you are that writer, the note is your only source of what the user said.
 
 Start from [the template](../../workflow/templates/design-brief.md) for a new document. Extend the existing document for a change.
 
@@ -143,6 +151,8 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#the-design
 Done when every surface links to a capability and every such capability links back, in both files.
 
 ## 5. Verify and report
+
+Where a writer wrote the document, first [hold it against the note](../handing-over/SKILL.md#hold-what-comes-back-against-the-note). Delete the note when nothing differs.
 
 ```bash
 npx collab-swarm audit       # links, identifiers, and surfaces that serve no capability

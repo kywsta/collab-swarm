@@ -413,6 +413,31 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('');
   }
 
+  if (installed.has('handing-over')) {
+    lines.push('## Handing work over');
+    lines.push('');
+    lines.push(
+      'A full context reasons badly, and what lives only in a conversation is gone when the session ends. A file stays. `handing-over` says how work passes from one agent to the next.',
+    );
+    lines.push('');
+    lines.push(
+      '- **Reading goes to readers.** More to read than you will cite — as a guide, more than ten files or 2,000 lines — goes to a read-only sub-agent, which returns each statement with its place. Open the places you build on.',
+    );
+    lines.push(
+      '- **A brief names the purpose and the paths.** It holds no copied content, and it never says what you expect to find.',
+    );
+    lines.push(
+      '- **An answer is written down when it is given.** A question goes into the handover note under `.collab-swarm/handover/` when you ask it, with the answer you recommend. The answer goes beside it in the same turn, in the user\'s words.',
+    );
+    lines.push(
+      '- **One document, one writer.** A new document is written by an agent with a fresh context, from what the note says is settled. A gap is written as `Not settled yet`, and comes back as a question. Then the document is held against the note, and the note is deleted when no question waits.',
+    );
+    lines.push(
+      '- **Start from the note.** When a session starts on document work, look in `.collab-swarm/handover/` first. Do not ask again what a note answers.',
+    );
+    lines.push('');
+  }
+
   if (installed.has('run-delivery')) {
     lines.push('## Working without a person');
     lines.push('');

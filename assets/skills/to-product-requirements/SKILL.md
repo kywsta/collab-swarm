@@ -9,6 +9,8 @@ The product requirements document says **how the product behaves**, exactly enou
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [product requirements format](PRODUCT-REQUIREMENTS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
+**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+
 ## 1. Read the ground
 
 Read `collab-swarm.yml` for `sources:`. The `product` source is where these documents live; when there is none, the default path is `docs/product-requirements/<area>.md`.
@@ -22,6 +24,8 @@ Then read, in this order:
 5. The code, for what is already built and the words it already uses. Where the project has a codebase map (`map` under `sources:`), read it first: a row the owner answered `Wanted` is confirmed, and a row that is still `Seen` is a question for the user, not a capability.
 
 Make a working list: each business requirement, and the capability that will deliver it. A requirement with no capability is a gap; a capability with no requirement is a question.
+
+Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every business requirement of the area is on the list with a capability or a question beside it.
 
@@ -39,9 +43,13 @@ Ask only what the sources do not answer, in small groups, with the answer you re
 
 Then write the capability list back to the user — one line each, with its states and its open questions — and get a clear yes.
 
+Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
+
 Done when two careful developers would build the same thing from the answers, and each remaining question is a row in the decision table.
 
 ## 3. Write the document
+
+A change to one or two sections is written by you. A new document, or a change to three sections or more, is written by [a writer with a fresh context](../handing-over/SKILL.md#a-writer-with-a-fresh-context), from the handover note. When you are that writer, the note is your only source of what the user said.
 
 Start from [the template](../../workflow/templates/product-requirements.md) for a new document. Extend the existing document for a change.
 
@@ -71,6 +79,8 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-do
 Done when every link opens the section it names, every business requirement has a row in `Traceability`, and every entity named exists.
 
 ## 5. Verify and report
+
+Where a writer wrote the document, first [hold it against the note](../handing-over/SKILL.md#hold-what-comes-back-against-the-note). Delete the note when nothing differs.
 
 ```bash
 npx collab-swarm impact      # the feature rows and plans the changed sections reach
