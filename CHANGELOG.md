@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - **A skill that reads what came back after a release.** The workflow ended at the release. Nothing brought what real users met back into the documents and the delivery plan.
   - **`learn-from-production`** reads what the user gives it: support messages, reviews, error reports, numbers. It writes each line down as an observation, and keeps what happened to a person apart from what they ask for.
