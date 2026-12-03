@@ -23,6 +23,8 @@ Read `collab-swarm.yml` for the sources and the check commands. Then write the r
 
 Fill a line the reporter left empty from what you can see without changing anything: run the reported command once to read the exact words, and read the Git history for when the behaviour last changed. Mark such a line "seen in this session", so nobody takes it for the reporter's words. When what you see disagrees with the reporter, write both. Do not read the product code for causes yet: that starts in step 3.
 
+Where the report is a finding of the feedback record (`learn-from-production`), its lines are filled from the finding: the reporters' words, the versions, and the count as **How often**. Nobody has reproduced it yet, and a count of reports is not a cause.
+
 As soon as **Expected** and **Happened** are known, find what the sources say. The sources are the ones `collab-swarm.yml` lists. A plan's own files are not a source: they show how a source was read. Take the first row that fits:
 
 | What the sources say | What to do |

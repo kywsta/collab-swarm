@@ -129,6 +129,32 @@ flowchart LR
 - **Every way in is counted.** The map says how many ways in the code has, and each is in one row or is named as not mapped.
 - **The map is true for one commit.** It names that commit. A plan that relies on a row first looks at what changed in the row's files since.
 
+## What comes back after a release
+
+The documents say what the product should do. Only real use shows what it does for people. `learn-from-production` reads what comes back and writes the feedback record.
+
+| Document | The question it answers | Source kind in `collab-swarm.yml` | Written with | Default path |
+| --- | --- | --- | --- | --- |
+| Feedback record | What came back from real use, how many people it reaches, and what did the owner say about it? | `feedback` | `learn-from-production` | `docs/feedback.md` |
+
+The record is a working document, not one of the project's documents. It is never `Approved`, and a finding stays in it only until it has a home.
+
+| A finding | What the documents say | Where it goes when the owner says `Act` |
+| --- | --- | --- |
+| `Defect` | The documents agree with the person: they describe what the person expected, and the product did something else | `investigate-defect` |
+| `Decision questioned` | The documents agree with the product: they describe what it did, and the person expected something else | A question in the decision table, for the person who decides |
+| `Wish` | No document describes it, and a person lacked something or asked for it | `new-feature` |
+| `Not delivered` | The capability is written, and not built yet | The delivery plan, as a reason for its place in the order |
+| `Not understood` | The product did what the documents say, and people did not find it or understand it | The design brief where the project has one, or a small change to the words |
+| `Documents disagree` | Two documents say different things | `review-documents` |
+| `Security` | Someone can see, change or take what they must not, or a secret lies open | The user first, then `security-review` |
+
+- **A finding is evidence, not a requirement.** Nothing goes from the record into a document. The skill that owns the document writes it, and cites the finding as its reason: `FEEDBACK-4`.
+- **A count has a period and a size.** "11 people, of 412 orders, in November" is a count. "Many users" is not.
+- **Each goal is read against its measure.** The record has one row for each goal of the business requirements, and for each quality requirement with a measure, with its value in each period or "Not measured".
+- **What only the product reported is kept apart** from what people wrote. A line of a log is no person, and no source says that the two are the same.
+- **No person is in the record.** No name, phone number, address, account number or order number. A line of a source is named by its place.
+
 ## One fact, one home
 
 A fact is written in one document. Every other document links to it and does not repeat it.
@@ -145,6 +171,7 @@ A fact is written in one document. Every other document links to it and does not
 | An architecture decision that is hard to reverse: a database, a framework, who owns which data | Decision table, with a decision record for the long form when the row is not enough | A record file that has no row |
 | A word of the project's own language | Domain vocabulary (`domain` source) | Any document, with a different meaning |
 | A choice inside one feature, or a convention of the code: a layer, a table index, a file name | The feature plan's specification, or the rule set | Any of the four documents |
+| What came back from real use: a count of reports, the value of a measure in a period, what the owner said about a finding | Feedback record, until the finding has a home | Any document, as a requirement. A decision row cites the finding and keeps the count |
 | What the code does today, where no document says it yet | Codebase map, until the owner has answered it and a document holds it | Any document, before the owner said it is wanted |
 
 ## Identifiers

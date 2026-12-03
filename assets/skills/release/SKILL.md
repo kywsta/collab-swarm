@@ -194,4 +194,6 @@ Report as this table:
 | **Seen on the way** | Anything found that is not part of the release, and the skill it should go to |
 | **To go back** | The last version that was good, and how a user gets it |
 
+A release that works from outside is not yet a release that works for its users. When they have had it for a period, `learn-from-production` reads what came back: say so in the last line of the report, with the date the period ends when the user named one.
+
 Done when the release was seen to work from outside this checkout, and the user knows what is released and what still waits for them.
