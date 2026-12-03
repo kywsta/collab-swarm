@@ -115,7 +115,7 @@ ${style.bold('Options')}
   -h, --help               Show this help
   -v, --version            Show the version
 
-${style.dim('Docs: https://github.com/ksta/collab-swarm')}`;
+${style.dim('Docs: https://github.com/kywsta/collab-swarm')}`;
 
 async function dispatch(args: Args): Promise<number> {
   switch (args.command) {

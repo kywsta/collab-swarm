@@ -95,7 +95,7 @@ describe('the handing-over skill', () => {
 
   it("writes an answer into the note when it is given, and only the user's own yes as agreed", () => {
     assert.match(SKILL, /`\.collab-swarm\/handover\/<name>\.md`/);
-    assert.match(SKILL, /\| You ask the user \| The question and the answer you recommend, before the turn ends\. A yes means nothing without them \|/);
+    assert.match(SKILL, /\| You ask the user \| The question and the answer you recommend, before the turn ends\. A yes means nothing without them\. The questions of a comparison of drafts wait in `comparison\.md` until the user has chosen \|/);
     assert.match(SKILL, /\| The user answers \| The answer, in their words, beside the question\. In the same turn \|/);
     assert.match(SKILL, /\| A turn ends, and the work is not done \| `Where this stands`, brought up to date \|/);
     assert.match(SKILL, /\*\*Only the user's own yes is written as `Agreed`\.\*\* Until then the line says `Not yet`\. A reader and a writer never change it\./);
@@ -134,7 +134,7 @@ describe('the handing-over skill', () => {
 
   it('ends a session at a boundary, and starts the next one from the note', () => {
     assert.match(SKILL, /The middle of a document is not one\./);
-    assert.match(SKILL, /\*\*When a session starts\*\*, list `\.collab-swarm\/handover\/` first\./);
+    assert.match(SKILL, /\*\*When a session starts\*\*, list `\.collab-swarm\/handover\/` and `\.collab-swarm\/drafts\/` first\./);
     assert.match(SKILL, /Do not ask again what it answers, and do not read again what it records\./);
     assert.match(SKILL, /Send a reader again only for a gap\. Where two notes could be meant, ask which\./);
   });
@@ -209,12 +209,48 @@ describe('the skills that write documents', () => {
 
   it('link only to headings that the handing-over skill has', () => {
     const anchors = new Set([...SKILL.matchAll(/^## (.+)$/gm)].map((match) => match[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')));
-    for (const name of [...DOCUMENT_SKILLS, 'new-feature']) {
+    for (const name of [...DOCUMENT_SKILLS, 'new-feature', 'to-backlog', 'map-codebase', 'learn-from-production']) {
       for (const match of asset('skills', name, 'SKILL.md').matchAll(/handing-over\/SKILL\.md#([a-z0-9-]+)/g)) {
         assert.ok(anchors.has(match[1]), `${name} links to #${match[1]}`);
       }
     }
     for (const match of SKILL.matchAll(/\]\(#([a-z0-9-]+)\)/g)) assert.ok(anchors.has(match[1]), `#${match[1]}`);
+  });
+});
+
+describe('the skills that read much and write one file of their own', () => {
+  const backlog = asset('skills', 'to-backlog', 'SKILL.md');
+  const map = asset('skills', 'map-codebase', 'SKILL.md');
+  const feedback = asset('skills', 'learn-from-production', 'SKILL.md');
+
+  it('each say who does which step, and send readers where the reading is more than they will cite', () => {
+    for (const [name, text] of [['to-backlog', backlog], ['map-codebase', map], ['learn-from-production', feedback]]) {
+      assert.match(text, /\*\*Who does which step\.\*\*/, name);
+      assert.match(text, /\[(send )?readers\]\(\.\.\/handing-over\/SKILL\.md#send-readers\)/, name);
+    }
+  });
+
+  it('keep the delivery plan in one hand, and open each cited section before its row', () => {
+    assert.match(backlog, /the cut and the order are one judgment, so no writer takes them over/);
+    assert.match(backlog, /A reconciliation that starts from `impact` reads the changed sections and the rows that cite them, and needs no reader\./);
+    assert.match(backlog, /open each section before you write the row that cites it/);
+    assert.match(backlog, /`\.collab-swarm\/handover\/backlog\.md`/);
+  });
+
+  it('keep the count of the map in the lead, and give a reader no proof that needs a run', () => {
+    assert.match(map, /The count of step 2 is the frame of the whole map, so you make it yourself/);
+    assert.match(map, /a row from its report has the proof `Read` or `Named`\. `Tested` and `Tried` are yours/);
+    assert.match(map, /`What was read` says how many rows came from readers and were not opened/);
+    assert.match(map, /A row enters `Settled` only after that skill's own yes\./);
+  });
+
+  it('let readers of feedback count every line, and join nothing by a cause', () => {
+    assert.match(feedback, /a source with more lines than one report holds is cut by its rows, one reader for each part/);
+    assert.match(feedback, /joins no lines by a cause/);
+    assert.match(feedback, /As a guide, a part is about 150 rows\./);
+    assert.match(feedback, /so that the two counts add up/);
+    assert.match(feedback, /name it as the reader's count, or count again with a command that changes nothing and prints no row/);
+    assert.match(feedback, /The owner's answer says that the work is wanted\. It settles nothing of how\./);
   });
 });
 

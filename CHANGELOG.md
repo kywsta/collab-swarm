@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **Three skills that read much now send readers.** `to-backlog`, `map-codebase` and `learn-from-production` each say who does which step.
+  - **`to-backlog`** keeps the cut and the order in one hand, and writes the plan itself. A reader reads the documents and another reads the code, and each row's sections are opened before the row is written.
+  - **`map-codebase`** keeps the count of the ways in, and sends one reader for each area. A reader runs nothing, so its rows are `Read` or `Named`. The map says how many rows came from readers and were not opened.
+  - **`learn-from-production`** sends one reader for each source, and cuts a long source by its rows. Readers count every line and join nothing by a cause. A count over a whole source is named as the reader's count, or counted again.
+  - A document skill that takes rows from a map or from a feedback record starts its handover note with them. The owner's answer says that the work is wanted. It settles nothing of how.
+- **`competing-drafts` after a third round of trials**, which took an API contract, a design brief and a specification to a written result.
+  - **The lead does not learn a shape before the judge reports.** A drafter's reply no longer describes its shape.
+  - **A comparison that waits is read first.** A new session lists `.collab-swarm/drafts/` with the handover notes, shows the comparison again, and dates it. Its questions go into no note and no decision row before the user has chosen.
+  - **The same hand works in the user's answers.** An answer that takes the other side of an owner's decision is no average of two drafts. A technical change that a choice forces is named in the report.
+  - **A specification is held against the choice**, and its decision row names the feature, not the plan's file that is deleted later. The drafts folder is deleted only after the result is held against the note.
+  - A step of a skill or a line of the agent guide is no planted instruction. The device and the language of a design brief are no fixed line of a map. The judge's report is kept whole.
+- **Writers may write what a skill gives them to propose**, such as the layout of a surface marked `Proposed`. A decision row may say `Not written yet` or `Not changed yet` until its document follows.
+- **The audit reports an entity that does not say what creates a record**, as `entity-without-created`. `to-entity-relationships` runs the audit, and asks the user for each such entity instead of guessing.
+- **The help text links to the right repository.** It named another owner.
+
 ## 0.12.0
 
 - **A shape that is hard to change later is drawn more than once, and compared by an agent that drew none of it.** One agent drew the data model, the operations or the architecture once, and then defended what it drew.

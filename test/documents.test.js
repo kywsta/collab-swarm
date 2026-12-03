@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { AUDIT_CHECKS, auditDocuments } from '../dist/core/audit.js';
 import { Board } from '../dist/core/board.js';
 import { survey } from '../dist/core/history.js';
 import { mentionsId, Register, sizeIndex } from '../dist/core/register.js';
@@ -448,5 +449,54 @@ describe('a change to the entity relationship document', () => {
   it('proposes a new criterion to the user, and adds only a missing Data line itself', () => {
     assert.match(skill, /where a `Data` line is missing/);
     assert.match(skill, /A new criterion or a new capability is not yours to add from here: propose it to the user first, and write it with `to-product-requirements` after their yes, before the entity changes\./);
+  });
+});
+
+describe('the audit of the entity relationship document', () => {
+  const CONFIG = `project: Demo
+backlog: null
+sources:
+  data:
+    label: Entity relationships
+    owned: true
+    paths:
+      - docs/entity-relationships.md
+    use: Which data exists
+`;
+  const entity = (name, lines) => `### ${name}\n\nOne record is one ${name.toLowerCase()}.\n\n${lines.join('\n')}\n\n#### Fields\n\n| Field | Type | Required | Rules | Example |\n| --- | --- | --- | --- | --- |\n`;
+  const document = (entities) => `# Demo entity relationship document\n\n## Overview\n\n### Not an entity\n\nText.\n\n## Entities\n\n${entities.join('\n')}\n## Rules across entities\n\n### Not an entity either\n`;
+  const audit = (text) => {
+    const root = tempRepo();
+    writeText(join(root, 'collab-swarm.yml'), CONFIG);
+    writeText(join(root, 'docs', 'entity-relationships.md'), text);
+    return auditDocuments(root, parseConfig(CONFIG)).findings.filter((finding) => finding.check === 'entity-without-created');
+  };
+
+  it('passes entities that each say what creates a record', () => {
+    assert.deepEqual(audit(document([entity('Order', ['- **Created:** When a customer pays at checkout']), entity('Pet', ['- **Created:** When the owner lists a pet'])])), []);
+  });
+
+  it('reports an entity with no Created line, or an empty one, and names it', () => {
+    const findings = audit(document([entity('Order', ['- **Used by:** Checkout']), entity('Pet', ['- **Created:**']), entity('Stock', ['- **Created:** When goods arrive'])]));
+    assert.deepEqual(findings.map((finding) => [finding.severity, finding.path, finding.message.split('"')[1]]), [
+      ['warning', 'docs/entity-relationships.md', 'Order'],
+      ['warning', 'docs/entity-relationships.md', 'Pet'],
+    ]);
+    assert.match(findings[0].message, /does not say what creates a record\. Add a `Created` line: the cause, and the capability that does it, or the system that fills it/);
+  });
+
+  it('reads only the headings under Entities', () => {
+    assert.deepEqual(audit(document([])), []);
+  });
+
+  it('lists the check after the ones for operations and surfaces', () => {
+    const ids = AUDIT_CHECKS.map((check) => check.id);
+    assert.equal(ids.indexOf('entity-without-created'), ids.indexOf('surface-without-capability') + 1);
+  });
+
+  it('is run by the skill that writes the document, which asks the user and does not guess', () => {
+    const skill = readFileSync(join(ASSETS, 'skills', 'to-entity-relationships', 'SKILL.md'), 'utf8');
+    assert.match(skill, /npx collab-swarm audit {7}# links, identifiers, and entities with no `Created` line/);
+    assert.match(skill, /ask the user what creates its records, and do not guess/);
   });
 });

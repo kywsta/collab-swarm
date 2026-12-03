@@ -24,6 +24,8 @@ Three things hold from the first step to the last:
 
 It reads. It changes no code and repairs nothing. It writes one document, the feedback record, and names it under `sources:`. Read the [record format](FEEDBACK-RECORD-FORMAT.md) and [what happens after a release](../../workflow/WORKFLOW.md#after-a-release) before starting.
 
+**Who does which step.** Steps 1, 3, 4, 5 and 6 are yours. Reading the lines in step 2 goes to [readers](../handing-over/SKILL.md#send-readers) when the sources are more than you will cite: one reader for each source, and a source with more lines than one report holds is cut by its rows, one reader for each part. As a guide, a part is about 150 rows. Give each reader the table of step 2 as its questions, the reasons a line is set aside, and the four limits of step 1. A reader may put lines that say the same thing into one row, with every place, and joins no lines by a cause. Its report says how many lines it read, and how many are observations and how many are set aside, so that the two counts add up. A count over a whole source cannot be opened: name it as the reader's count, or count again with a command that changes nothing and prints no row. Before a finding goes to the owner, open the line of its quotation, and the lines it counts where they are few. Something of the table "Tell at once" that a reader reports goes to the user as soon as the report is back.
+
 ## 1. Fix the period and the sources
 
 Feedback comes in four kinds, and one line of each counts something else:
@@ -295,6 +297,8 @@ Then hand over each finding the owner answered `Act`. To hand over is to name th
 | `Only reported` | `investigate-defect`, when the owner asks for it to be looked at | The line of the source, and its count |
 | A goal that is missed, or not measured | The owner. Then `new-feature` where the product must count something it does not count today | The goal, its target and its value |
 | An assumption shown to be wrong | `to-decision-table` | The assumption, where it is written, and the count |
+
+The record is the handover. A skill that a finding goes to reads its row, and a document skill starts [its handover note](../handing-over/SKILL.md#the-handover-note) with the finding as what the material states, with the row as its place. The owner's answer says that the work is wanted. It settles nothing of how.
 
 After its answer, the finding says where it went: "Next: `investigate-defect`". What the owner asked for in the answer goes along, in the owner's words. When the work has a home, the finding links to it: a plan, a row of the delivery plan, a row of the decision table.
 
