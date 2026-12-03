@@ -155,6 +155,10 @@
     {
       "name": "handing-over",
       "role": "reference"
+    },
+    {
+      "name": "competing-drafts",
+      "role": "reference"
     }
   ],
   "agents": [
@@ -182,6 +186,13 @@
       "skill": "handing-over",
       "brief": "SOURCE-READER.md",
       "description": "Read-only reader for the skills that write documents. Reads the paths it is given and answers the questions it is given with a reading report, each statement with its place. Use only when a skill starts it with a purpose, paths and questions."
+    },
+    {
+      "name": "draft-judge",
+      "kind": "judge",
+      "skill": "competing-drafts",
+      "brief": "DRAFT-JUDGE.md",
+      "description": "Read-only judge for the skill competing-drafts. Compares two or three drafts of one shape against the brief they were written from, with a quotation for each finding, and names a base. It wrote none of the drafts and is not told who did. Use only when competing-drafts starts it."
     }
   ],
   "checks": []

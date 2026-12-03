@@ -4,6 +4,8 @@ When the user wants to explore alternative interfaces for a chosen deepening can
 
 Uses the vocabulary in [SKILL.md](SKILL.md): **module**, **interface**, **seam**, **adapter**, **leverage**.
 
+Where the interface will be hard to change once others call it, run this as [competing drafts](../competing-drafts/SKILL.md): a brief the user agrees to, the same sub-agents as drafters, and a judge that designed none of the interfaces. The design constraints of step 2 are then the leans.
+
 ## Process
 
 ### 1. Frame the problem space

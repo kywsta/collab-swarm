@@ -24,7 +24,8 @@ export interface HandoverNote {
   agreed: boolean;
 }
 
-const headerValue = (text: string, item: string): string | null => {
+/** The value of one row of a note's header table, or null when the row is missing or empty. */
+export const headerValue = (text: string, item: string): string | null => {
   const row = text.match(new RegExp(`^\\|\\s*${item}\\s*\\|(.*)\\|\\s*$`, 'm'));
   const value = row?.[1]?.trim() ?? '';
   return value === '' ? null : value;

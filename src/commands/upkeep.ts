@@ -5,6 +5,7 @@ import { loadConfig, type Config } from '../config.js';
 import { auditDocuments } from '../core/audit.js';
 import { survey } from '../core/history.js';
 import { PUBLISHED_FIX, groupPublished, publishedPackages, summarizePublished } from '../core/published.js';
+import { DRAFTS_DIR, draftComparisons } from '../core/drafts.js';
 import { HANDOVER_DIR, handoverNotes } from '../core/handover.js';
 import { countReview, readReviews } from '../core/reviews.js';
 import { ruleSetStatus, scopes } from '../core/rulesets.js';
@@ -95,6 +96,26 @@ export function upkeepItems(root: string, config: Config): UpkeepItem[] {
         summary: notes.length > 0 ? `${plural(notes.length, 'piece')} of work started and not written` : 'none waits',
         detail: notes.slice(0, 5).map((note) => `${HANDOVER_DIR}/${note.file}: ${note.work ?? note.title}${note.agreed ? '' : ', not agreed yet'}`),
         next: 'go on from the note with the skill it names, or delete a note whose work is written',
+      };
+    }),
+  );
+
+  items.push(
+    safely('Draft comparisons', 'the skill `competing-drafts`', () => {
+      const comparisons = draftComparisons(root);
+      return {
+        name: 'Draft comparisons',
+        state: comparisons.length > 0 ? 'attention' : 'clear',
+        summary: comparisons.length > 0 ? `${plural(comparisons.length, 'comparison')} started and not finished` : 'none waits',
+        detail: comparisons
+          .slice(0, 5)
+          .map(
+            (comparison) =>
+              `${DRAFTS_DIR}/${comparison.name}: ${comparison.question ?? 'no brief yet'}, ${plural(comparison.drafts, 'draft')}, ${
+                comparison.chosen ? 'chosen and not written yet' : 'no choice yet'
+              }`,
+          ),
+        next: 'go on with the skill `competing-drafts`, or delete a folder whose shape is written',
       };
     }),
   );

@@ -114,7 +114,7 @@ describe('the handing-over skill', () => {
     assert.match(SKILL, /\| Every line of `Settled` ends with its origin \|/);
     assert.match(SKILL, /\| The line `Agreed` holds the user's yes \| No writer starts from a summary that was only shown \|/);
     assert.match(SKILL, /\*\*What you add yourself is marked\.\*\*/);
-    assert.match(SKILL, /A section is the part of a document under one heading of the second level\./);
+    assert.match(SKILL, /A section is the part of a document under one heading\. Where a document has one heading for each entity, each operation or each surface, each of them is a section\./);
     assert.match(SKILL, /\| A choice of the user that changes what another document says is a row of the decision table/);
     assert.match(SKILL, /\*\*Several documents, one writer at a time\.\*\*/);
     assert.match(SKILL, /say that the writer was not fresh/);
@@ -179,7 +179,7 @@ describe('the skills that write documents', () => {
   it('each say who does which step, and point at the same rules', () => {
     for (const name of DOCUMENT_SKILLS) {
       const text = asset('skills', name, 'SKILL.md');
-      assert.match(text, /\*\*Who does which step\.\*\* For a change to one or two sections, you do all five steps\./, name);
+      assert.match(text, /\*\*Who does which step\.\*\* For a change to one or two sections, you do all five steps, with no readers, no note and no writer\./, name);
       assert.match(text, /and a writer with a fresh context does steps 3 and 4\. The list of step 1 then says what the readers read/, name);
       assert.match(text, /\[send readers\]\(\.\.\/handing-over\/SKILL\.md#send-readers\)/, name);
       assert.match(text, /Write each answer into the handover note in the turn in which it is given\./, name);
