@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 - **A document is written by several agents, and files carry the work between them.** One agent read the material, interviewed the user and wrote every document in one session. Its context filled, and what the user answered lived only in the conversation.
   - **`handing-over`**, a reference skill, says how work passes from one agent to the next: to a reader, to a writer with a fresh context, to the next session.
