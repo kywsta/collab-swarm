@@ -151,6 +151,10 @@
     {
       "name": "wizard",
       "role": "reference"
+    },
+    {
+      "name": "handing-over",
+      "role": "reference"
     }
   ],
   "agents": [
@@ -171,6 +175,13 @@
       "skill": "review-documents",
       "brief": "DOMAIN-EXPERT.md",
       "description": "Read-only checker for the review-documents skill. Judges, as an expert in the project's field, whether the product as written would reach the goals it promises. Use only when review-documents starts it with a scope of files and a field."
+    },
+    {
+      "name": "source-reader",
+      "kind": "reader",
+      "skill": "handing-over",
+      "brief": "SOURCE-READER.md",
+      "description": "Read-only reader for the skills that write documents. Reads the paths it is given and answers the questions it is given with a reading report, each statement with its place. Use only when a skill starts it with a purpose, paths and questions."
     }
   ],
   "checks": []

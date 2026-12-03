@@ -9,6 +9,8 @@ The entity relationship document says **which data exists**: each entity, what o
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [entity relationship format](ENTITY-RELATIONSHIPS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
+**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+
 ## 1. Read the ground
 
 Read `collab-swarm.yml` for `sources:`. The `data` source is where this document lives; when there is none, the default path is `docs/entity-relationships.md`.
@@ -22,6 +24,8 @@ Then read, in this order:
 5. The code, when it exists: models, migrations, schemas, contract files. The code shows what is stored today; it does not decide what should be.
 
 List every noun the capabilities read or write. Each is an entity, a field of an entity, or a word that needs a definition first.
+
+Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every capability's data is on the list, and each item is marked as an entity, a field, or a question.
 
@@ -39,9 +43,13 @@ Where the code and the documents disagree, show both and ask. Ask only what the 
 
 Then show the user the overview diagram and the entity list, and get a clear yes before writing the detail.
 
+Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
+
 Done when every entity has one sentence, an identifier and its relationships, the user has agreed to the overview, and each remaining question is a row in the decision table.
 
 ## 3. Write the document
+
+A change to one or two sections is written by you. A new document, or a change to three sections or more, is written by [a writer with a fresh context](../handing-over/SKILL.md#a-writer-with-a-fresh-context), from the handover note. When you are that writer, the note is your only source of what the user said.
 
 Start from [the template](../../workflow/templates/entity-relationships.md) for a new document. Extend the existing document for a change.
 
@@ -71,6 +79,8 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-do
 Done when every entity links to its capabilities and every capability links back, in both files.
 
 ## 5. Verify and report
+
+Where a writer wrote the document, first [hold it against the note](../handing-over/SKILL.md#hold-what-comes-back-against-the-note). Delete the note when nothing differs.
 
 ```bash
 npx collab-swarm impact      # the feature rows and plans the changed sections reach

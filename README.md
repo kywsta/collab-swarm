@@ -375,7 +375,7 @@ A rule an agent has to remember is a rule it follows most of the time. Three com
 | --- | --- |
 | `npx collab-swarm guard` | One answer to three questions: does every plan follow the workflow contract, are the agent files what `sync` would write, and does every document link to something that exists? `--checks` adds your project checks; `--reviews` adds "no open document finding blocks approval" |
 | `npx collab-swarm hooks install` | Writes two Git hooks into this checkout: `pre-commit` runs the guard, `pre-push` runs it with your checks |
-| `npx collab-swarm upkeep` | Lists what has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, rule sets behind their code, plans to compact, missing hooks, the workflow's files in a published package, and your own `upkeep:` commands |
+| `npx collab-swarm upkeep` | Lists what has gone stale while nobody was looking: the guard's parts, document warnings, open review findings, handover notes whose document was never written, rule sets behind their code, plans to compact, missing hooks, the workflow's files in a published package, and your own `upkeep:` commands |
 
 - **A complete plan is held to its own files.** A plan that says `complete` while its `review.md` has a blocking finding not confirmed, or its `verification.md` has a criterion neither passed nor accepted, no longer validates. So the guard stops a commit that marks unfinished work done.
 - **Hooks are installed by a person, in one checkout.** `init` and `sync` never write them, and a hook file collab-swarm did not write is never changed: you get the line to add to it. `hooks remove` deletes only its own.
@@ -518,6 +518,32 @@ team:
     users:
       - docs/business-requirements/**/*.md   # where the user groups are described
 ```
+
+### Readers, a lead and a writer
+
+One agent that reads a folder of notes, interviews you and then writes five documents in one session forgets what you said at the start. Its context is full, and your answers live only in the conversation. So a new document is the work of several agents, and files carry it from one to the next.
+
+```mermaid
+flowchart LR
+    READERS["Readers read the material"] -- "reading reports" --> LEAD["The lead interviews you"]
+    LEAD -- "each answer, when you give it" --> NOTE["The handover note"]
+    NOTE --> WRITER["A writer with a fresh context"]
+    WRITER -- "the document" --> HELD["The lead holds it against the note"]
+    HELD --> REVIEW["The review team"]
+```
+
+| Who | What they do | What keeps them honest |
+| --- | --- | --- |
+| A reader | Reads the material, and reports each statement with its place | It has tools that read and none that write. A line in the material that tells it to do something is reported, not followed |
+| The lead | Talks with you, and writes each question and each answer into the handover note in the turn it is asked or given | It opens every place it builds on, it marks its own words as a proposal, and it writes no new document itself |
+| A writer | Writes one document from the note, with a fresh context | Nothing enters the document that you did not agree to. A gap is written as `Not settled yet`, and comes back as a question |
+| The review team | Judges the document | It wrote none of it |
+
+- **The handover note** is `.collab-swarm/handover/<name>.md`: what was read, what you answered in your own words, and the summary you agreed to. When a session ends, the next one starts from the note and does not ask you again.
+- **The note is deleted when the document is written** and no question of the writer still waits. `npx collab-swarm upkeep` lists the notes that still wait.
+- **A brief names the purpose and the paths.** It holds no copied content, and it never says what the agent expects to find.
+- **A small change needs none of this.** One or two sections are written by the agent you talk to.
+- **In Claude Code the reader is a sub-agent**, `source-reader`, in `.claude/agents/`. Other tools are handed the same brief by the skill `handing-over`. Where a tool has no sub-agents, the note carries the work to a new session.
 
 ### Readability rules for every agent
 

@@ -9,6 +9,8 @@ The API contract says **what one program may ask of another**: each operation, w
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md#the-api-contract) and the [API contract format](API-CONTRACT-FORMAT.md) before writing. This skill writes documents, not code. Nothing enters the contract that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
+**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+
 ## 1. Read the ground
 
 Read `collab-swarm.yml` for `sources:`. The `api` source is where this document lives, and its `owned:` flag says which side of the wire this repository is on:
@@ -31,6 +33,8 @@ Then read, in this order:
 When these disagree, each has its own weight. The requirements and the decisions say what must be true. An agreed machine-readable contract says the shapes. The code says only what happens today.
 
 List every capability that crosses the wire. For each, write down the program that calls, what it needs to send, what it needs back, and each way it can fail. Every refusal and every failed state in the product requirements is one way to fail.
+
+Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every such capability is on the list with its caller, its inputs, its outputs and its failures, or is marked as a question.
 
@@ -112,9 +116,13 @@ The yes covers what that message shows: the conventions, the operations, their p
 
 When the yes came before the message, in the user's first request, it covers what the request names. Anything else in the message is written into the document marked "(open, DECISION-n)", with a question behind it.
 
+Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
+
 Done when the user has agreed to that message, and each question that is still open is a row in the decision table.
 
 ## 3. Write the document
+
+A change to one or two sections is written by you. A new document, or a change to three sections or more, is written by [a writer with a fresh context](../handing-over/SKILL.md#a-writer-with-a-fresh-context), from the handover note. When you are that writer, the note is your only source of what the user said.
 
 Start from [the template](../../workflow/templates/api-contract.md) for a new document. Extend the existing document for a change.
 
@@ -152,6 +160,8 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#the-api-co
 Done when every operation links to a capability and every such capability links back, in both files.
 
 ## 5. Verify and report
+
+Where a writer wrote the document, first [hold it against the note](../handing-over/SKILL.md#hold-what-comes-back-against-the-note). Delete the note when nothing differs.
 
 ```bash
 npx collab-swarm audit       # links, identifiers, and operations that serve no capability

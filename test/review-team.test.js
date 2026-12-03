@@ -448,7 +448,7 @@ describe('the review-documents skill', () => {
   });
 
   it('declares three checkers, each with a brief that is installed with the skill', () => {
-    const agents = corePack().agents;
+    const agents = corePack().agents.filter((agent) => agent.kind === 'checker');
     assert.deepEqual(agents.map((agent) => agent.name).sort(), [...CHECKERS].sort());
     for (const agent of agents) {
       assert.equal(agent.skill, 'review-documents');
@@ -459,7 +459,7 @@ describe('the review-documents skill', () => {
   });
 
   it('keeps every checker read-only, quoting, and silent about sources it has not read', () => {
-    for (const agent of corePack().agents) {
+    for (const agent of corePack().agents.filter((entry) => entry.kind === 'checker')) {
       const brief = read(agent.brief);
       assert.match(brief, /\*\*Read only\.\*\* You change no file, and you decide nothing/, agent.name);
       assert.match(brief, /\*\*Quote exactly\.\*\*/, agent.name);

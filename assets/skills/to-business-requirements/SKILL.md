@@ -9,6 +9,8 @@ The business requirements document says **why** the project exists and **what th
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [business requirements format](BUSINESS-REQUIREMENTS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
+**Who does which step.** For a change to one or two sections, you do all five steps. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
+
 ## 1. Read the ground
 
 Read `collab-swarm.yml` for `sources:`. The `business` source is where these documents live; when there is none, the default path is `docs/business-requirements/<area>.md`.
@@ -22,6 +24,8 @@ Then read, in this order:
 5. The codebase map, where the project has one (`map` under `sources:`). A rule the owner answered `Wanted` there is confirmed, and still needs its reason. A row that is still `Seen` is confirmed by nobody.
 
 List what the material states, what it leaves out, and where two pieces disagree. Each disagreement becomes a question with both readings.
+
+Where there is more to read than you will cite, [send readers](../handing-over/SKILL.md#send-readers) and work from their reports. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) with what the material states.
 
 Done when every source the user named is read, the area's existing document is found or confirmed missing, and the gaps and disagreements are listed.
 
@@ -40,9 +44,13 @@ A question the user cannot answer today is not guessed. Record it with `to-decis
 
 Then write the summary back in a short list — problem, goals, scope, rules, priorities — and get a clear yes.
 
+Write each answer into the handover note in the turn in which it is given. What the user agrees to at the end of this step is the note's `Settled` part.
+
 Done when no open question would change the scope or a business rule, each remaining question is a row in the decision table, and the user has agreed to the summary.
 
 ## 3. Write the document
+
+A change to one or two sections is written by you. A new document, or a change to three sections or more, is written by [a writer with a fresh context](../handing-over/SKILL.md#a-writer-with-a-fresh-context), from the handover note. When you are that writer, the note is your only source of what the user said.
 
 Start from [the template](../../workflow/templates/business-requirements.md) for a new document. Extend the existing document for a change.
 
@@ -70,6 +78,8 @@ Then name what the change reaches further down. A changed or new requirement mea
 Done when every link in the document opens the section it names, and the user has the list of documents that must follow.
 
 ## 5. Verify and report
+
+Where a writer wrote the document, first [hold it against the note](../handing-over/SKILL.md#hold-what-comes-back-against-the-note). Delete the note when nothing differs.
 
 ```bash
 npx collab-swarm impact      # the feature rows and plans the changed sections reach

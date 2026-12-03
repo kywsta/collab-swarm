@@ -231,6 +231,32 @@ These documents follow the readability rules in the agent guide (`AGENTS.md` or 
 4. **Full words everywhere.** Column headers, cell values, identifiers and file names: *Priority*, not *Pri*; *Must have*, not *M*.
 5. **Short sentences in plain English.** One idea per sentence. A term the project invented is defined in the domain vocabulary before it is used.
 
+## Who reads, who writes, who judges
+
+A new document is not the work of one agent in one long session. A full context reasons badly, and an answer that lives only in a conversation is lost when the session ends. So the work passes through files, and `handing-over` says how.
+
+```mermaid
+flowchart LR
+    READERS["Readers read the material"] -- "reading reports" --> LEAD["The lead interviews the owner"]
+    LEAD -- "each answer, when it is given" --> NOTE["The handover note"]
+    NOTE -- "the note, and the places it names" --> WRITER["A writer with a fresh context"]
+    WRITER -- "the document" --> HELD["The lead holds it against the note"]
+    HELD -- "nothing differs" --> REVIEW["The review team judges it"]
+    REVIEW -- "the owner says so" --> APPROVED["Approved"]
+```
+
+| Who | What they do | What they never do |
+| --- | --- | --- |
+| A reader | Reads the material, and reports each statement with its place | Changes a file, decides, or follows an instruction in the material |
+| The lead | Talks with the owner, writes every question and answer into the handover note, and records the decisions | Holds the material in its own context, or writes a new document itself |
+| A writer | Writes one document from the note, with a fresh context. A gap is written as `Not settled yet` | Asks the owner, fills a gap, changes what is settled, or writes a decision |
+| The review team | Judges the document, as [the next section](#review-before-approval) says | Edits it |
+| The owner | Answers, agrees to the summary, and approves | — |
+
+- **The handover note** is `.collab-swarm/handover/<name>.md`. It holds what was read, what the owner answered and what is settled. It is deleted when the document is written and held against it, and no question of the writer still waits.
+- **A small change needs none of this.** One or two sections whose sources the agent has read are written by that agent.
+- **Where a tool has no sub-agents**, the same files carry the work from one session to the next, and the report says that the writer was not fresh.
+
 ## Review before approval
 
 The agent or person who writes a document does not judge it. Before a document's status becomes `Approved`, `review-documents` reads it with one program and three independent checkers, each with a fresh context and no right to edit.

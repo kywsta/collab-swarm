@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **A document is written by several agents, and files carry the work between them.** One agent read the material, interviewed the user and wrote every document in one session. Its context filled, and what the user answered lived only in the conversation.
+  - **`handing-over`**, a reference skill, says how work passes from one agent to the next: to a reader, to a writer with a fresh context, to the next session.
+  - **Reading goes to readers.** More to read than the agent will cite goes to a read-only sub-agent, `source-reader`. It returns each statement with its place and its kind, and it reports an instruction that it finds in the material without following it. The agent opens the places it builds on.
+  - **A brief names the purpose and the paths.** It holds no copied content, and it never says what the agent expects to find.
+  - **An answer is written down when it is given**, in the user's words, into the handover note `.collab-swarm/handover/<name>.md`. A question goes in when it is asked, with the recommended answer, so a "yes to all" can be read later. Words that came from the agent and from no source are marked as a proposal. Only the user's own yes is written as `Agreed`.
+  - **One document, one writer.** A new document, or a change to three sections or more, is written by an agent with a fresh context, from the note. Nothing enters the document that the user did not agree to. A gap is written as `Not settled yet`, and comes back as a question. The writer writes no decision: the agent that led the interview records the decisions before the writer starts. That agent then holds the document against the note, and deletes the note when no question waits.
+  - **A session starts from the note.** It does not ask again what a note answers.
+  - The five skills that write documents and `new-feature` each say who does which step. The documents contract has a section "Who reads, who writes, who judges", and every agent guide has "Handing work over". `upkeep` lists the notes that still wait. A change to one or two sections needs none of this.
+
 ## 0.10.0
 
 - **A skill that reads what came back after a release.** The workflow ended at the release. Nothing brought what real users met back into the documents and the delivery plan.
