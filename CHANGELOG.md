@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
 
 - **Three skills that read much now send readers.** `to-backlog`, `map-codebase` and `learn-from-production` each say who does which step.
   - **`to-backlog`** keeps the cut and the order in one hand, and writes the plan itself. A reader reads the documents and another reads the code, and each row's sections are opened before the row is written.
