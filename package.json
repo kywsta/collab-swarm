@@ -11,7 +11,7 @@
     ".": "./dist/index.js",
     "./package.json": "./package.json"
   },
-  "files": ["dist", "assets", "README.md", "LICENSE"],
+  "files": ["dist", "assets", "docs", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
     "dev": "tsc -p tsconfig.json --watch",
