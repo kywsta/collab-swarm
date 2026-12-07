@@ -130,7 +130,7 @@ Your `AGENTS.md` and `CLAUDE.md` are **merged, not overwritten**: only the block
 - **Structure and visuals** — headers, lists, tables and text diagrams instead of blocks of text, in clear B2-level English.
 - **No decoding** — no clipped words, no codes or single letters that stand for a word, nothing that needs a legend: *Priority*, not *Pri*; `BUSINESS-RULE-04`, not `BR-04`.
 - **Check and repair** — reread as a first-time reader before finishing; never copy shorthand from old material, and offer a change list for it instead of changing it unasked.
-- **Next steps** — never guess at an unclear instruction; propose the best option, and end a finished report with a concrete next action.
+- **Next steps** — never guess at an unclear instruction; ask using interactive pop-up questions (with a plain-text fallback when a tool lacks them) showing proposed solutions and the recommended option first, and end a finished report with a concrete next action.
 
 ## Configuration
 
