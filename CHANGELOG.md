@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0
+
+- **Agents now load about two thirds less context on every turn.** The always-loaded part (the managed guide plus the skill descriptions) dropped from about 8,900 tokens to about 3,000. Run `npx collab-swarm sync` to update existing projects.
+  - **A smaller agent guide.** The managed `AGENTS.md` and `CLAUDE.md` block is half its old size. Every golden rule, readability rule and project setting is kept; the long skill explanations now live in the skills.
+  - **Fewer auto-loaded skills.** 14 skills that an agent should start on its own keep a short description (such as `deliver-change`, `small-change`, `investigate-defect` and `quick-question`). The other 25 stage, document and manual skills set `disable-model-invocation: true`, so they cost nothing until they are used. The skills that call them now link to their `SKILL.md` directly, and the delivery loop prompts tell an agent to read a named skill's file.
+  - **Workflow contracts split into topics.** `WORKFLOW.md` and `DOCUMENTS.md` are now short indexes. The detail lives in eight files under `workflow/topics/` (feature planning, small changes and maintenance, the delivery loop, releases and feedback, rule sets and repositories, plain names, document contracts, and document review). A skill loads only the topic it needs, so reading the contract costs about 10,000 fewer tokens.
+- **Choose a model for each kind of sub-agent, without editing YAML.** Reading and checking can run on a faster, cheaper model while judging stays on a strong one.
+  - **`npx collab-swarm models`** sets the models for the readers, the document checkers and the draft judge, then runs `sync`. Pick a preset (`balanced`, `frugal` or `inherit`), name each role with `--reader`, `--checker` and `--judge`, or answer the prompts. `--show` prints the current setting, `--clear` removes it, and `--no-sync` skips the sync.
+  - **`npx collab-swarm init --models balanced`** sets it up when a project is created, and `init` asks about it in an interactive run. On a project that already has a `collab-swarm.yml`, `init --models` now stops and points to `models` instead of ignoring the flag.
+  - **Per-role commands for `npx collab-swarm run`.** `run.commands.maker` and `run.commands.checker` start the maker and checker steps with different commands (and so different models). A role without its own command uses `run.command`. The words `{role}` and `{step}` can be used in a command next to `{prompt}`. Set them with `models --maker-command` and `--checker-command`.
+  - **`model:` in the sub-agent files.** When a model is set, `.claude/agents/*.md` carry it. Without a setting, nothing changes.
+- **Long sessions compact at clean boundaries.** `deliver-change` and `handing-over` say when a compaction is safe: after planning, after a large ticket and before review, never in the middle of a ticket or an edit. The seeded `.claude/settings.json` has a `PreCompact` hook that reminds the agent to save its state to `.collab-swarm/handover/` and `plan.yml` first.
+- **Quieter checks.** `npx collab-swarm check --compact` prints one line for each passing check and shows only the tail of a failing check's output, so a passing test run no longer fills the context. The `implement` skill uses it.
+- **`npx collab-swarm doctor` reports the context budget.** It shows the always-loaded tokens (the largest agent guide, the auto-invoked skill descriptions and any rule that always applies), warns above 5,000, and lists the configured model routing.
+
 ## 0.14.0
 
 - **A practical 12-chapter guide (`docs/guide/`).** Walks through a project one job at a time — setup, working with your agent, writing and reviewing documents, backlog planning, feature delivery, smaller work, shipping and learning from production, rule sets and packs, multi-repository hubs, upkeep, and common recipes — with example requests to copy. `README.md` now links to the guide as a concise reference, and `docs/` ships with the package.
