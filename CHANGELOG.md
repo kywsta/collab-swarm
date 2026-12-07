@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- **A practical 12-chapter guide (`docs/guide/`).** Walks through a project one job at a time — setup, working with your agent, writing and reviewing documents, backlog planning, feature delivery, smaller work, shipping and learning from production, rule sets and packs, multi-repository hubs, upkeep, and common recipes — with example requests to copy. `README.md` now links to the guide as a concise reference, and `docs/` ships with the package.
+- **Interactive pop-up questions in every agent guide.** The managed `AGENTS.md` and `CLAUDE.md` block now instructs agents to ask open or unclear questions using interactive pop-up questions when the tool supports them (falling back to numbered options in chat otherwise), showing proposed solutions and marking the recommended one first. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.13.0
 
 - **Three skills that read much now send readers.** `to-backlog`, `map-codebase` and `learn-from-production` each say who does which step.
