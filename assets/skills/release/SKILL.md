@@ -1,6 +1,7 @@
 ---
 name: release
-description: Release a new version of the product, when the user asks for one. Learns how this repository released before, checks that the default branch is ready, lists what is in the release from the records, proposes the version number and the release notes, and then prepares, tags and checks the release, one approved step at a time. Use when the user says to release, cut or tag a version, or asks what the next release would contain. It never publishes a package or deploys without a yes for that step.
+description: Propose and execute a versioned release from repository records.
+disable-model-invocation: true
 ---
 
 # Release
@@ -11,7 +12,7 @@ Almost every step here is seen outside this checkout, and some cannot be taken b
 
 Steps 1 to 4 change nothing. Go through all four even when a question is open, and bring every question to the user together in step 4. Nothing is changed before the yes of step 4, in this checkout or outside it.
 
-Read the [Releases section of the workflow contract](../../workflow/WORKFLOW.md#releases) before starting.
+Read the [Releases section of the workflow contract](../../workflow/topics/releases-and-feedback.md#releases) before starting.
 
 ## 1. Learn how this repository releases
 
@@ -30,7 +31,7 @@ Write the result as one table, "How this repository releases", with the lines **
 
 When the repository has never been released, propose a method in the same table. Once the user agrees, record it as a row of the decision table with `to-decision-table`. When the repository has released before and no document says how, offer to record the method the same way.
 
-In a [hub](../../workflow/WORKFLOW.md#code-repositories), each code repository is released on its own, one at a time.
+In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), each code repository is released on its own, one at a time.
 
 Done when the table is written from what the repository shows, or a method for a first release is proposed in it.
 
@@ -153,10 +154,10 @@ Take the steps of the plan in order. Before each one, check that the user's yes 
 
 | Step | Rule |
 | --- | --- |
-| Push, pull request and merge | As the repository's last release did. Use the merge method the repository uses; `open-pull-request` has the table |
+| Push, pull request and merge | As the repository's last release did. Use the merge method the repository uses; [`open-pull-request`](../open-pull-request/SKILL.md) has the table |
 | Create the tag | On the commit that is on the default branch after the merge, not on the branch's own commit. In the form step 1 found: the same kind, the same name form, the same message form |
 | Push the tag | Only the one tag, by name |
-| Publish or deploy | Only with the yes step 4 describes. When it needs a person's own sign-in or a secret, it is the user's to run: give them the exact commands, or a script from `wizard` |
+| Publish or deploy | Only with the yes step 4 describes. When it needs a person's own sign-in or a secret, it is the user's to run: give them the exact commands, or a script from [`wizard`](../wizard/SKILL.md) |
 
 When the push of the tag must wait for a yes, do not create the tag either. The user may want one more commit first, and the tag belongs on the commit that is released. Hold both steps, go on to step 7 with what can be checked, and report the release as prepared, not as released.
 
@@ -194,6 +195,6 @@ Report as this table:
 | **Seen on the way** | Anything found that is not part of the release, and the skill it should go to |
 | **To go back** | The last version that was good, and how a user gets it |
 
-A release that works from outside is not yet a release that works for its users. When they have had it for a period, `learn-from-production` reads what came back: say so in the last line of the report, with the date the period ends when the user named one.
+A release that works from outside is not yet a release that works for its users. When they have had it for a period, [`learn-from-production`](../learn-from-production/SKILL.md) reads what came back: say so in the last line of the report, with the date the period ends when the user named one.
 
 Done when the release was seen to work from outside this checkout, and the user knows what is released and what still waits for them.

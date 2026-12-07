@@ -271,9 +271,9 @@ describe('the answer-review skill', () => {
   });
 
   it('links only to places that exist, and is where the loop and its neighbours point', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
+    const workflow = asset('workflow', 'topics', 'delivery-loop.md');
     assert.match(workflow, /^## Delivery loop$/m);
-    assert.match(SKILL, /WORKFLOW\.md#delivery-loop/);
+    assert.match(SKILL, /topics\/delivery-loop\.md#delivery-loop/);
     for (const name of ['investigate-defect', 'tdd', 'to-decision-table']) {
       assert.match(SKILL, new RegExp('`' + name + '`'), name);
       assert.ok(existsSync(join(ASSETS, 'skills', name, 'SKILL.md')), name);

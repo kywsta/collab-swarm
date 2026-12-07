@@ -1,13 +1,14 @@
 ---
 name: verify-feature
-description: Prove that a built feature does what its acceptance criteria say, by running the real product and recording what happened for each criterion in the plan's verification file. Use after a feature's review is clean and before its plan is marked complete, when the delivery loop asks for verification, or when the user asks whether a feature really works. Read-only for code - it reports what fails and repairs nothing.
+description: Verify each feature acceptance criterion against the running product.
+disable-model-invocation: true
 ---
 
 # Verify the Feature
 
 A review reads the code. This skill runs the product. For every acceptance criterion in the plan it does what the criterion says and writes down what happened, so "done" rests on something that was seen, not on something that was read.
 
-You verify a feature you did not build. Read the [verification file format](../../workflow/ARTIFACTS.md#verification-file) and the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop) before starting. Change no code: a criterion that fails is reported, and the agent that repairs it is not you.
+You verify a feature you did not build. Read the [verification file format](../../workflow/ARTIFACTS.md#verification-file) and the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) before starting. Change no code: a criterion that fails is reported, and the agent that repairs it is not you.
 
 ## 1. List what must be true
 

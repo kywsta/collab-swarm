@@ -151,13 +151,16 @@ describe('the map-codebase skill', () => {
   });
 
   it('links only to places that exist', () => {
-    assert.match(DOCUMENTS, /^## A product built before its documents$/m);
-    assert.match(SKILL, /DOCUMENTS\.md#a-product-built-before-its-documents/);
-    assert.match(WORKFLOW, /DOCUMENTS\.md#a-product-built-before-its-documents/);
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    const planning = asset('workflow', 'topics', 'feature-planning.md');
+    const plain = asset('workflow', 'topics', 'plain-names.md');
+    assert.match(contracts, /^## A product built before its documents$/m);
+    assert.match(SKILL, /topics\/document-contracts\.md#a-product-built-before-its-documents/);
+    assert.match(planning, /document-contracts\.md#a-product-built-before-its-documents/);
     assert.match(SKILL, /\(#4-collect-what-does-not-fit\)/);
     assert.match(SKILL, /^## 4\. Collect what does not fit$/m);
-    assert.match(SKILL, /WORKFLOW\.md#plain-names/);
-    assert.match(WORKFLOW, /^## Plain names$/m);
+    assert.match(SKILL, /topics\/plain-names\.md#plain-names/);
+    assert.match(plain, /^## Plain names$/m);
   });
 });
 
@@ -220,6 +223,6 @@ describe('a codebase map in a project', () => {
     const without = CONFIG.replace(/  map:[\s\S]*$/, '');
     const guide = renderMemoryBlock(buildContext(root, parseConfig(without)));
     assert.doesNotMatch(guide, /Not written yet here:.*codebase map/);
-    assert.match(guide, /`Map this codebase` \/ `What does <area> do today\?`/);
+    assert.match(guide, /`Map this codebase` \/ `What does <area> do\?`/);
   });
 });

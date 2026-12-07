@@ -1,13 +1,13 @@
 ---
 name: new-feature
-description: Shape a capability nobody has written down yet — research what the codebase already does, interview the user until the behaviour is settled, write the product, data, design and API documents it needs, then place it in the delivery plan. Use when a capability is asked for in conversation and no source document describes it, when the request is broad or ambiguous enough that its behaviour is still being invented, or when it contradicts what is already built. A change whose behaviour is already settled — moving a control, fixing a defect, adding a field to a screen that exists — is delivered by `deliver-change` without this skill.
+description: Shape an undocumented capability through research, interview, and documents before planning. Use for a brand-new product feature.
 ---
 
 # Shape a New Feature
 
 Every plan in this workflow is written from **sources**: the product, design and API documents a project keeps, cited by path and heading. A capability that lives only in a chat message has no source, so a plan written from it invents the behaviour and nobody can check the invention later.
 
-This skill produces the missing source and the backlog rows that deliver it. It writes documents, not code, and it stops before the feature is planned: `deliver-change` plans and builds from what this skill wrote. Read the [workflow contract](../../workflow/WORKFLOW.md) and the [source documents](SOURCE-DOCUMENTS.md) reference.
+This skill produces the missing source and the backlog rows that deliver it. It writes documents, not code, and it stops before the feature is planned: `deliver-change` plans and builds from what this skill wrote. Read the [workflow contract](../../workflow/topics/feature-planning.md#where-features-come-from) and the [source documents](SOURCE-DOCUMENTS.md) reference.
 
 A feature that needs shaping is more than one context holds well: the research, the interview and up to seven documents. So [the work is handed over](../handing-over/SKILL.md): readers do the research, you lead the interview and keep the handover note, and each document has a writer of its own.
 
@@ -31,7 +31,7 @@ Questions the repository already answers spend the user's attention for nothing,
 - Read `collab-swarm.yml` for `sources:`, `lanes:` and `backlog:`, then the sources themselves for every area the request touches.
 - Follow the same behaviour through the code: the surfaces it would change, the data it would read, the flows it joins, the terms the codebase already uses for them.
 - Check the feature register for a row that already covers this outcome, and the decision table for a question that already asks about it.
-- Where the request is a finding of the feedback record (`learn-from-production`), read it there: what happened to the people and how many they are. What they asked for is one possible answer, not the requirement.
+- Where the request is a finding of the feedback record ([`learn-from-production`](../learn-from-production/SKILL.md)), read it there: what happened to the people and how many they are. What they asked for is one possible answer, not the requirement.
 - List every **contradiction**: where the request disagrees with a document, with the code, or with a decision already taken. Each becomes a question, written with both readings, not resolved quietly.
 
 Where the research is more than you will cite, [send readers](../handing-over/SKILL.md#send-readers): one for the sources, one for the code. Then start [the handover note](../handing-over/SKILL.md#the-handover-note) of the feature, `.collab-swarm/handover/feature-<slug>.md`, with what they found.
@@ -63,13 +63,13 @@ Write what was settled into the project's own sources, following [source documen
 
 | Document | What goes in it | Written with |
 | --- | --- | --- |
-| **Business requirements** | A new business rule, goal or priority the interview settled. Most features add none | `to-business-requirements` |
-| **Product requirements** | The capability: its stories, named acceptance criteria, states, rules and non-goals | `to-product-requirements` |
-| **Entity relationship document** | Every entity, field and relationship the capability adds or changes | `to-entity-relationships` |
+| **Business requirements** | A new business rule, goal or priority the interview settled. Most features add none | [`to-business-requirements`](../to-business-requirements/SKILL.md) |
+| **Product requirements** | The capability: its stories, named acceptance criteria, states, rules and non-goals | [`to-product-requirements`](../to-product-requirements/SKILL.md) |
+| **Entity relationship document** | Every entity, field and relationship the capability adds or changes | [`to-entity-relationships`](../to-entity-relationships/SKILL.md) |
 | **Decision table** | Every decision the interview made, and every question left open with its working assumption | `to-decision-table` |
 | **Design** specification | Each surface the feature presents, with its states and its references into the design tool. A service that renders nothing writes none, and its surfaces are the operations and events below | this skill |
 | **API** contract | For a contract this repository owns (`owned: true`), the operations this feature defines, in full; for one it consumes, the shape it will build against, marked proposed against the team that owns it | this skill |
-| **Domain** vocabulary | Any word this feature introduces | `domain-modeling` |
+| **Domain** vocabulary | Any word this feature introduces | [`domain-modeling`](../domain-modeling/SKILL.md) |
 
 Write them in that order, because each links to the one above it: a capability traces to its business requirement, names its entities, and cites its decisions. [Project documents](../../workflow/DOCUMENTS.md) is the contract for those links.
 
@@ -83,7 +83,7 @@ Done when every confirmed statement lives at a path an agent will read, each ope
 
 ## 5. Place it in the delivery plan
 
-Use `to-backlog` to put the feature on the board: one row per vertical outcome, sized, in a lane, with its dependencies on existing rows, the gates it waits for, and the decisions it rides on. A feature that reorders what the team should build next resequences its milestone in the same pass.
+Use [`to-backlog`](../to-backlog/SKILL.md) to put the feature on the board: one row per vertical outcome, sized, in a lane, with its dependencies on existing rows, the gates it waits for, and the decisions it rides on. A feature that reorders what the team should build next resequences its milestone in the same pass.
 
 A capability nobody can build yet still gets its rows, blocked by a named gate with an owner, so the wait is visible to everyone instead of living in one person's head.
 
@@ -91,7 +91,7 @@ Done when the feature is one or more register rows, and `npx collab-swarm status
 
 ## 6. Report and hand off
 
-Report in [plain names](../../workflow/WORKFLOW.md#plain-names): what the feature does and for whom, the decisions taken during the interview and who made each, the documents written or extended by heading, the rows added with what each waits for and who owns it, and the questions still open with their working assumptions.
+Report in [plain names](../../workflow/topics/plain-names.md#plain-names): what the feature does and for whom, the decisions taken during the interview and who made each, the documents written or extended by heading, the rows added with what each waits for and who owns it, and the questions still open with their working assumptions.
 
 Then name the next move: claim a row (`whats-next`) and plan it (`deliver-change`), which will cite the documents this skill just wrote.
 

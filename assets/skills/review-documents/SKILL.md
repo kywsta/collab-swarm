@@ -1,6 +1,6 @@
 ---
 name: review-documents
-description: Review the project's documents before anyone plans or builds from them — run the mechanical audit, then three independent read-only checkers (a consistency checker, a user advocate and a domain expert), merge their findings into one record, repair what the documents already answer, and send the rest to the decision table. Use when a business requirements, product requirements or entity relationship document is written or changed, before a document's status becomes Approved, when documents seem to contradict each other, when a design may not work for its users or may not reach its goal, or when the user asks for a document review.
+description: Run audit and three independent read-only checkers over project documents before approval. Use when asked to review documents.
 ---
 
 # Review the Documents
@@ -130,7 +130,7 @@ Show the user, in this order: the three verdicts in one table, the count of find
 
 On approval:
 
-- **Repair** — change the document with the skill that owns it (`to-business-requirements`, `to-product-requirements`, `to-entity-relationships`, `to-backlog`), and cite the decision the repair follows. Record the change the way the document already records changes: a version field, a version note, a change log.
+- **Repair** — change the document with the skill that owns it ([`to-business-requirements`](../to-business-requirements/SKILL.md), [`to-product-requirements`](../to-product-requirements/SKILL.md), [`to-entity-relationships`](../to-entity-relationships/SKILL.md), [`to-backlog`](../to-backlog/SKILL.md)), and cite the decision the repair follows. Record the change the way the document already records changes: a version field, a version note, a change log.
 - **Decision needed** and **Evidence needed** — add the question with `to-decision-table`. Propose a working assumption only when work can continue without the answer.
 - **A finding the owner dismisses** — set its status to `Dismissed`, with the owner's name and reason. When the reason is a choice a later reader would question, record it as a decision too, so no checker raises it again.
 

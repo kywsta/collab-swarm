@@ -1,15 +1,16 @@
 ---
 name: to-rules
-description: Research and write the rule set one repository is built by — its stack profile, its architecture and the patterns it uses, and path-scoped rules, from its own code, its technical documents and best practice for the exact versions it uses — or bring an existing set up to date. Use when a repository's stack is decided but it has no rule set, when `npx collab-swarm rules` reports one behind its code, when a provisional set's first feature is complete, when a framework or library becomes load-bearing, or when the same review finding keeps returning.
+description: Research and write a repository rule set and stack profile.
+disable-model-invocation: true
 ---
 
 # Research the Rule Set
 
-Write down what one repository is built by, so every agent working in it follows the same conventions instead of its own priors. Read the [workflow contract](../../workflow/WORKFLOW.md), the [rule set format](RULESET-FORMAT.md), and `writing-for-agents` before writing anything.
+Write down what one repository is built by, so every agent working in it follows the same conventions instead of its own priors. Read the [workflow contract](../../workflow/topics/rule-sets-and-repositories.md#rule-sets), the [rule set format](RULESET-FORMAT.md), and [`writing-for-agents`](../writing-for-agents/SKILL.md) before writing anything.
 
 A rule set is written from evidence: what the code already does, what the project's technical documents decided, and what the official guidance says for the versions in its lockfile. A rule that would still be true pasted into another project restates documentation and costs tokens on every matching file; a rule that names this repository's parts is the whole value. The exception is guidance for these exact versions that agents trained on older ones get wrong — a framework's new idiom, a removed API — which earns a line. The set is meant to be researched again as the repository grows — each pass starts from what the last one recorded.
 
-**Not before the stack is decided.** While the project is still writing its product requirements, there is nothing to research: no versions, no layout, no code. A repository's stack is [decided](../../workflow/WORKFLOW.md#rule-sets) once a technical document or the user names it, or the repository has a manifest. Until then, say that nothing decides it yet and what would — a technical document naming the stack, or the user naming it now — and stop. When the user names it in reply, continue in the new mode with their words as the technical document: quote them, dated, under `## Sources`, and take versions from the majors they named.
+**Not before the stack is decided.** While the project is still writing its product requirements, there is nothing to research: no versions, no layout, no code. A repository's stack is [decided](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) once a technical document or the user names it, or the repository has a manifest. Until then, say that nothing decides it yet and what would — a technical document naming the stack, or the user naming it now — and stop. When the user names it in reply, continue in the new mode with their words as the technical document: quote them, dated, under `## Sources`, and take versions from the majors they named.
 
 ## 1. Choose the repository and read where it stands
 
@@ -45,7 +46,7 @@ Record the **architecture** the code holds to. Test each claim with a search bef
 
 - the layers, the direction their imports point, and any stated exception;
 - where the business rules live and what stays out of them;
-- each design pattern in use, with the case in this repository that earns it — judged by the [seam](../../workflow/WORKFLOW.md#rule-sets) rule: two implementations, one and a stand-in for local runs, a port to time or external I/O, or a layer rule it serves. An abstraction with one implementation and none of these is not listed: name it in the proposal as a candidate to inline when it is an exception, or as a convention to keep or retire when the code does it consistently;
+- each design pattern in use, with the case in this repository that earns it — judged by the [seam](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) rule: two implementations, one and a stand-in for local runs, a port to time or external I/O, or a layer rule it serves. An abstraction with one implementation and none of these is not listed: name it in the proposal as a candidate to inline when it is an exception, or as a convention to keep or retire when the code does it consistently;
 - where state lives — stores, contexts or providers, the URL, browser storage — and which kind each concern uses;
 - what the code goes without: a layer or pattern the stack often has and this repository does not.
 
@@ -83,7 +84,7 @@ Done when every candidate rule has evidence from the code, a cited source, or bo
 
 ## 4. Propose the set
 
-Present it in one message before writing anything, in [plain names](../../workflow/WORKFLOW.md#plain-names), shorter than the set it proposes — evidence as the search or file that shows it, not the search output:
+Present it in one message before writing anything, in [plain names](../../workflow/topics/plain-names.md#plain-names), shorter than the set it proposes — evidence as the search or file that shows it, not the search output:
 
 - the stack profile, in a few lines, and the architecture: layers, where domain logic lives, the patterns with the case each serves, and what is not used here;
 - each rule to add, change or retire: its concern, the directories it covers, its invariants in a line, and its evidence;
@@ -114,6 +115,6 @@ npx collab-swarm rules <name> --record
 
 `--record` notes what the repository depends on now, so the next `npx collab-swarm rules` reports only what moves after this pass. Run it last, once everything above passes.
 
-Report, in [plain names](../../workflow/WORKFLOW.md#plain-names), the architecture and the conventions the set now holds and where each applies, what is still provisional, what was adopted from guidance and its source, the conflicts and how the user settled them, what was left for a later pass, and the commands run. Commit the rule set, its `research.json` and the published files together.
+Report, in [plain names](../../workflow/topics/plain-names.md#plain-names), the architecture and the conventions the set now holds and where each applies, what is still provisional, what was adopted from guidance and its source, the conflicts and how the user settled them, what was left for a later pass, and the commands run. Commit the rule set, its `research.json` and the published files together.
 
 Done when the set is published, every command above passes, the research is recorded, and the user knows what changed.

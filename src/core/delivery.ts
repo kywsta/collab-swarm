@@ -286,7 +286,7 @@ const list = (names: string[]) => names.map((name) => `"${name}"`).join(', ');
 
 const SHARED = [
   'You are one step of a delivery loop. Another agent, with a fresh context, does the next step, so leave the plan files exactly as true as the work is.',
-  'Follow the workflow contract and the golden rules in the agent guide. Do not start any other step.',
+  'Follow the workflow contract and the golden rules in the agent guide. Read any named skill\'s `SKILL.md` directly from the installed skills folder when it is not auto-invoked. Do not start any other step.',
   'If you cannot finish, say why in your reply, set `status: blocked` in `plan.yml`, and stop. Never mark something done that is not.',
 ].join(' ');
 
@@ -294,7 +294,7 @@ const SHARED = [
 // mark the plan blocked there would break a plan that is true.
 const RELEASE_SHARED = [
   'You are one step of a delivery loop, and the plan is complete: leave `plan.yml` as it is.',
-  'Do only this step. What you do here is seen outside this checkout.',
+  'Do only this step. Read any named skill\'s `SKILL.md` directly from the installed skills folder when it is not auto-invoked. What you do here is seen outside this checkout.',
   'If you cannot finish, change nothing, say why in your reply and what a person must decide, and stop.',
 ].join(' ');
 

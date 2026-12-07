@@ -34,7 +34,7 @@ Stages are `requirements`, `specification`, `tickets`, `implementation`, `review
 
 `sources_sha` is the commit whose sources the requirements were written from. `claim` and `plan` set it to the commit the plan starts from; set it again to the current `HEAD` whenever the requirements are written or revised from the sources. `validate` compares it with the default branch and warns when a source the plan cites has changed there since — the plan may be building what is no longer asked for. A plan written before this field existed simply has none, and `validate` asks for it once requirements exist.
 
-In a [hub](WORKFLOW.md#code-repositories), the plan also lists the code repositories the feature touches, each with the commit its branch was cut from:
+In a [hub](topics/rule-sets-and-repositories.md#code-repositories), the plan also lists the code repositories the feature touches, each with the commit its branch was cut from:
 
 ```yaml
 repositories:
@@ -79,11 +79,11 @@ Ticket filenames and dependency values are kebab-case slugs. Ticket statuses are
 
 `skills` lists only skills whose role is *implements a ticket*. Run `npx collab-swarm packs` to see them; the validator rejects anything else.
 
-In a [hub](WORKFLOW.md#code-repositories), `repository: api` names the repository the ticket is built in. It is required when the plan lists more than one, optional when it lists one, and must be one the plan lists.
+In a [hub](topics/rule-sets-and-repositories.md#code-repositories), `repository: api` names the repository the ticket is built in. It is required when the plan lists more than one, optional when it lists one, and must be one the plan lists.
 
 ## Small change
 
-A recorded [small change](WORKFLOW.md#small-changes) is one file in place of a plan, `<plans>/<change-slug>/change.md`, seeded from `templates/change.md`:
+A recorded [small change](topics/small-and-maintenance.md#small-changes) is one file in place of a plan, `<plans>/<change-slug>/change.md`, seeded from `templates/change.md`:
 
 ```yaml
 ---
@@ -93,11 +93,11 @@ base_sha: 1a2b3c4d
 ---
 ```
 
-Statuses are `in-progress` and `complete`. `base_sha` is the Git SHA recorded before the first code change. In a [hub](WORKFLOW.md#code-repositories), a change made in a code repository adds `repository: <name>`, and its `base_sha` is that repository's commit. The body contains `What changes`, `Why`, `Acceptance criteria`, `Out of scope`, and `Tests`; `None.` is a complete answer for `Out of scope`. A directory holds a `change.md` or a `plan.yml`, never both. An unrecorded small change writes no file.
+Statuses are `in-progress` and `complete`. `base_sha` is the Git SHA recorded before the first code change. In a [hub](topics/rule-sets-and-repositories.md#code-repositories), a change made in a code repository adds `repository: <name>`, and its `base_sha` is that repository's commit. The body contains `What changes`, `Why`, `Acceptance criteria`, `Out of scope`, and `Tests`; `None.` is a complete answer for `Out of scope`. A directory holds a `change.md` or a `plan.yml`, never both. An unrecorded small change writes no file.
 
 ## Delivery history
 
-Finished plans are [compacted](WORKFLOW.md#compacting-history) into one file, `<plans>/HISTORY.md`, seeded from `templates/history.md`. It replaces the directories it lists, so it stays shorter than any one of them:
+Finished plans are [compacted](topics/small-and-maintenance.md#compacting-history) into one file, `<plans>/HISTORY.md`, seeded from `templates/history.md`. It replaces the directories it lists, so it stays shorter than any one of them:
 
 ```markdown
 ## M1 · Entry
@@ -124,7 +124,7 @@ The history is not a changelog or an event log: one row per compacted directory,
 
 ## Review file
 
-`review.md` holds the findings of a feature's review. It is written by `code-review`, and by each review-role skill that applies, such as `security-review`, when the feature is delivered by the [delivery loop](WORKFLOW.md#delivery-loop), because the agent that repairs a finding is not the agent that found it, and a file is how one tells the other.
+`review.md` holds the findings of a feature's review. It is written by `code-review`, and by each review-role skill that applies, such as `security-review`, when the feature is delivered by the [delivery loop](topics/delivery-loop.md#delivery-loop), because the agent that repairs a finding is not the agent that found it, and a file is how one tells the other.
 
 ```markdown
 # Review: Password recovery

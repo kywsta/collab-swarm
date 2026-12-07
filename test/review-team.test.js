@@ -502,8 +502,9 @@ describe('the review-documents skill', () => {
       assert.match(text, /You wrote this document, so you do not judge it\. Offer `review-documents`/, name);
     }
     const contract = readFileSync(join(ASSETS, 'workflow', 'DOCUMENTS.md'), 'utf8');
-    assert.match(contract, /^## Review before approval$/m);
-    assert.match(contract, /approved only after \[a review\]\(#review-before-approval\)/);
+    const review = readFileSync(join(ASSETS, 'workflow', 'topics', 'document-review.md'), 'utf8');
+    assert.match(review, /^## Review before approval$/m);
+    assert.match(contract, /approved only after \[a review\]\(topics\/document-review\.md#review-before-approval\)/);
   });
 });
 

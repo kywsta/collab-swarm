@@ -137,7 +137,7 @@ describe('the competing-drafts skill', () => {
     assert.match(SKILL, /\*\*The base is taken as it is\.\*\*/);
     assert.match(SKILL, /\*\*For a document\*\*, the choice becomes lines of `Settled` in the handover note, each with the decision row as its origin\./);
     assert.match(SKILL, /\*\*Delete the folder when the result is written and held against the note\*\*, in the same change\./);
-    assert.match(SKILL, /\*\*The review still comes\.\*\* The judge compared shapes\. `review-documents` judges the document, and `code-review` the code\./);
+    assert.match(SKILL, /\*\*The review still comes\.\*\* The judge compared shapes\. `review-documents` judges the document, and \[?`code-review`(?:\]\([^)]+\))? the code\./);
     assert.match(SKILL, /a result that is the average of two drafts\./);
   });
 
@@ -318,7 +318,8 @@ describe('what sync installs for competing drafts', () => {
   });
 
   it('names it in the documents contract, with the owner as the one who chooses', () => {
-    assert.match(DOCUMENTS, /\*\*Where a shape is open and expensive to change later\*\*, `competing-drafts` has two or three drafters draw it alone, and a judge that drew none of them compare the drafts\. The owner chooses, and the choice is a row in the decision table\./);
+    const review = asset('workflow', 'topics', 'document-review.md');
+    assert.match(review, /\*\*Where a shape is open and expensive to change later\*\*, `competing-drafts` has two or three drafters draw it alone, and a judge that drew none of them compare the drafts\. The owner chooses, and the choice is a row in the decision table\./);
   });
 });
 

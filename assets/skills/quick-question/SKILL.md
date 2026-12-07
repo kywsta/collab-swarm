@@ -1,6 +1,6 @@
 ---
 name: quick-question
-description: Answer a question about how this project works — "how does X work", "where is X", "how long / how many / what value is X", "what does <term> mean", "why did we X", "what calls X" — quickly, from the project's records and its code, with every claim cited. Read-only.
+description: "Answer questions about how this codebase or its documents work, citing every line read. Use for \"how does X work?\" or \"where is X?\"."
 ---
 
 # Quick Question
@@ -25,7 +25,7 @@ A question that spans two kinds ("how does auth work and how long does the token
 
 Settle the **scope** without asking when the code can settle it:
 
-- **Which repository.** In a [hub](../../workflow/WORKFLOW.md#code-repositories), answer from the repository that *owns* the behaviour — the one that sets the value or makes the decision, usually the backend — and name the repositories that consume it, offering to follow them. Ask only when no repository clearly owns it.
+- **Which repository.** In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), answer from the repository that *owns* the behaviour — the one that sets the value or makes the decision, usually the backend — and name the repositories that consume it, offering to follow them. Ask only when no repository clearly owns it.
 - **Which one of several.** When "the token" or "the limit" is really several (one per app, per role, per environment), answer all of them in one table rather than asking which.
 - **Which branch.** Answers describe this checkout, not what is deployed. Note the branch the owning repository is on (`git -C <repository> branch --show-current`). When it is not the repository's own `defaultBranch` — in `repositories:` for a code repository, `git:` otherwise — read what the branch changed in the files the answer rests on with `git -C <repository> diff <defaultBranch>...HEAD -- <paths>`, and `git -C <repository> status --short -- <paths>` for edits not yet committed. In a hub, the hub's own branch matters only for the plan it carries (step 2).
 
@@ -66,7 +66,7 @@ Done when every claim the answer will make points at a line you have read.
 
 ## 4. Answer
 
-Lead with the answer itself in one or two sentences, in [plain names](../../workflow/WORKFLOW.md#plain-names): say what a register key is about, and let the key trail in parentheses — "staff may stay signed in for five days (D135)". When the branch changes the answer, say so straight after the lead, with what the default branch has instead.
+Lead with the answer itself in one or two sentences, in [plain names](../../workflow/topics/plain-names.md#plain-names): say what a register key is about, and let the key trail in parentheses — "staff may stay signed in for five days (D135)". When the branch changes the answer, say so straight after the lead, with what the default branch has instead.
 
 Then the shape the kind calls for:
 

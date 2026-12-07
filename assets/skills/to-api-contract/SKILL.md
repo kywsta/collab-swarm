@@ -1,13 +1,14 @@
 ---
 name: to-api-contract
-description: Write or update the API contract — the operations a service offers or consumes, what a caller sends and receives, every error a caller can meet, and the conventions all operations share — as tables and diagrams in plain words. Use when a capability in the product requirements needs an operation no document describes, when an operation, a field or an error changes, when the contract must be written from existing code, or when someone asks for the API specification. Each operation is linked to the capability it serves and the entities it carries.
+description: Write or update an API contract document.
+disable-model-invocation: true
 ---
 
 # Write the API Contract
 
 The API contract says **what one program may ask of another**: each operation, what the caller sends, what comes back, and what can go wrong. It is the promise between the service and its callers. How the service keeps the promise, in handlers, queries and frameworks, is decided in a feature plan's specification.
 
-Read [how the documents connect](../../workflow/DOCUMENTS.md#the-api-contract) and the [API contract format](API-CONTRACT-FORMAT.md) before writing. This skill writes documents, not code. Nothing enters the contract that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
+Read [how the documents connect](../../workflow/topics/document-contracts.md#the-api-contract) and the [API contract format](API-CONTRACT-FORMAT.md) before writing. This skill writes documents, not code. Nothing enters the contract that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
 **Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1 where it is more than you will cite, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
@@ -80,7 +81,7 @@ Two more changes wait for something first:
 | The change | It waits for |
 | --- | --- |
 | A new name on the wire for a field that exists | The same change to the field's name in the entity relationship document. The two names never differ |
-| A field the entity relationship document does not have | Its name, its type and its rule from the user, and the field added there with `to-entity-relationships` |
+| A field the entity relationship document does not have | Its name, its type and its rule from the user, and the field added there with [`to-entity-relationships`](../to-entity-relationships/SKILL.md) |
 
 For a small change the request itself is the yes, where every detail follows from the documents. The rest of this step is for a new contract or a large change.
 
@@ -149,7 +150,7 @@ Done when every operation on the list has a heading with its request and its res
 
 ## 4. Connect it
 
-Follow [the links every document carries](../../workflow/DOCUMENTS.md#the-api-contract):
+Follow [the links every document carries](../../workflow/topics/document-contracts.md#the-api-contract):
 
 - Under each operation, fill `Serves` with a link to every capability it carries, and `Data` with a link to every entity it reads or writes. An operation may read an entity only to decide, such as an event's closing time; name it too. Where the capability's own `Data` line, or the entity's `Used by` line, does not name it, say so in your report: those lines are changed with their own skills.
 - Write the other direction yourself: under each capability that crosses the wire, add an `Operations` line with a link to each operation.
@@ -177,7 +178,7 @@ Report in plain words:
 
 | Part | What it says |
 | --- | --- |
-| **Defects** | Where the code breaks what a document says, or allows what none allows. First, when there is one. Each goes to `investigate-defect`, or to a feature row with `to-backlog` |
+| **Defects** | Where the code breaks what a document says, or allows what none allows. First, when there is one. Each goes to `investigate-defect`, or to a feature row with [`to-backlog`](../to-backlog/SKILL.md) |
 | **Operations** | Those added or changed, in a table |
 | **Changes that break a caller** | Each one, with the callers it reaches, or that you could see no caller |
 | **Left out** | What the code serves, or a decision mentions, that is not in the contract, and why |

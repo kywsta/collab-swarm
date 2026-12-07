@@ -109,13 +109,14 @@ describe('the security-review skill', () => {
   });
 
   it('links only to places that exist', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
-    assert.match(workflow, /^## Review and completion$/m);
-    assert.match(workflow, /^## Delivery loop$/m);
+    const loop = asset('workflow', 'topics', 'delivery-loop.md');
+    const plain = asset('workflow', 'topics', 'plain-names.md');
+    assert.match(loop, /^## Review and completion$/m);
+    assert.match(loop, /^## Delivery loop$/m);
     assert.match(asset('workflow', 'ARTIFACTS.md'), /^## Review file$/m);
-    assert.match(SKILL, /WORKFLOW\.md#review-and-completion/);
-    assert.match(SKILL, /WORKFLOW\.md#plain-names/);
-    assert.match(workflow, /^## Plain names$/m);
+    assert.match(SKILL, /topics\/delivery-loop\.md#review-and-completion/);
+    assert.match(SKILL, /topics\/plain-names\.md#plain-names/);
+    assert.match(plain, /^## Plain names$/m);
     assert.match(SKILL, /ARTIFACTS\.md#review-file/);
     for (const name of ['code-review', 'small-change', 'investigate-defect', 'to-decision-table', 'upkeep']) {
       assert.match(SKILL, new RegExp('`' + name + '`'), name);
@@ -141,9 +142,9 @@ describe('the security review in the workflow', () => {
   });
 
   it('is named in the contract, the review file format and the review skill', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
-    assert.match(workflow, /The core pack has one: `security-review`/);
-    assert.match(workflow, /with `code-review`, and with `security-review` where the diff calls for it/);
+    const loop = asset('workflow', 'topics', 'delivery-loop.md');
+    assert.match(loop, /The core pack has one: `security-review`/);
+    assert.match(loop, /with `code-review`, and with `security-review` where the diff calls for it/);
     assert.match(asset('workflow', 'ARTIFACTS.md'), /`Security` for `security-review`/);
     assert.match(asset('skills', 'code-review', 'SKILL.md'), /such as `security-review`, adds its findings to the same file under its own axis/);
   });
@@ -151,6 +152,6 @@ describe('the security review in the workflow', () => {
   it('is named in every agent guide', () => {
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
     assert.match(block, /`Review the security of <area>` \/ `Is <feature> safe\?`/);
-    assert.match(block, /A finding is a path someone can take, shown or traced, never a pattern that might be dangerous/);
+    assert.match(block, /concrete exploit paths only/);
   });
 });

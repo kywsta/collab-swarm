@@ -1,6 +1,7 @@
 ---
 name: to-entity-relationships
-description: Write or update the entity relationship document (ERD) — the project's entities, their fields, how records are related and how they change over time — as Mermaid diagrams with plain-word tables. Use when the product requirements name data that no document describes, when a capability or a decision adds or changes an entity, a field or a relationship, when the data model must be drawn from existing code, or when someone asks for the data model or an entity relationship diagram.
+description: Write or update the entity relationship document.
+disable-model-invocation: true
 ---
 
 # Write the Entity Relationship Document
@@ -79,9 +80,9 @@ Done when every entity on the list has a heading with its fields and relationshi
 Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-documents-connect):
 
 - Under each entity, fill `Used by` with a link to every capability that reads or writes it. An entity nothing uses is a question: remove it, or find the capability that is missing.
-- Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with `to-product-requirements` where a `Data` line is missing. A new criterion or a new capability is not yours to add from here: propose it to the user first, and write it with `to-product-requirements` after their yes, before the entity changes.
+- Check the other direction: every entity in a capability's `Data` line has a heading here. Update the product requirements with [`to-product-requirements`](../to-product-requirements/SKILL.md) where a `Data` line is missing. A new criterion or a new capability is not yours to add from here: propose it to the user first, and write it with `to-product-requirements` after their yes, before the entity changes.
 - Add each new entity name to the domain vocabulary, with the same one-sentence definition.
-- Where the project has an API contract and an operation carries an entity or a field changed here, update it with `to-api-contract`: a renamed or removed field breaks a caller.
+- Where the project has an API contract and an operation carries an entity or a field changed here, update it with [`to-api-contract`](../to-api-contract/SKILL.md): a renamed or removed field breaks a caller.
 - For a change, fill the decision's `Applies to` cell with a link to every entity changed here.
 
 Done when every entity links to its capabilities and every capability links back, in both files.
@@ -98,7 +99,7 @@ npx collab-swarm validate
 
 Check that each diagram renders: every entity in a relationship line is declared, and every label is in quotation marks. An entity of a document written before the `Created` line existed is reported too: ask the user what creates its records, and do not guess. Reread the document as a developer who joined today.
 
-Report in plain words: the entities added or changed, in a table; the overview diagram; where the code stores something different from the document; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog` for the features that deliver the change, or the owner who must approve the model.
+Report in plain words: the entities added or changed, in a table; the overview diagram; where the code stores something different from the document; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually [`to-backlog`](../to-backlog/SKILL.md) for the features that deliver the change, or the owner who must approve the model.
 
 You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
 

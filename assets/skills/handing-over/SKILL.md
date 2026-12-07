@@ -1,6 +1,6 @@
 ---
 name: handing-over
-description: Hand work from one agent to the next — to a read-only reader, to a writer with a fresh context, to the next session — so that nothing the user settled is lost, and no context holds more than its own job. Use when there is more to read than you will cite, when a document is written after an interview, when you start a sub-agent, and when a session ends or begins with work that is not finished.
+description: Hand work to read-only readers, fresh writers, or the next session via handover notes. Use when reading over 10 files or writing documents.
 ---
 
 # Hand Work Over
@@ -54,7 +54,7 @@ A section is the part of a document under one heading. Where a document has one 
 Send readers when the reading is more than you will cite. As a guide: more than ten files, or more than about 2,000 lines. Count all the reading of the work together: the material, the code and the project's own documents. The skills and the workflow files do not count. Below the guide you read it yourself, and the note says that no reader was sent. Where a skill lists what to read in its first step, the readers read that list, and you read their reports.
 
 - **One reader for each kind of material**: the material the user points at, the code of the area, the project's own documents. A long data file or a long log gets a reader of its own. Start them in one message, and wait for all of them.
-- **Where the tool has named sub-agents, use `source-reader`.** Otherwise start a general sub-agent, tell it to change no file, and give it [the reader's brief](SOURCE-READER.md) as its instructions.
+- **Where the tool has named sub-agents, use `source-reader`.** Otherwise start a general sub-agent (on a fast, lower-cost model tier when the host lets you choose one), tell it to change no file, and give it [the reader's brief](SOURCE-READER.md) as its instructions.
 - **The brief you write has four parts.** Before them stands only what a sub-agent needs to start: the folder of the project, and where the reader's brief is.
 
 | Part | What it holds | Example |
@@ -142,10 +142,11 @@ The writer's rules:
 
 ## End at a boundary, start from the note
 
-A boundary is a place where a file holds everything: after the reading, after the interview, between two documents. The middle of a document is not one.
+A boundary is a place where a file holds everything: after reading, after the interview, between two documents, or between planning, implementation, and review. The middle of a document is not one. Never compact mid-edit while partial changes are in flight.
 
 | Sign that a session is long | What you do |
 | --- | --- |
+| A phase boundary is reached (reading → interview → writing, or plan → build → review) | Save state to disk, then suggest `/compact` or start a fresh session |
 | The tool has summarised the conversation | Read the note again from the disk before the next step |
 | You would have to search for an early answer | The same |
 | A third document is about to start | Stop at this boundary |

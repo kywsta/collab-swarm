@@ -40,7 +40,7 @@ Done when every concern the ticket names maps to exactly one skill, and nothing 
 
 ## 2. Apply the selected skills
 
-For each red-green slice, open the selected skills before editing their concern, and follow the [TDD contract](../../workflow/WORKFLOW.md). Build bottom-up within a slice — the seam and its test first, then the state that folds it, then the widget that renders it — because each layer's test is written against the one below it.
+For each red-green slice, open the selected skills before editing their concern, and follow the [TDD contract](../../workflow/topics/feature-planning.md#implementation). Build bottom-up within a slice — the seam and its test first, then the state that folds it, then the widget that renders it — because each layer's test is written against the one below it.
 
 Accumulate every selected skill's completion checks. `implement` owns running the resulting verification set, including the project's `generate` check after any annotated source changed.
 

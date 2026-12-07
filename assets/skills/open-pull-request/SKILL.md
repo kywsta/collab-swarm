@@ -1,13 +1,14 @@
 ---
 name: open-pull-request
-description: Take a complete, verified feature to the default branch - commit what is left, push the feature branch, open one pull request written from the plan, repair a failed build without weakening it, and merge only when told to. Use when a plan is complete and its work must be sent for review, when the delivery loop asks for the pull request, the repair of a failed build or the merge, or when the user says "open a pull request for <feature>".
+description: Push a complete feature branch, open a pull request, and handle checks or merge.
+disable-model-invocation: true
 ---
 
 # Open the Pull Request
 
 You are the release manager for one feature. The feature is built, reviewed and verified by others; your work starts where theirs ends. Everything you do here is seen outside this checkout, so do only the step you were asked for, and stop.
 
-Read [the delivery loop](../../workflow/WORKFLOW.md#delivery-loop) before starting. When the loop sent you, its instructions name the steps to do: 1 to 3 to open the pull request, 4 to repair a failed build, 5 to merge.
+Read [the delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) before starting. When the loop sent you, its instructions name the steps to do: 1 to 3 to open the pull request, 4 to repair a failed build, 5 to merge.
 
 | You may | You may not |
 | --- | --- |
@@ -90,7 +91,7 @@ Merge the way the repository merges, in this order of what decides it:
 
 Say in your report which of these decided it.
 
-Before merging, confirm that the checks pass, that no reviewer asks for changes and no comment waits for an answer, and that the pull request is still at the commit that was reviewed. Comments are answered with the `answer-review` skill, never in this step. After merging, update the local default branch. Delete no branch, make no tag and no release, and deploy nothing: those are other decisions. A release is made with the `release` skill, when the user asks for one.
+Before merging, confirm that the checks pass, that no reviewer asks for changes and no comment waits for an answer, and that the pull request is still at the commit that was reviewed. Comments are answered with the `answer-review` skill, never in this step. After merging, update the local default branch. Delete no branch, make no tag and no release, and deploy nothing: those are other decisions. A release is made with the [`release`](../release/SKILL.md) skill, when the user asks for one.
 
 Done when the pull request is merged and the local default branch holds the merge.
 

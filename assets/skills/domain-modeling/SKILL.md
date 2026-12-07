@@ -1,6 +1,7 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, or writing or editing a CONTEXT.md. An architecture decision that comes up while modeling is recorded with `to-decision-table`.
+description: Build and sharpen the project domain vocabulary.
+disable-model-invocation: true
 ---
 
 # Domain Modeling

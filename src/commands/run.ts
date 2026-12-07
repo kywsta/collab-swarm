@@ -272,14 +272,55 @@ export function splitCommand(template: string): string[] {
   return parts;
 }
 
-function startAgent(root: string, template: string, prompt: string): number {
+/** Resolves the command template for one step role, falling back to `run.command`. */
+export function commandForRole(runConfig: Config['run'], role: Step['role']): string | null {
+  if (role === 'checker') return runConfig.commands?.checker ?? runConfig.command;
+  if (role === 'maker') return runConfig.commands?.maker ?? runConfig.command;
+  return runConfig.command;
+}
+
+/** Names the config key supplying a step's command, for accurate error and hint messages. */
+function commandKeyForRole(runConfig: Config['run'], role: Step['role']): string {
+  if (role === 'checker' && runConfig.commands?.checker) return 'run.commands.checker';
+  if (role === 'maker' && runConfig.commands?.maker) return 'run.commands.maker';
+  return 'run.command';
+}
+
+/**
+ * Expands `{prompt}`, `{role}`, and `{step}` in one pass so literal placeholders
+ * inside the prompt text itself are never rewritten.
+ */
+export function formatCommandArgs(
+  template: string,
+  prompt: string,
+  context: { role?: Step['role']; step?: Step['step'] } = {},
+): { program: string; args: string[] } {
   const [program, ...rest] = splitCommand(template);
-  if (!program) throw new CliError(`\`run.command\` in ${CONFIG_FILE} is empty.`);
+  if (!program) throw new CliError(`Command template in ${CONFIG_FILE} is empty.`);
+  const values: Record<string, string> = {
+    prompt,
+    role: context.role ?? '',
+    step: context.step ?? '',
+  };
+  const substitute = (part: string) => part.replace(/\{(prompt|role|step)\}/g, (_, key: string) => values[key] ?? '');
   const named = rest.some((part) => part.includes('{prompt}'));
-  const args = named ? rest.map((part) => part.replaceAll('{prompt}', prompt)) : [...rest, prompt];
+  const args = named ? rest.map(substitute) : [...rest.map(substitute), prompt];
+  return { program, args };
+}
+
+function startAgent(
+  root: string,
+  template: string,
+  prompt: string,
+  context: { role?: Step['role']; step?: Step['step']; key?: string } = {},
+): number {
+  const configKey = context.key ?? 'run.command';
+  const [first] = splitCommand(template);
+  if (!first) throw new CliError(`\`${configKey}\` in ${CONFIG_FILE} is empty.`);
+  const { program, args } = formatCommandArgs(template, prompt, context);
   // No input is passed: an agent that waits for a pipe to close would hold every step up.
   const result = spawnSync(program, args, { cwd: root, stdio: ['ignore', 'inherit', 'inherit'] });
-  if (result.error) throw new CliError(`Could not start \`${program}\`: ${result.error.message}`, 1, `Check \`run.command\` in ${CONFIG_FILE}.`);
+  if (result.error) throw new CliError(`Could not start \`${program}\`: ${result.error.message}`, 1, `Check \`${configKey}\` in ${CONFIG_FILE}.`);
   return result.status ?? 1;
 }
 
@@ -342,7 +383,8 @@ export async function run(args: Args): Promise<number> {
     printStep(next, number);
     if (next.gate) options.approved = false;
 
-    if (next.step === 'repair' && state.plan?.stage === 'complete' && !dryRun && config.run.command !== null) {
+    const stepCommand = commandForRole(config.run, next.role);
+    if (next.step === 'repair' && state.plan?.stage === 'complete' && !dryRun && stepCommand !== null) {
       if (buildRepairs >= config.run.maxRounds) {
         fail(`After ${buildRepairs} repairs the pull request still cannot be merged.`);
         out(`  ${style.dim('Next:')} A person reads the failing checks and decides what to change.`);
@@ -367,15 +409,21 @@ export async function run(args: Args): Promise<number> {
         continue;
       }
       failedChecks++;
-      if (failedChecks >= config.run.maxRounds || config.run.command === null) {
+      const repairCommand = commandForRole(config.run, 'maker');
+      if (failedChecks >= config.run.maxRounds || repairCommand === null) {
         fail(`The project checks fail${failedChecks > 1 ? ` after ${failedChecks} repairs` : ''}, so the plan is not complete.`);
         out(`  ${style.dim('Next:')} Repair what \`${INVOCATION} check\` reports, then run again.`);
         return 1;
       }
-      const code = startAgent(root, config.run.command, [
-        `The \`${slug}\` plan in \`${state.dir}/\` is reviewed and verified, and the full project checks fail. Run \`${INVOCATION} check\`, repair what it reports test-first, and stop when it passes.`,
-        'Change no plan file, and mark nothing complete: the program does that when the checks pass.',
-      ].join('\n\n'));
+      const code = startAgent(
+        root,
+        repairCommand,
+        [
+          `The \`${slug}\` plan in \`${state.dir}/\` is reviewed and verified, and the full project checks fail. Run \`${INVOCATION} check\`, repair what it reports test-first, and stop when it passes.`,
+          'Change no plan file, and mark nothing complete: the program does that when the checks pass.',
+        ].join('\n\n'),
+        { role: 'maker', step: 'repair', key: commandKeyForRole(config.run, 'maker') },
+      );
       if (code !== 0) {
         fail(`The agent ended with exit code ${code}.`);
         return 1;
@@ -383,19 +431,29 @@ export async function run(args: Args): Promise<number> {
       continue;
     }
 
-    if (dryRun || config.run.command === null) {
+    if (dryRun || stepCommand === null) {
       out();
       out(next.prompt!);
       out();
       if (!dryRun) {
-        info(`No agent is configured, so nothing was started. Give the instructions above to an agent with a fresh context, then run this command again.`);
-        out(`  ${style.dim(`To let the loop start agents itself, set \`run.command\` in ${CONFIG_FILE}, for example: claude -p {prompt}`)}`);
+        const hasAnyRoleCommand = Boolean(config.run.commands?.maker || config.run.commands?.checker);
+        const missingHint =
+          next.role === 'checker' || next.role === 'maker'
+            ? `\`run.command\` or \`run.commands.${next.role}\``
+            : '`run.command`';
+        const reason = hasAnyRoleCommand ? `No agent is configured for ${next.role} steps` : 'No agent is configured';
+        info(`${reason}, so nothing was started. Give the instructions above to an agent with a fresh context, then run this command again.`);
+        out(`  ${style.dim(`To let the loop start agents itself, set ${missingHint} in ${CONFIG_FILE}, for example: claude -p {prompt}`)}`);
       }
       return 0;
     }
 
     const before = fingerprint(state);
-    const code = startAgent(root, config.run.command, next.prompt!);
+    const code = startAgent(root, stepCommand, next.prompt!, {
+      role: next.role,
+      step: next.step,
+      key: commandKeyForRole(config.run, next.role),
+    });
     if (code !== 0) {
       fail(`The agent ended with exit code ${code}. Nothing after this step was started.`);
       return 1;

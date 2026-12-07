@@ -1,6 +1,7 @@
 ---
 name: to-product-requirements
-description: Write or update a product requirements document (PRD) — how the product behaves, capability by capability, with stories, named acceptance criteria, states and rules — from the business requirements, the decision table and the designs. Use when business requirements exist and the product behaviour is not yet written, when a business requirement or a decision changes behaviour already described, or when a product area needs its requirements written or restructured. One feature's own requirements file inside a plan is written by `to-requirements`, not here.
+description: Write or update a product requirements document.
+disable-model-invocation: true
 ---
 
 # Write Product Requirements
@@ -17,7 +18,7 @@ Read `collab-swarm.yml` for `sources:`. The `product` source is where these docu
 
 Then read, in this order:
 
-1. The business requirements for the area: every rule, requirement and priority. Where the project has none, say so, and ask whether to write them first with `to-business-requirements` or to work from the user's description.
+1. The business requirements for the area: every rule, requirement and priority. Where the project has none, say so, and ask whether to write them first with [`to-business-requirements`](../to-business-requirements/SKILL.md) or to work from the user's description.
 2. The decision table: decisions in force and open questions on this area.
 3. The product requirements that already exist, so a change extends the document that owns the capability.
 4. The design source and the entity relationship document, for the screens and the data the capabilities use.
@@ -54,7 +55,7 @@ A change to one or two sections is written by you. A new document, or a change t
 Start from [the template](../../workflow/templates/product-requirements.md) for a new document. Extend the existing document for a change.
 
 - **One heading per capability**, named by what the user can do: *Vote for one contestant*, not *Voting module*.
-- **Three link lines under each heading**: `Traces to` the business requirements, `Data` to the entities, `Decisions` to the decision rows. Where the project has an API contract, a capability that crosses the wire has a fourth, `Operations`, which `to-api-contract` writes. Where it has a design brief, a capability a person meets has a `Surfaces` line, which `to-design-brief` writes.
+- **Three link lines under each heading**: `Traces to` the business requirements, `Data` to the entities, `Decisions` to the decision rows. Where the project has an API contract, a capability that crosses the wire has a fourth, `Operations`, which [`to-api-contract`](../to-api-contract/SKILL.md) writes. Where it has a design brief, a capability a person meets has a `Surfaces` line, which [`to-design-brief`](../to-design-brief/SKILL.md) writes.
 - **Acceptance criteria are named and observable**: a bold plain name, then given a situation, when the user acts, then something specific is true. Tickets and reviews cite the name.
 - **States are a table**, one row per state, with what the user sees and can do in each.
 - **Rules come with one real example**, with real values.
@@ -72,7 +73,7 @@ Done when every capability has its three link lines, its stories, its named crit
 Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-documents-connect):
 
 - Fill the `Traceability` table: one row per business requirement of the area, with the capability that delivers it. A requirement with no capability is listed with the reason, never left out.
-- Check that every entity named in a `Data` line has a heading in the entity relationship document. A missing entity or field is added with `to-entity-relationships`.
+- Check that every entity named in a `Data` line has a heading in the entity relationship document. A missing entity or field is added with [`to-entity-relationships`](../to-entity-relationships/SKILL.md).
 - List each open question as a link to its row in the decision table.
 - For a change, fill the decision's `Applies to` cell with a link to every capability changed here.
 
@@ -89,7 +90,7 @@ npx collab-swarm validate
 
 Reread the document as a developer who joined today: fix every word that needs decoding.
 
-Report in plain words: the capabilities added or changed, in a table with the business requirement each traces to; the business requirements still without a capability; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually `to-backlog`, to put the new capabilities on the delivery board.
+Report in plain words: the capabilities added or changed, in a table with the business requirement each traces to; the business requirements still without a capability; the questions still open, with who decides each; and the feature rows the change reaches. Then suggest the next action — usually [`to-backlog`](../to-backlog/SKILL.md), to put the new capabilities on the delivery board.
 
 You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: it reads the document against the others, as each user group, and as an expert in the project's field, and it reports what you could not see from inside.
 

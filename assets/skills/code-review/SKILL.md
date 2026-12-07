@@ -1,6 +1,7 @@
 ---
 name: code-review
-description: "Review a Git diff along two axes: repository standards and the originating requirements and specification. Runs both reviews in parallel read-only sub-agents and reports them side by side."
+description: Review a Git diff in parallel across repository standards and feature contract.
+disable-model-invocation: true
 ---
 
 # Two-Axis Code Review
@@ -10,13 +11,13 @@ Review one fixed diff:
 - **Standards:** does the change follow repository and architecture rules?
 - **Feature:** does it deliver the requirements, specification, and tickets?
 
-Both axes run as parallel read-only sub-agents so one concern does not mask the other: launch two read-only exploration agents in a single message, one per axis, and wait for both reports. When the host has no sub-agent facility, run the two passes yourself in sequence and keep the findings separate. Read the shared [review and completion contract](../../workflow/WORKFLOW.md#review-and-completion). This skill reports findings and does not repair them.
+Both axes run as parallel read-only sub-agents so one concern does not mask the other: launch two read-only exploration agents in a single message, one per axis, and wait for both reports. When the host has no sub-agent facility, run the two passes yourself in sequence and keep the findings separate. Read the shared [review and completion contract](../../workflow/topics/delivery-loop.md#review-and-completion). This skill reports findings and does not repair them.
 
 ## 1. Fix the diff
 
 For a feature plan, use `implementation_base_sha` from `plan.yml`. For a small change, use `base_sha` from its `change.md`, or the base `small-change` recorded in the conversation. In standalone use, use the ref supplied by the user or the feature branch's merge base. Review committed and tracked working-tree changes with `git diff <base>`, list commits with `git log <base>..HEAD --oneline`, and include untracked files reported by `git status --short`.
 
-In a [hub](../../workflow/WORKFLOW.md#code-repositories), a feature's diff is several: the hub's from `implementation_base_sha`, and each repository's from the `base_sha` its entry in `plan.yml` records, read with `git -C <path>` against that repository's feature branch. Both reviewers inspect all of them, and every finding names its repository. A recorded small change with a `repository:` is reviewed in that repository from its `base_sha`.
+In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), a feature's diff is several: the hub's from `implementation_base_sha`, and each repository's from the `base_sha` its entry in `plan.yml` records, read with `git -C <path>` against that repository's feature branch. Both reviewers inspect all of them, and every finding names its repository. A recorded small change with a `repository:` is reviewed in that repository from its `base_sha`.
 
 Confirm the base resolves and the diff is non-empty.
 
@@ -47,7 +48,7 @@ Read the root instruction file (`AGENTS.md` or `CLAUDE.md`), the rule set's stac
 
 Check the design both ways against the specification — or a small change's contract, which decides no seam and no departure — and the rule set's architecture, with the pack baseline under it:
 
-- **Over-built:** a new [seam](../../workflow/WORKFLOW.md#rule-sets) — a place built so behaviour can vary by substitution — with a single case (a test double is not a second one) that the rule set does not list for that case; something the rule set lists under `Not used here`; an import the diff adds that points against the layers. Judge a seam by its role, not its syntax: data types, unions, generated classes, constant holders, callbacks, and props or constructor parameters that configure what is rendered are not seams. A seam the specification did not decide and the handback did not name is advisory too, as unrecorded.
+- **Over-built:** a new [seam](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) — a place built so behaviour can vary by substitution — with a single case (a test double is not a second one) that the rule set does not list for that case; something the rule set lists under `Not used here`; an import the diff adds that points against the layers. Judge a seam by its role, not its syntax: data types, unions, generated classes, constant holders, callbacks, and props or constructor parameters that configure what is rendered are not seams. A seam the specification did not decide and the handback did not name is advisory too, as unrecorded.
 - **Under-built:** a pattern or convention the rule set lists for the same case, done another way; a scenario the specification gave a pattern for, built without it; dispatch over the same variants repeated in several places where the rule set lists a pattern for it; a near copy of an existing module for a new variant, where generalising the original was the plain form.
 
 Judge only lines the diff adds; code it moves unchanged is not new. Before raising a rule-set finding, look at two or three places the existing code does the same thing: where the existing code already does otherwise on that point — an exception its layers do not state, a slot the base code left for exactly this, a rule the code consistently breaks — the finding is a correction to the rule set, not to the diff.
@@ -77,6 +78,6 @@ Location: <file and hunk>
 Impact: <consequence>
 ```
 
-When the feature is delivered by the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop), or the user asks for the review as a file, also write the findings to `review.md` in the plan directory, in the [review file format](../../workflow/ARTIFACTS.md#review-file): the loop reads that file to decide whether a repair, a second review or the verification comes next. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, and never repair one yourself. A review-role skill that applies, such as `security-review`, adds its findings to the same file under its own axis.
+When the feature is delivered by the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop), or the user asks for the review as a file, also write the findings to `review.md` in the plan directory, in the [review file format](../../workflow/ARTIFACTS.md#review-file): the loop reads that file to decide whether a repair, a second review or the verification comes next. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, and never repair one yourself. A review-role skill that applies, such as `security-review`, adds its findings to the same file under its own axis.
 
-Write `Source` and `Impact` in [plain names](../../workflow/WORKFLOW.md#plain-names): the rule, criterion, or heading as written, never a register id alone. End with counts by severity. The implementation owner classifies disputed findings, repairs blocking findings, reruns affected checks, and requests re-review.
+Write `Source` and `Impact` in [plain names](../../workflow/topics/plain-names.md#plain-names): the rule, criterion, or heading as written, never a register id alone. End with counts by severity. The implementation owner classifies disputed findings, repairs blocking findings, reruns affected checks, and requests re-review.
