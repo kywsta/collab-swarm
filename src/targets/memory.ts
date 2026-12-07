@@ -79,7 +79,7 @@ const READABILITY: string[] = [
   '',
   '### Problem solving and next steps',
   '',
-  '- **Handling ambiguity.** For open questions or unclear instructions, do not guess. Always propose the best solution, the options, or mitigation strategies.',
+  '- **Handling ambiguity.** For open questions or unclear instructions, do not guess. Ask the user using interactive pop-up questions when your tool supports them (otherwise list numbered options in chat), showing your proposed solutions and marking the recommended one first.',
   '- **Action-oriented.** When reporting results where no questions remain, always give a concrete suggestion for the next action.',
   '',
 ];

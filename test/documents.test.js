@@ -317,6 +317,8 @@ describe('the agent guide', () => {
     assert.match(guide, /B2-level English/);
     assert.match(guide, /"BUSINESS-RULE-04", "ADMIN-VOTING-01"/);
     assert.match(guide, /offer a change list for the old text/);
+    assert.match(guide, /interactive pop-up questions/);
+    assert.match(guide, /proposed solutions and marking the recommended one first/);
   });
 
   it('names the decision table and the skill that writes each document', () => {
