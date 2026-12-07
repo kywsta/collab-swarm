@@ -222,18 +222,20 @@ describe('the learn-from-production skill', () => {
   });
 
   it('links only to places that exist', () => {
-    assert.match(WORKFLOW, /^## After a release$/m);
-    assert.match(SKILL, /WORKFLOW\.md#after-a-release/);
-    assert.match(DOCUMENTS, /^## What comes back after a release$/m);
-    assert.match(WORKFLOW, /DOCUMENTS\.md#what-comes-back-after-a-release/);
-    assert.match(SKILL, /WORKFLOW\.md#plain-names/);
+    const feedback = asset('workflow', 'topics', 'releases-and-feedback.md');
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    assert.match(feedback, /^## After a release$/m);
+    assert.match(SKILL, /topics\/releases-and-feedback\.md#after-a-release/);
+    assert.match(contracts, /^## What comes back after a release$/m);
+    assert.match(feedback, /document-contracts\.md#what-comes-back-after-a-release/);
+    assert.match(SKILL, /topics\/plain-names\.md#plain-names/);
     assert.match(SKILL, /\(FEEDBACK-RECORD-FORMAT\.md\)/);
     assert.match(SKILL, /templates\/feedback-record\.md/);
   });
 
   it('is named by the skills it hands to, and by the release', () => {
-    assert.match(asset('skills', 'release', 'SKILL.md'), /`learn-from-production` reads what came back/);
-    assert.match(asset('skills', 'investigate-defect', 'SKILL.md'), /a finding of the feedback record \(`learn-from-production`\)[\s\S]*a count of reports is not a cause/);
+    assert.match(asset('skills', 'release', 'SKILL.md'), /\[?`learn-from-production`(?:\]\([^)]+\))? reads what came back/);
+    assert.match(asset('skills', 'investigate-defect', 'SKILL.md'), /a finding of the feedback record \(\[?`learn-from-production`(?:\]\([^)]+\))?\)[\s\S]*a count of reports is not a cause/);
     assert.match(asset('skills', 'new-feature', 'SKILL.md'), /What they asked for is one possible answer, not the requirement/);
     assert.match(asset('skills', 'to-decision-table', 'SKILL.md'), /a decision in force stays in force until that person changes it/);
   });
@@ -241,18 +243,21 @@ describe('the learn-from-production skill', () => {
 
 describe('the workflow contract after a release', () => {
   it('names the six steps of the skill, in order', () => {
-    const section = /## After a release\n([\s\S]*?)\n## /.exec(WORKFLOW)[1];
+    const feedback = asset('workflow', 'topics', 'releases-and-feedback.md');
+    const section = /## After a release\n([\s\S]*)$/.exec(feedback)[1];
     const inContract = [...section.matchAll(/^\| (\d)\. ([^|]+?) \|/gm)].map((match) => match[2]);
     const inSkill = [...SKILL.matchAll(/^## \d\. (.+)$/gm)].map((match) => match[1]);
     assert.deepEqual(inContract, inSkill);
   });
 
   it('says where each kind of finding goes, in the documents contract', () => {
-    const section = /## What comes back after a release\n([\s\S]*?)\n## /.exec(DOCUMENTS)[1];
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    const planning = asset('workflow', 'topics', 'feature-planning.md');
+    const section = /## What comes back after a release\n([\s\S]*)$/.exec(contracts)[1];
     for (const kind of KINDS.filter((kind) => !FOR_THE_OWNER_ONLY.includes(kind))) assert.match(section, new RegExp(`\\| \`${kind}\` \\|`), kind);
     assert.match(section, /\| Feedback record \|.*\| `feedback` \| `learn-from-production` \| `docs\/feedback\.md` \|/);
     assert.match(DOCUMENTS, /\| What came back from real use: .* \| Feedback record, until the finding has a home \|/);
-    assert.match(WORKFLOW, /- \*\*feedback\*\* — what came back from real use, counted\. A finding is evidence, not a requirement/);
+    assert.match(planning, /- \*\*feedback\*\* — what came back from real use, counted\. A finding is evidence, not a requirement/);
   });
 });
 
@@ -333,6 +338,6 @@ describe('a feedback record in a project', () => {
     const without = CONFIG.replace(/  feedback:[\s\S]*$/, '');
     const guide = renderMemoryBlock(buildContext(root, parseConfig(without)));
     assert.doesNotMatch(guide, /Not written yet here:.*feedback record/);
-    assert.match(guide, /`What are users telling us\?` \/ `Did the release work\?`/);
+    assert.match(guide, /`Here is the feedback` \/ `Did the release work\?`/);
   });
 });

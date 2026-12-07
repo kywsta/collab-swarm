@@ -98,22 +98,23 @@ describe('release', () => {
   });
 
   it('links only to places that exist', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
-    assert.match(workflow, /^## Releases$/m);
-    assert.match(workflow, /^## Code repositories$/m);
-    assert.match(SKILL, /WORKFLOW\.md#releases/);
-    assert.match(SKILL, /WORKFLOW\.md#code-repositories/);
+    const releases = asset('workflow', 'topics', 'releases-and-feedback.md');
+    const repos = asset('workflow', 'topics', 'rule-sets-and-repositories.md');
+    assert.match(releases, /^## Releases$/m);
+    assert.match(repos, /^## Code repositories$/m);
+    assert.match(SKILL, /topics\/releases-and-feedback\.md#releases/);
+    assert.match(SKILL, /topics\/rule-sets-and-repositories\.md#code-repositories/);
     for (const name of ['to-decision-table', 'open-pull-request', 'wizard']) {
       assert.match(SKILL, new RegExp('`' + name + '`'), name);
       assert.ok(existsSync(join(ASSETS, 'skills', name, 'SKILL.md')), name);
     }
-    assert.match(asset('skills', 'open-pull-request', 'SKILL.md'), /A release is made with the `release` skill, when the user asks for one/);
+    assert.match(asset('skills', 'open-pull-request', 'SKILL.md'), /A release is made with the \[?`release`(?:\]\([^)]+\))? skill, when the user asks for one/);
   });
 
   it('is named in every agent guide', () => {
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
     assert.match(block, /`Release <version>` \/ `What would the next release contain\?`/);
-    assert.match(block, /never publishes a package or deploys without a yes for that step/);
+    assert.match(block, /publish\/deploy only on yes/);
   });
 
   it('is installed by init, and leaves the guard holding', () => {

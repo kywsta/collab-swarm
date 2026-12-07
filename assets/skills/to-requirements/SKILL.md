@@ -1,11 +1,12 @@
 ---
 name: to-requirements
-description: Create a feature requirements file from the project's configured sources of truth — business and product requirements, design indexes, API contracts, the entity relationship document, domain vocabulary and the decision table.
+description: Write feature requirements grounded in configured sources of truth.
+disable-model-invocation: true
 ---
 
 # Write Feature Requirements
 
-Write product behaviour into one readable `requirements.md`. Read the [workflow contract](../../workflow/WORKFLOW.md) and [requirements format](REQUIREMENTS-FORMAT.md). When invoked by `deliver-change`, it owns plan status.
+Write product behaviour into one readable `requirements.md`. Read the [workflow contract](../../workflow/topics/feature-planning.md#sources-of-truth) and [requirements format](REQUIREMENTS-FORMAT.md). When invoked by `deliver-change`, it owns plan status.
 
 ## 1. Gather feature sources
 
@@ -13,7 +14,7 @@ Read `collab-swarm.yml` first: `sources:` declares which kinds of truth this pro
 
 - **business** — find the business rules and requirements the feature must obey, and cite each by its identifier.
 - **product** — find the requested feature and cite the file and heading.
-- **data** — find the entities the feature reads or writes in the entity relationship document, and cite each entity heading. An entity or a field the feature needs and the document lacks is added with `to-entity-relationships` before the plan relies on it.
+- **data** — find the entities the feature reads or writes in the entity relationship document, and cite each entity heading. An entity or a field the feature needs and the document lacks is added with [`to-entity-relationships`](../to-entity-relationships/SKILL.md) before the plan relies on it.
 - **design** — search the index for every matching screen, component and node reference. Cite the index path, matching rows, and the references UI work will need. An index is a map, not the design: open the linked node when visual or interaction detail matters and the connector is available, and mark detail unverified when it is not.
 - **api** — inspect the operations this feature works with, in the contract file or in the connected server when the contract is exposed that way. List each operation and where it came from, marking the ones this feature adds when the source is `owned`.
 - **domain** — use the project's own words in stories, criteria and names. Add a term there before inventing one.
@@ -21,7 +22,7 @@ Read `collab-swarm.yml` first: `sources:` declares which kinds of truth this pro
 
 When the feature needs an operation no contract offers, `owned:` on that source decides which reading applies:
 
-- **read** (the default) — the contract belongs to someone else, so this is a **gate**, not an open product question: record it under `Constraints and open questions` with the shape the feature will build against, so `to-tickets` can plan the stand-in slice and one deferred connection ticket. It never stops planning.
+- **read** (the default) — the contract belongs to someone else, so this is a **gate**, not an open product question: record it under `Constraints and open questions` with the shape the feature will build against, so [`to-tickets`](../to-tickets/SKILL.md) can plan the stand-in slice and one deferred connection ticket. It never stops planning.
 - **owned** — this repository defines the contract, so the missing operation *is* the work: record it under data and integrations as an operation this feature defines, with the shape it will have, cited to the contract file it will land in. No gate, no stand-in, no deferred ticket, and nobody to wait for.
 
 A project that declares no sources plans from the user's request and the existing code and tests, and says so in the Sources section.
@@ -49,6 +50,6 @@ Done when a developer can explain what to build, which designs to open, which op
 
 ## 3. Hand back
 
-Write `<plans>/<feature-slug>/requirements.md`. Report readiness and any blocking questions to `deliver-change` in [plain names](../../workflow/WORKFLOW.md#plain-names): each question as the question itself, each source as its heading, each gate as what it waits for and who owns it. `deliver-change` records the plan stage and status. Run `npx collab-swarm validate`.
+Write `<plans>/<feature-slug>/requirements.md`. Report readiness and any blocking questions to `deliver-change` in [plain names](../../workflow/topics/plain-names.md#plain-names): each question as the question itself, each source as its heading, each gate as what it waits for and who owns it. `deliver-change` records the plan stage and status. Run `npx collab-swarm validate`.
 
 Done when the file validates and contains no unresolved placeholder or implicit product decision.

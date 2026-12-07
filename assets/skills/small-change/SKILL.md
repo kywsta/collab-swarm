@@ -1,11 +1,11 @@
 ---
 name: small-change
-description: Make a small, bounded change — a fix, a tweak, a copy or config change — without a full feature plan, when the user asks for one directly and it fits in a single ticket. States a short contract, asks whether to record it, builds test-first, and reviews the diff against that contract.
+description: Deliver a small bounded fix, tweak, or config change without a full plan. Use when a change fits one ticket.
 ---
 
 # Small Change
 
-Deliver one small change without requirements, specification and tickets. The change still has a contract — what changes, why, and how a reviewer knows it is right — because `code-review` judges a diff against one; it is just short, and the user decides whether it is committed. Read the [workflow contract](../../workflow/WORKFLOW.md#small-changes).
+Deliver one small change without requirements, specification and tickets. The change still has a contract — what changes, why, and how a reviewer knows it is right — because [`code-review`](../code-review/SKILL.md) judges a diff against one; it is just short, and the user decides whether it is committed. Read the [workflow contract](../../workflow/topics/small-and-maintenance.md#small-changes).
 
 A small change is not on the delivery board: it claims no row and is never offered by `whats-next`.
 
@@ -21,9 +21,9 @@ It is small only when every one of these holds:
 - it changes no behaviour that no source describes, or only behaviour the user has just stated exactly and a source does not contradict;
 - it needs no new secret, external permission, destructive migration, or operation another team owes;
 - it does not continue an open feature plan — work that belongs to a plan under `<plans>/` goes to `deliver-change`;
-- it adds no new [seam](../../workflow/WORKFLOW.md#rule-sets) and nothing the repository's rule set says otherwise — read its `STACK.md` and the rules for the files it touches. A change that needs either is decided in a specification.
+- it adds no new [seam](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) and nothing the repository's rule set says otherwise — read its `STACK.md` and the rules for the files it touches. A change that needs either is decided in a specification.
 
-When one fails, say which in [plain names](../../workflow/WORKFLOW.md#plain-names) and hand the request to `deliver-change`, or to `new-feature` when no source describes the behaviour. Do not start a plan the user did not ask for.
+When one fails, say which in [plain names](../../workflow/topics/plain-names.md#plain-names) and hand the request to `deliver-change`, or to `new-feature` when no source describes the behaviour. Do not start a plan the user did not ask for.
 
 Done when the change is confirmed small, or handed off with the reason.
 
@@ -43,7 +43,7 @@ Done when the user has confirmed the contract and said whether to record it.
 
 ## 3. Open the change
 
-Record the current Git SHA as the review base before any code change. In a [hub](../../workflow/WORKFLOW.md#code-repositories), a small change is made in one code repository: record that repository's SHA, and its name as `repository:` when the change is recorded; run its checks with `--repo <name>`.
+Record the current Git SHA as the review base before any code change. In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), a small change is made in one code repository: record that repository's SHA, and its name as `repository:` when the change is recorded; run its checks with `--repo <name>`.
 
 When the user chose to record, create `<plans>/<change-slug>/change.md` from the [change template](../../workflow/templates/change.md), with `status: in-progress` and the base SHA, and run `npx collab-swarm validate`. Use a readable kebab-case slug that names the outcome, not a sequence number. When the user chose not to, keep the contract and base SHA in the conversation.
 
@@ -53,9 +53,9 @@ Done when the change has a stable review base and, if recorded, a valid `change.
 
 ## 4. Build it
 
-Use `tdd` for each changed behaviour, and the installed pack's router when it has one, exactly as `implement` would for a one-ticket plan. Documentation, generated output, mechanical configuration, and visual-only changes may skip a new failing test when the contract's **Tests** says why.
+Use [`tdd`](../tdd/SKILL.md) for each changed behaviour, and the installed pack's router when it has one, exactly as [`implement`](../implement/SKILL.md) would for a one-ticket plan. Documentation, generated output, mechanical configuration, and visual-only changes may skip a new failing test when the contract's **Tests** says why.
 
-Run the [project checks](../../workflow/WORKFLOW.md#project-checks) with a focused path:
+Run the [project checks](../../workflow/topics/delivery-loop.md#project-checks) with a focused path:
 
 ```bash
 npx collab-swarm check --focus <test path>
@@ -83,6 +83,6 @@ Done when no blocking finding remains and the full check set passes.
 
 When recorded, set `status: complete` in `change.md` and run `npx collab-swarm validate`. When not, put the contract's what and why in the commit message or pull request body, so the reason survives the conversation.
 
-Report, in [plain names](../../workflow/WORKFLOW.md#plain-names), the delivered behaviour, the tests and checks run, the review outcome, advisory follow-ups, and any commit, merge or deployment action still owned by the user.
+Report, in [plain names](../../workflow/topics/plain-names.md#plain-names), the delivered behaviour, the tests and checks run, the review outcome, advisory follow-ups, and any commit, merge or deployment action still owned by the user.
 
 Done when the change is implemented, reviewed against its contract, verified, and accurately reported.

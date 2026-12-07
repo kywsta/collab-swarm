@@ -14,6 +14,7 @@ import {
 import { Git } from '../core/git.js';
 import { Register } from '../core/register.js';
 import { askOptions, describePack, offerChecks, record } from '../attach.js';
+import { askModels, parseModelSpec } from './models.js';
 import { parseSelections } from '../options.js';
 import { bundledPacks, corePack, resolvePack, type Pack } from '../packs.js';
 import { applySync, planSync } from '../sync.js';
@@ -337,6 +338,13 @@ export async function run(args: Args): Promise<number> {
   if (existing && !force) {
     const nested = findRoot(root);
     if (nested === root) {
+      if (args.flags.has('models')) {
+        throw new CliError(
+          `${CONFIG_FILE} already exists, so \`init --models\` was not applied.`,
+          64,
+          'Run `npx collab-swarm models --preset <name>` to update model routing, or pass `--force` to re-initialize.',
+        );
+      }
       info(`${CONFIG_FILE} already exists. Applying it instead of starting over.`);
       return applyAndReport(root, parseConfig(existing), args);
     }
@@ -443,6 +451,21 @@ export async function run(args: Args): Promise<number> {
     sources.decisions = { label: DECISION_TABLE.label, paths: [DECISION_TABLE.path], use: DECISION_TABLE.use };
   }
 
+  const modelsFlag = flagString(args, 'models');
+  let models = { ...DEFAULT_CONFIG.models };
+  if (args.flags.has('models') && modelsFlag === null) {
+    throw new CliError(
+      'Missing value for `--models`.',
+      64,
+      'Pass a preset (balanced, frugal, inherit) or role=model pairs (for example: --models balanced).',
+    );
+  }
+  if (modelsFlag !== null) {
+    models = parseModelSpec(modelsFlag);
+  } else if (!assumeYes && chosenTargets.includes('claude') && interactive()) {
+    models = await askModels(models, 'balanced');
+  }
+
   const config: Config = {
     ...DEFAULT_CONFIG,
     project: projectName,
@@ -456,6 +479,7 @@ export async function run(args: Args): Promise<number> {
       branchPrefix: 'feat/',
     },
     repositories: Object.fromEntries(repositories.map((repository) => [repository.name, repository])),
+    models,
   };
 
   const stack = await chooseStackSkills(root, config, args, assumeYes);

@@ -1,6 +1,7 @@
 ---
 name: competing-drafts
-description: Have two or three agents draft the same shape alone, and a judge that wrote none of them compare the drafts, before the user chooses. Use when more than one shape meets what is settled and the shape is expensive to change later — a data model, the operations of an API contract, the map of surfaces, the architecture of a feature — and the user has said yes to the cost.
+description: Have independent agents draft an open design and an anonymous judge compare them.
+disable-model-invocation: true
 ---
 
 # Competing Drafts
@@ -44,11 +45,11 @@ Ask three questions. Offer competing drafts when the answer to all three is yes.
 
 | The shape | The skill that offers it, and where |
 | --- | --- |
-| The entities of a data model and how they belong together | `to-entity-relationships`, before the overview is shown |
-| The operations of an API contract that others build against | `to-api-contract`, before the operations are shown |
-| The map of surfaces, or the layout of a main surface | `to-design-brief`, before the map is shown |
-| The architecture of a feature that crosses modules or repositories | `to-spec`, in the design step |
-| The interface of a module that many will call | `codebase-design`, with [its leans for an interface](../codebase-design/DESIGN-IT-TWICE.md) |
+| The entities of a data model and how they belong together | [`to-entity-relationships`](../to-entity-relationships/SKILL.md), before the overview is shown |
+| The operations of an API contract that others build against | [`to-api-contract`](../to-api-contract/SKILL.md), before the operations are shown |
+| The map of surfaces, or the layout of a main surface | [`to-design-brief`](../to-design-brief/SKILL.md), before the map is shown |
+| The architecture of a feature that crosses modules or repositories | [`to-spec`](../to-spec/SKILL.md), in the design step |
+| The interface of a module that many will call | [`codebase-design`](../codebase-design/SKILL.md), with [its leans for an interface](../codebase-design/DESIGN-IT-TWICE.md) |
 
 Drafts do not compete over:
 
@@ -143,7 +144,7 @@ You are a drafter. Your brief is <folder>/brief.md. Your rules are in
 - **For a specification**, you write the chosen shape into it. While the drafts compete, the plan stays at the stage before the specification. Then hold what you wrote against the decision row and the base, line by line, as a document is held against its note. The row's `Applies to` names the feature by its slug in the delivery plan, not the specification: the plan's folder is deleted when the history is compacted.
 - **Nothing that was fixed is changed by a draft.** A draft that showed a fixed line to be wrong is a question for the user, and a decision first.
 - **Delete the folder when the result is written and held against the note**, in the same change. Until then the note may name places in the drafts. The drafts that were left live on in the decision row, and nowhere else. `npx collab-swarm upkeep` lists the comparisons that still wait.
-- **The review still comes.** The judge compared shapes. `review-documents` judges the document, and `code-review` the code.
+- **The review still comes.** The judge compared shapes. `review-documents` judges the document, and [`code-review`](../code-review/SKILL.md) the code.
 
 ## When it does not go as planned
 

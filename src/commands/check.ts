@@ -106,6 +106,7 @@ export async function run(args: Args): Promise<number> {
   }
 
   const ci = flagBool(args, 'ci');
+  const compact = flagBool(args, 'compact');
   const only = list(flagString(args, 'only'));
   const skip = list(flagString(args, 'skip'));
   const repos = list(flagString(args, 'repo'));
@@ -147,12 +148,35 @@ export async function run(args: Args): Promise<number> {
   for (const { group, check } of plan) {
     const command = commandFor(check, { focus, ci });
     const label = group.repository === null ? check.name : `${group.repository} · ${check.name}`;
-    out(`\n${style.bold(`== ${label}`)} ${style.dim(command)}`);
-    const result = spawnSync(command, { cwd: group.cwd, shell: true, stdio: 'inherit' });
-    if (result.status !== 0) {
+    if (!compact) {
+      out(`\n${style.bold(`== ${label}`)} ${style.dim(command)}`);
+      const result = spawnSync(command, { cwd: group.cwd, shell: true, stdio: 'inherit' });
+      if (result.status !== 0) {
+        fail(`Check "${label}" failed${result.status === null ? '' : ` with exit code ${result.status}`}.`);
+        return result.status ?? 1;
+      }
+      continue;
+    }
+    const stepStarted = Date.now();
+    const result = spawnSync(command, {
+      cwd: group.cwd,
+      shell: true,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    const stepSeconds = ((Date.now() - stepStarted) / 1000).toFixed(1);
+    if (result.error || result.status !== 0) {
+      out(`\n${style.bold(`== ${label}`)} ${style.dim(command)}`);
+      const combined = [result.stdout ?? '', result.stderr ?? ''].filter(Boolean).join('\n').trim();
+      if (combined) out(trimFailureOutput(combined));
+      if (result.error) {
+        fail(`Check "${label}" could not finish: ${result.error.message}.`);
+        return 1;
+      }
       fail(`Check "${label}" failed${result.status === null ? '' : ` with exit code ${result.status}`}.`);
       return result.status ?? 1;
     }
+    ok(`${label} (${stepSeconds}s)`);
   }
 
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
@@ -161,6 +185,14 @@ export async function run(args: Args): Promise<number> {
     warn(`Skipped the checks of "${group.repository}": ${group.unavailable}`);
   }
   return 0;
+}
+
+/** Keeps only the last `maxLines` lines of a failing check output so context stays bounded. */
+export function trimFailureOutput(output: string, maxLines = 80): string {
+  const lines = output.replace(/\r\n/g, '\n').split('\n');
+  if (lines.length <= maxLines) return output;
+  const omitted = lines.length - maxLines;
+  return [`... (${omitted} earlier line(s) omitted; re-run without --compact for full output)`, ...lines.slice(-maxLines)].join('\n');
 }
 
 /** Picks the focused, CI or default variant and substitutes `{path}`. */

@@ -109,6 +109,30 @@ export interface TeamConfig {
 export const MERGE_METHODS = ['merge-commit', 'squash', 'rebase'] as const;
 export type MergeMethod = (typeof MERGE_METHODS)[number];
 
+/**
+ * Optional model assignments for semantic sub-agent roles.
+ *
+ * Emitted into `.claude/agents/*.md` frontmatter (`model:`), allowing routine
+ * reading and checking to run on faster, lower-cost models while keeping deep
+ * judgement on stronger models.
+ */
+export interface ModelsConfig {
+  /** Model for read-only readers such as `source-reader` (for example `haiku`). */
+  reader: string | null;
+  /** Model for read-only document checkers (for example `sonnet`). */
+  checker: string | null;
+  /** Model for comparison judges such as `draft-judge` (for example `opus`). */
+  judge: string | null;
+}
+
+/** Optional per-role command overrides for `npx collab-swarm run`. */
+export interface RunCommandsConfig {
+  /** Command template for maker steps (plan, implement, repair, pull-request, answer, merge). */
+  maker: string | null;
+  /** Command template for checker steps (review, verify). */
+  checker: string | null;
+}
+
 export interface RunConfig {
   /**
    * The command that starts one agent for one step, with `{prompt}` where the
@@ -117,6 +141,8 @@ export interface RunConfig {
    * agent can carry it out.
    */
   command: string | null;
+  /** Optional per-role command overrides so maker and checker steps can use different models. */
+  commands?: RunCommandsConfig;
   /** Whether a finished plan waits for a person before any code is written. */
   approvePlan: 'ask' | 'auto';
   /** Whether a complete feature waits for a person before its branch is pushed and a pull request is opened. */
@@ -158,6 +184,8 @@ export interface Config {
   packOptions: Record<string, Selections>;
   /** The document review team's settings; empty until `review-documents` first asks. */
   team: TeamConfig;
+  /** Optional semantic role model routing for emitted sub-agents. */
+  models: ModelsConfig;
   /** The delivery loop's settings. */
   run: RunConfig;
   /**
@@ -190,6 +218,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
+  models: { reader: null, checker: null, judge: null },
   run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
   upkeep: [],
 };
@@ -284,12 +313,25 @@ function parseTeam(raw: unknown): TeamConfig {
   };
 }
 
+function parseModels(raw: unknown): ModelsConfig {
+  const models = asDict(raw) ?? {};
+  return {
+    reader: asString(models.reader),
+    checker: asString(models.checker),
+    judge: asString(models.judge),
+  };
+}
+
 function parseRun(raw: unknown): RunConfig {
   const run = asDict(raw) ?? {};
+  const commands = asDict(run.commands) ?? {};
+  const maker = asString(commands.maker);
+  const checker = asString(commands.checker);
   const approve = asDict(run.approve) ?? {};
   const rounds = typeof run.maxRounds === 'number' && run.maxRounds >= 1 ? Math.floor(run.maxRounds) : DEFAULT_CONFIG.run.maxRounds;
   return {
     command: asString(run.command),
+    ...(maker !== null || checker !== null ? { commands: { maker, checker } } : {}),
     approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
     approvePullRequest: asString(approve.pullRequest) === 'auto' ? 'auto' : 'ask',
     approveReplies: asString(approve.replies) === 'auto' ? 'auto' : 'ask',
@@ -298,6 +340,10 @@ function parseRun(raw: unknown): RunConfig {
     maxRounds: rounds,
   };
 }
+
+/** True when any semantic sub-agent model override is configured. */
+export const modelsConfigured = (models: ModelsConfig) =>
+  models.reader !== null || models.checker !== null || models.judge !== null;
 
 /** True when the project has told the review team anything about itself. */
 export const teamConfigured = (team: TeamConfig) =>
@@ -326,6 +372,7 @@ export function parseConfig(text: string): Config {
     packs: asStringList(raw.packs),
     packOptions: parsePackOptions(raw.packOptions),
     team: parseTeam(raw.team),
+    models: parseModels(raw.models),
     run: parseRun(raw.run),
     upkeep: parseChecks(raw.upkeep),
   };
@@ -395,16 +442,35 @@ export function serializeConfig(config: Config): string {
     };
   }
 
+  if (modelsConfigured(config.models)) {
+    body.models = {
+      ...(config.models.reader !== null ? { reader: config.models.reader } : {}),
+      ...(config.models.checker !== null ? { checker: config.models.checker } : {}),
+      ...(config.models.judge !== null ? { judge: config.models.judge } : {}),
+    };
+  }
+
   const run = config.run;
+  const runCommands = {
+    ...(run.commands?.maker ? { maker: run.commands.maker } : {}),
+    ...(run.commands?.checker ? { checker: run.commands.checker } : {}),
+  };
   const approve = {
     ...(run.approvePlan !== 'ask' ? { plan: run.approvePlan } : {}),
     ...(run.approvePullRequest !== 'ask' ? { pullRequest: run.approvePullRequest } : {}),
     ...(run.approveReplies !== 'ask' ? { replies: run.approveReplies } : {}),
     ...(run.approveMerge !== 'ask' ? { merge: run.approveMerge } : {}),
   };
-  if (run.command !== null || Object.keys(approve).length > 0 || run.mergeMethod !== null || run.maxRounds !== DEFAULT_CONFIG.run.maxRounds) {
+  if (
+    run.command !== null ||
+    Object.keys(runCommands).length > 0 ||
+    Object.keys(approve).length > 0 ||
+    run.mergeMethod !== null ||
+    run.maxRounds !== DEFAULT_CONFIG.run.maxRounds
+  ) {
     body.run = {
       ...(run.command !== null ? { command: run.command } : {}),
+      ...(Object.keys(runCommands).length > 0 ? { commands: runCommands } : {}),
       ...(Object.keys(approve).length > 0 ? { approve } : {}),
       ...(run.mergeMethod !== null ? { mergeMethod: run.mergeMethod } : {}),
       ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),

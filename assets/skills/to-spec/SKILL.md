@@ -1,15 +1,16 @@
 ---
 name: to-spec
-description: Turn a feature requirements file into a technical specification with explicit architecture, data, lifecycle, failure, interface, and test decisions for the current codebase.
+description: Turn feature requirements into a technical specification and test plan.
+disable-model-invocation: true
 ---
 
 # Write Feature Specification
 
-Read the [workflow contract](../../workflow/WORKFLOW.md), [specification format](SPEC-FORMAT.md), `requirements.md`, the relevant source contracts, and the current code and tests.
+Read the [workflow contract](../../workflow/topics/feature-planning.md#specification), [specification format](SPEC-FORMAT.md), `requirements.md`, the relevant source contracts, and the current code and tests.
 
 ## 1. Verify the requirements
 
-Confirm that the feature description, stories, acceptance criteria, interfaces, operations, and open questions are coherent. Return unresolved product behaviour to `to-requirements`.
+Confirm that the feature description, stories, acceptance criteria, interfaces, operations, and open questions are coherent. Return unresolved product behaviour to [`to-requirements`](../to-requirements/SKILL.md).
 
 Done when technical design can proceed without guessing product intent.
 
@@ -19,17 +20,17 @@ Prefer the deep modules and boundaries the codebase already has over new ones. R
 
 For an operation the requirements recorded as missing, map the types and the deterministic stand-in to the shape the feature will build against, including its error cases.
 
-In a [hub](../../workflow/WORKFLOW.md#code-repositories), read the code of each repository the feature may touch, and decide which of them it does touch. Name them under `Architecture and domain`, with what each one gains, and report them to `deliver-change`, which records them in `plan.yml`. A contract crossing two of them — the endpoint one serves and another calls — is designed once, here, for both sides.
+In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), read the code of each repository the feature may touch, and decide which of them it does touch. Name them under `Architecture and domain`, with what each one gains, and report them to `deliver-change`, which records them in `plan.yml`. A contract crossing two of them — the endpoint one serves and another calls — is designed once, here, for both sides.
 
 Decide only relevant concerns: domain rules and interfaces, data and integration mapping, the dependency graph and lifetimes, state and concurrency, failure behaviour, interface composition and interaction, security, observability, performance, accessibility, localization, compatibility, migration, and rollback.
 
-Consult `codebase-design` as a reference when a public interface remains genuinely unsettled; it is a vocabulary, not a stage. Where more than one architecture meets the requirements, and the feature crosses modules or repositories, offer [competing drafts](../competing-drafts/SKILL.md) before you decide, and before you draw an architecture of your own: two or three drafters each draw `Architecture and domain` alone, a judge that drew none of them compares the drafts, and the user chooses. Start it only on the user's yes. In a run without a person, do not start it: decide, and say in your report that the architecture was not compared. Use descriptive headings and names; do not create decision or seam numbers.
+Consult [`codebase-design`](../codebase-design/SKILL.md) as a reference when a public interface remains genuinely unsettled; it is a vocabulary, not a stage. Where more than one architecture meets the requirements, and the feature crosses modules or repositories, offer [competing drafts](../competing-drafts/SKILL.md) before you decide, and before you draw an architecture of your own: two or three drafters each draw `Architecture and domain` alone, a judge that drew none of them compares the drafts, and the user chooses. Start it only on the user's yes. In a run without a person, do not start it: decide, and say in your report that the architecture was not compared. Use descriptive headings and names; do not create decision or seam numbers.
 
 Then review the feature's **scenarios** for structure the plain form handles badly: one behaviour with several variants today (payment providers, notification channels), the same conditional dispatch repeated across modules, an object with a lifecycle of states, a slow or failing collaborator to isolate. For each:
 
 - Use the pattern or convention the rule set lists for that case — the same case, not one that merely looks like it — including the shapes its rules fix, such as how a refusal is returned. Where it lists a port for time or I/O, a new collaborator of that kind takes the same form.
-- Add a new [seam](../../workflow/WORKFLOW.md#rule-sets) — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — only when the requirements give it a second real case now, or name one coming in a planned feature. A test double is not a second case. A case that may come one day gets the plain form, and the specification says what would justify the seam later.
-- Do nothing the rule set says otherwise — a `Not used here` line, a layer rule, a rule's invariant — unless the feature genuinely needs it. Then it is a [departure](../../workflow/WORKFLOW.md#rule-sets): write it under `Departures from the rule set` as a question for the user, whose answer becomes a change to the rule set.
+- Add a new [seam](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) — a place built so behaviour can vary by substitution: an abstraction others implement or override, a layer, a registry, a setting or flag that selects between behaviours — only when the requirements give it a second real case now, or name one coming in a planned feature. A test double is not a second case. A case that may come one day gets the plain form, and the specification says what would justify the seam later.
+- Do nothing the rule set says otherwise — a `Not used here` line, a layer rule, a rule's invariant — unless the feature genuinely needs it. Then it is a [departure](../../workflow/topics/rule-sets-and-repositories.md#rule-sets): write it under `Departures from the rule set` as a question for the user, whose answer becomes a change to the rule set.
 
 Record under `Architecture and domain` each seam the feature adds, with the case that earns it; each module other modules will import; each seam it considered and left out, with what would justify it later; and `Departures from the rule set`, or "None". A new entry in a pattern the rule set lists — another job handler, another table owner — is not an addition: list it in a line as within the rule set.
 

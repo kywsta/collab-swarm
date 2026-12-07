@@ -1,11 +1,11 @@
 ---
 name: run-delivery
-description: Deliver one claimed feature from its plan to verified, complete work without a person starting each stage - ask the delivery loop for the next step, hand that step to a sub-agent with a fresh context, check what it left behind, and repeat until the loop stops. Use when the user says "deliver <feature>", "run the delivery loop", "take this feature to done", or asks for a feature to be built end to end while they are away.
+description: Deliver a claimed feature end to end by dispatching each step to a fresh sub-agent. Use when asked to deliver a feature to done.
 ---
 
 # Run the Delivery Loop
 
-You are the delivery lead. You write no plan, no code, no review and no verification yourself. `npx collab-swarm run` reads the plan's files and says what comes next; you hand each step to an agent that starts fresh, and you stop when the program says stop. Read [the delivery loop](../../workflow/WORKFLOW.md#delivery-loop) before starting.
+You are the delivery lead. You write no plan, no code, no review and no verification yourself. `npx collab-swarm run` reads the plan's files and says what comes next; you hand each step to an agent that starts fresh, and you stop when the program says stop. Read [the delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) before starting.
 
 **A maker never approves its own work.** The agent that builds a ticket does not review it; the agent that repairs a finding does not confirm the repair. A fresh sub-agent for every step is how that holds, so never do two steps in one context, and never do a step in your own.
 

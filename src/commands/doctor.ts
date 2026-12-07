@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { VERSION, type Args } from '../cli.js';
 import { PROGRAM } from '../util/program.js';
-import { CONFIG_FILE, inRoot, loadConfig } from '../config.js';
+import { CONFIG_FILE, inRoot, loadConfig, modelsConfigured } from '../config.js';
+import { HEALTHY_TOKEN_BUDGET, measureContextBudget } from '../core/budget.js';
 import { behindBy } from '../core/freshness.js';
 import { Git } from '../core/git.js';
 import { PUBLISHED_FIX, describePublished, groupPublished, publishedPackages } from '../core/published.js';
@@ -158,6 +159,33 @@ export async function run(_args: Args): Promise<number> {
   }
   if (drifted.length > 0) {
     say('warn', `${drifted.length} managed file(s) edited locally: ${drifted.map((file) => file.path).join(', ')}`);
+  }
+
+  const budget = measureContextBudget(plan);
+  const guideLabel = budget.guidePath ?? 'guide';
+  const breakdown =
+    `${guideLabel} ~${budget.guideTokens}, ` +
+    `${budget.activeSkills} auto-invoked skill(s) ~${budget.skillDescriptionTokens}, ` +
+    `${budget.alwaysOnRules} always-on rule(s) ~${budget.alwaysOnRuleTokens}`;
+  if (budget.status === 'ok') {
+    say('ok', `Always-loaded context: ~${budget.totalTokens} tokens (${breakdown})`);
+  } else {
+    say(
+      'warn',
+      `Always-loaded context is heavy: ~${budget.totalTokens} tokens (healthy ceiling: ${HEALTHY_TOKEN_BUDGET}; ${breakdown})`,
+      'Trim long skill descriptions, set disable-model-invocation: true on manual skills, or scope rules with paths:.',
+    );
+  }
+
+  if (modelsConfigured(config.models) || config.run.commands?.maker || config.run.commands?.checker) {
+    const routes = [
+      ...(config.models.reader ? [`reader=${config.models.reader}`] : []),
+      ...(config.models.checker ? [`checker=${config.models.checker}`] : []),
+      ...(config.models.judge ? [`judge=${config.models.judge}`] : []),
+      ...(config.run.commands?.maker ? ['run.maker=custom'] : []),
+      ...(config.run.commands?.checker ? ['run.checker=custom'] : []),
+    ];
+    say('ok', `Model routing: ${routes.join(', ')}`);
   }
 
   if (config.checks.length === 0) {

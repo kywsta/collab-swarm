@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Improve the structure of code that is already delivered, without changing what it does. Use when the user asks to clean up, simplify or restructure an area, asks what should be refactored, or when the same code keeps costing time in feature after feature. Finds candidates with evidence from the history and the rule set, proposes a ranked list, and changes only what the user agrees, in small steps under tests it does not edit.
+description: Find evidence-backed structural cleanup candidates and refactor under unchanged tests. Use when asked to clean up or refactor code.
 ---
 
 # Refactor
@@ -9,7 +9,7 @@ A refactoring changes how the code is built and leaves what it does exactly as i
 
 Two things make a refactoring safe, and this skill holds to both. Tests that pass before and after, and that were not edited in between, show that behaviour is the same. Evidence that the structure has a cost shows that the change is worth its risk. Without the first it is a rewrite; without the second it is taste.
 
-Read the [Refactoring section of the workflow contract](../../workflow/WORKFLOW.md#refactoring) before starting. Use the vocabulary of `codebase-design` for modules and interfaces.
+Read the [Refactoring section of the workflow contract](../../workflow/topics/small-and-maintenance.md#refactoring) before starting. Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) for modules and interfaces.
 
 Run the project checks as `npx collab-swarm check --ci` everywhere in this skill. That form checks the format and rewrites no file, so no line changes that a step did not touch.
 
@@ -48,13 +48,13 @@ A candidate is a place where the structure has a cost. Two kinds of evidence cou
 | Files that change together again and again | Commits that touch the same set of files | Shotgun Surgery: one piece of knowledge lives in several places |
 | The same logic in more than one place | Search for the shape of the code, not only its text | Duplicated Code |
 | Code that nothing calls | Search for every caller: in code, tests, configuration, documents, and text that builds a name | Dead code |
-| A seam with one case | The [workflow contract's meaning of a seam](../../workflow/WORKFLOW.md#rule-sets) | Speculative Generality: a layer nobody needed |
-| Code that goes against the rule set or the agent guide | The rules for those files | The code is behind, or the rule is wrong: say which you think, and `to-rules` decides a rule |
+| A seam with one case | The [workflow contract's meaning of a seam](../../workflow/topics/rule-sets-and-repositories.md#rule-sets) | Speculative Generality: a layer nobody needed |
+| Code that goes against the rule set or the agent guide | The rules for those files | The code is behind, or the rule is wrong: say which you think, and [`to-rules`](../to-rules/SKILL.md) decides a rule |
 | A name that differs from the domain vocabulary | The vocabulary file | Mysterious Name |
 | A follow-up that a review already named | Advisory findings in `review.md` files and in the delivery history | A checker has judged it already |
 | A row in the backlog that will change this code | The backlog | The cost comes soon |
 
-The names in the last column are the ones `code-review` uses. Use them, with the plain meaning beside each, so a finding reads the same in both places. A candidate may carry two names.
+The names in the last column are the ones [`code-review`](../code-review/SKILL.md) uses. Use them, with the plain meaning beside each, so a finding reads the same in both places. A candidate may carry two names.
 
 For copies, find out now whether they behave the same: read each one, and run the product on a few inputs that would tell them apart. A difference between copies belongs in the proposal, not in a surprise later.
 
@@ -92,7 +92,7 @@ Rank by cost and by how soon the code will be touched again, against the risk. W
 | The candidate | Goes to |
 | --- | --- |
 | Keeps every public interface, and fits one ticket | This skill, from step 4 |
-| Needs several tickets | A row in the backlog with `to-backlog`, then `deliver-change` |
+| Needs several tickets | A row in the backlog with [`to-backlog`](../to-backlog/SKILL.md), then `deliver-change` |
 | Adds or removes a seam, moves code between layers, or goes against a decision in force | A decision first, with `to-decision-table`. It is a design change. After the decision it comes back to this list |
 | Changes something other programs rely on: a public API, a stored format, a published package | A plan. It is a change in behaviour for whoever relies on it |
 | Would correct something that looks wrong | `investigate-defect`. A refactoring corrects nothing |
@@ -123,7 +123,7 @@ Find the tests that exercise the code through a public boundary. Then check that
 
 One break that is caught says nothing about the other places. Three copies need three breaks, and the difference between two copies needs a break that makes them the same.
 
-Where a break is not caught, the code is not protected. Write tests that record what the code does today: through a public boundary, and with real inputs at the edges. This is the one place where a test's expected value is taken from running the code as it is, against the `tdd` skill's usual rule: such a test records, it does not judge. Add them without changing a line of an existing test, and commit them alone, before any change to the code, so the history shows they passed on the old structure.
+Where a break is not caught, the code is not protected. Write tests that record what the code does today: through a public boundary, and with real inputs at the edges. This is the one place where a test's expected value is taken from running the code as it is, against the [`tdd`](../tdd/SKILL.md) skill's usual rule: such a test records, it does not judge. Add them without changing a line of an existing test, and commit them alone, before any change to the code, so the history shows they passed on the old structure.
 
 Record what the code does, not what it should do. When today's behaviour looks wrong, keep it, mark the test with a comment that says "recorded as it is today; not decided", write it in the list for the report, and leave the correction to `investigate-defect`.
 

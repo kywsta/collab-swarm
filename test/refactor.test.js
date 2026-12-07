@@ -94,13 +94,15 @@ describe('refactor', () => {
   });
 
   it('links only to places that exist', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
-    assert.match(workflow, /^## Refactoring$/m);
-    assert.match(workflow, /^## Rule sets$/m);
-    assert.match(workflow, /is a \[refactoring\]\(#refactoring\)/);
+    const maintenance = asset('workflow', 'topics', 'small-and-maintenance.md');
+    const rulesets = asset('workflow', 'topics', 'rule-sets-and-repositories.md');
+    const planning = asset('workflow', 'topics', 'feature-planning.md');
+    assert.match(maintenance, /^## Refactoring$/m);
+    assert.match(rulesets, /^## Rule sets$/m);
+    assert.match(planning, /is a \[refactoring\]\(small-and-maintenance\.md#refactoring\)/);
     assert.match(asset('workflow', 'ARTIFACTS.md'), /^## Small change$/m);
     assert.ok(existsSync(join(ASSETS, 'workflow', 'templates', 'change.md')));
-    assert.match(SKILL, /WORKFLOW\.md#refactoring/);
+    assert.match(SKILL, /topics\/small-and-maintenance\.md#refactoring/);
     for (const name of ['codebase-design', 'code-review', 'investigate-defect', 'small-change', 'to-backlog', 'deliver-change', 'to-decision-table', 'to-rules', 'tdd']) {
       assert.match(SKILL, new RegExp('`' + name + '`'), name);
       assert.ok(existsSync(join(ASSETS, 'skills', name, 'SKILL.md')), name);
@@ -114,10 +116,10 @@ describe('refactor', () => {
 
   it('is named in every agent guide, which counts an agreed refactoring as a contract', () => {
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
-    assert.match(block, /or is a refactoring the user agreed to from the list `refactor` proposed\. No contract, no code\./);
+    assert.match(block, /an agreed `refactor` list\./);
     assert.match(asset('skills', 'code-review', 'SKILL.md'), /For a refactoring, use the candidate the user agreed to from `refactor`/);
     assert.match(block, /`Clean up <area>` \/ `What should we refactor\?`/);
-    assert.match(block, /under tests it does not edit/);
+    assert.match(block, /unchanged tests/);
   });
 
   it('is installed by init, and leaves the guard holding', () => {

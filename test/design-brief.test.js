@@ -133,8 +133,9 @@ describe('the to-design-brief skill', () => {
   });
 
   it('links only to places that exist', () => {
-    assert.match(DOCUMENTS, /^## The design brief$/m);
-    assert.match(SKILL, /DOCUMENTS\.md#the-design-brief/);
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    assert.match(contracts, /^## The design brief$/m);
+    assert.match(SKILL, /topics\/document-contracts\.md#the-design-brief/);
     assert.match(SKILL, /DESIGN-BRIEF-FORMAT\.md#shared-rules/);
     assert.match(FORMAT, /^## Shared rules$/m);
     assert.match(SKILL, /DESIGN-BRIEF-FORMAT\.md#a-long-brief/);
@@ -210,16 +211,17 @@ describe('the design brief format and template', () => {
 
 describe('the design brief among the other documents', () => {
   it('is a document some projects add, with its own links', () => {
-    assert.match(DOCUMENTS, /Some projects add two more: \[the API contract\]\(#the-api-contract\).*\[the design brief\]\(#the-design-brief\)/);
-    assert.match(DOCUMENTS, /\| Design brief \| What does a user see and do on each surface, and what does every surface share\? \| `design` \| `to-design-brief` \|/);
-    assert.match(DOCUMENTS, /\| A surface \| The capabilities it serves \| A `Serves` line/);
-    assert.match(DOCUMENTS, /\| A product capability a person meets \| The surfaces that show it \| A `Surfaces` line/);
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    assert.match(DOCUMENTS, /\[the API contract\]\(topics\/document-contracts\.md#the-api-contract\).*\[the design brief\]\(topics\/document-contracts\.md#the-design-brief\)/);
+    assert.match(contracts, /\| Design brief \| What does a user see and do on each surface, and what does every surface share\? \| `design` \| `to-design-brief` \|/);
+    assert.match(contracts, /\| A surface \| The capabilities it serves \| A `Serves` line/);
+    assert.match(contracts, /\| A product capability a person meets \| The surfaces that show it \| A `Surfaces` line/);
     assert.match(DOCUMENTS, /\| A sentence a user reads: a message, a label, an error \| Product requirements \| The design brief, in other words \|/);
   });
 
   it('is known to the skills that write its neighbours', () => {
     assert.match(asset('skills', 'to-product-requirements', 'PRODUCT-REQUIREMENTS-FORMAT.md'), /\| `Surfaces` \| Only where the project has a \[design brief\]/);
-    assert.match(asset('skills', 'to-product-requirements', 'SKILL.md'), /a `Surfaces` line, which `to-design-brief` writes/);
+    assert.match(asset('skills', 'to-product-requirements', 'SKILL.md'), /a `Surfaces` line, which \[?`to-design-brief`/);
     assert.match(asset('skills', 'new-feature', 'SOURCE-DOCUMENTS.md'), /with the `to-design-brief` skill and in its format/);
   });
 

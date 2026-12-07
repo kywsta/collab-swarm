@@ -1,13 +1,14 @@
 ---
 name: to-design-brief
-description: Write or update the design brief — who uses the product and where, the rules every screen shares, the map of surfaces, and for each surface what the user comes to do, what they see first, every state and what a picture cannot show — as tables and diagrams in plain words. Use when a capability in the product requirements has no described screen, when a surface, a state or a shared rule changes, when designs in a design tool must be mapped to the capabilities, or when someone asks for the design specification. Each surface is linked to the capability it serves.
+description: Write or update a design brief document.
+disable-model-invocation: true
 ---
 
 # Write the Design Brief
 
 The design brief says **what a user sees and does on each surface**, and what every surface shares. The product requirements say what the product must do; the brief says how that is arranged in front of a person. Which component library draws it, and how the code is split, is decided in a feature plan's specification and the rule set.
 
-A surface is one screen, page, dialog or message a user meets. Read [how the documents connect](../../workflow/DOCUMENTS.md#the-design-brief) and the [design brief format](DESIGN-BRIEF-FORMAT.md) before writing. This skill writes documents, not code and not pictures. Nothing enters the brief that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
+A surface is one screen, page, dialog or message a user meets. Read [how the documents connect](../../workflow/topics/document-contracts.md#the-design-brief) and the [design brief format](DESIGN-BRIEF-FORMAT.md) before writing. This skill writes documents, not code and not pictures. Nothing enters the brief that the user did not confirm; a question may be recorded at any time, because a question changes no document's meaning.
 
 **Who does which step.** For a change to one or two sections, you do all five steps, with no readers, no note and no writer. For a new document, or a change to three sections or more, [the work is handed over](../handing-over/SKILL.md): readers do the reading of step 1 where it is more than you will cite, you do steps 1, 2 and 5 with the handover note, and a writer with a fresh context does steps 3 and 4. The list of step 1 then says what the readers read, and before the interview you read the list of parts in the format, so that you ask for what the document needs.
 
@@ -86,7 +87,7 @@ A state, a message or a rule that the product requirements do not have is a gap 
 | Record it | One row in the decision table for each group, with `to-decision-table` |
 | Link it | One link in the `Open questions` list of the document that has the gap |
 | Mark it | "(open, DECISION-n)" at the place in the brief that waits for it. A part that waits for a gate says "(waits for GATE-n)" |
-| Name the next step | `to-product-requirements` or `to-entity-relationships`, in the message and in the report |
+| Name the next step | [`to-product-requirements`](../to-product-requirements/SKILL.md) or [`to-entity-relationships`](../to-entity-relationships/SKILL.md), in the message and in the report |
 
 Then show the user one message, and get a clear yes before writing the detail. It holds:
 
@@ -141,7 +142,7 @@ Done when every surface on the map has a heading with its purpose, its main acti
 
 ## 4. Connect it
 
-Follow [the links every document carries](../../workflow/DOCUMENTS.md#the-design-brief):
+Follow [the links every document carries](../../workflow/topics/document-contracts.md#the-design-brief):
 
 - Under each surface, fill `Serves` with a link to every capability it serves, and `Data` with a link to every entity it shows. Where the project has an API contract, fill `Operations` with a link to each operation the surface calls.
 - Write the other direction yourself: under each capability a person meets, add a `Surfaces` line with a link to each surface.
@@ -183,7 +184,7 @@ Report in plain words:
 | **Questions** | Those still open, with who decides each and the answer you recommend |
 | **Reach** | The feature rows the change reaches |
 
-Then suggest the next action: usually the designer or the owner who must approve it, or `to-backlog` for the features it describes.
+Then suggest the next action: usually the designer or the owner who must approve it, or [`to-backlog`](../to-backlog/SKILL.md) for the features it describes.
 
 You wrote this document, so you do not judge it. Offer `review-documents` before its status becomes `Approved`: its user advocate walks every user group through every journey.
 

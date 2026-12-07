@@ -1,11 +1,12 @@
 ---
 name: compact-history
-description: Compact the project's finished work — completed feature plans, recorded small changes, superseded or abandoned plans, delivered milestones, closed gates and answered questions — into one short delivery history, and remove what it replaces. Use when the user asks to clean up, compact, archive or summarise the project history, or says the plans directory or the backlog has grown hard to read.
+description: Compact completed plans into HISTORY.md and retire delivered milestones.
+disable-model-invocation: true
 ---
 
 # Compact History
 
-Turn the pile of finished plans into one short [delivery history](../../workflow/ARTIFACTS.md#delivery-history), and clear what it replaces out of the places where live work is looked for. Read the [workflow contract](../../workflow/WORKFLOW.md#compacting-history) first: it says what compacting may touch and what it never does.
+Turn the pile of finished plans into one short [delivery history](../../workflow/ARTIFACTS.md#delivery-history), and clear what it replaces out of the places where live work is looked for. Read the [workflow contract](../../workflow/topics/small-and-maintenance.md#compacting-history) first: it says what compacting may touch and what it never does.
 
 This skill deletes files, so it is held to one standard throughout: **nothing is removed that Git cannot give back, that the board still needs, or that the user has not agreed to.** It writes no feature code and plans no feature.
 
@@ -45,7 +46,7 @@ Done when every candidate is judged superseded, delivered, dropped, or kept, and
 
 ## 3. Agree the scope
 
-Present the whole proposal in one message, in [plain names](../../workflow/WORKFLOW.md#plain-names), and ask for one answer:
+Present the whole proposal in one message, in [plain names](../../workflow/topics/plain-names.md#plain-names), and ask for one answer:
 
 - the plans and small changes to compact, grouped by milestone, with each superseded one and what replaced it;
 - the orphaned plans proposed as dropped or superseded, with why;
@@ -108,6 +109,6 @@ npx collab-swarm status --json --working-tree
 
 `validate` must pass, and `history` must show no ✗ row and none of the compacted directories. Compare `status` with the picture from step 1 — `--working-tree` reads the backlog and history as this pass left them, where plain `status` would read the default branch's and show no change at all: every row still in the backlog keeps its state, and every row removed was done. A row that changed state means something it depended on was retired; restore it before going further.
 
-Report in [plain names](../../workflow/WORKFLOW.md#plain-names): how many plans and changes were compacted and how many lines removed, which were superseded or dropped and why, where each promoted decision and fact now lives, which deferred tickets became rows, what the backlog retired, and what was kept and why. Committing and opening the pull request stay the user's call; the commit message says what was compacted, since the diff is mostly deletions.
+Report in [plain names](../../workflow/topics/plain-names.md#plain-names): how many plans and changes were compacted and how many lines removed, which were superseded or dropped and why, where each promoted decision and fact now lives, which deferred tickets became rows, what the backlog retired, and what was kept and why. Committing and opening the pull request stay the user's call; the commit message says what was compacted, since the diff is mostly deletions.
 
 Done when validation passes, the board is unchanged for every live row, and the user can see what went where without opening the history.

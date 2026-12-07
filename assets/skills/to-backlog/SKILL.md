@@ -1,11 +1,12 @@
 ---
 name: to-backlog
-description: Write or update the delivery plan the board reads — milestones, the feature register and the human gates, with every open question recorded in the decision table — from the project's business, product, data, design and API documents, ordered by dependency and cut so every lane has work on day one. Use when a project has no backlog, when product documents land or change, when the register has drifted from what is being built, or when a milestone must be resequenced.
+description: Write or reconcile the delivery plan milestones, feature register, and gates.
+disable-model-invocation: true
 ---
 
 # Write the Delivery Plan
 
-One Markdown file is the backlog every human and agent picks from, and Git is the tracker. Its path is `backlog:` in `collab-swarm.yml`. `npx collab-swarm status`, `next` and `claim` parse it, so its tables are a contract: read the [backlog format](BACKLOG-FORMAT.md) before writing, and the [workflow contract](../../workflow/WORKFLOW.md) for what a feature and a gate mean here.
+One Markdown file is the backlog every human and agent picks from, and Git is the tracker. Its path is `backlog:` in `collab-swarm.yml`. `npx collab-swarm status`, `next` and `claim` parse it, so its tables are a contract: read the [backlog format](BACKLOG-FORMAT.md) before writing, and the [workflow contract](../../workflow/topics/feature-planning.md#where-features-come-from) for what a feature and a gate mean here.
 
 This skill decides **what gets built, in what order, by whom, and what a human must do first**. It never writes feature code, and it never plans one feature in detail — a claimed row goes to `deliver-change`.
 
@@ -13,7 +14,7 @@ This skill decides **what gets built, in what order, by whom, and what a human m
 
 ## 1. Read the ground
 
-Read `collab-swarm.yml` first: `backlog`, `sources`, `lanes`, `plans`, and `repositories` when this is a [hub](../../workflow/WORKFLOW.md#code-repositories) — then each row also says, in a `Repositories` column, which code repositories its work lands in. Then read the sources it names — the business requirements, every product document, the entity relationship document, the design index, the API contract, the domain vocabulary, the decision table. A source marked `owned: true` is a contract this repository defines rather than consumes, which decides whether a gap in it becomes a gate or a row.
+Read `collab-swarm.yml` first: `backlog`, `sources`, `lanes`, `plans`, and `repositories` when this is a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories) — then each row also says, in a `Repositories` column, which code repositories its work lands in. Then read the sources it names — the business requirements, every product document, the entity relationship document, the design index, the API contract, the domain vocabulary, the decision table. A source marked `owned: true` is a contract this repository defines rather than consumes, which decides whether a gap in it becomes a gate or a row.
 
 Then read what already exists, because a register written against an empty repository invents work that is already done:
 
@@ -86,7 +87,7 @@ Updating an existing plan is a reconciliation, not a rewrite: keep every slug al
 - **In progress** — the row stays; its plan is revised by `deliver-change`, which `validate` will point at the change. Name each one and its holder in the report, so they hear it from the plan rather than at review. A row the change makes pointless is the user's call: drop it, or let it finish.
 - **Not started** — revise its title, sources, size and dependencies, resequence it, or delete it.
 
-A row whose citation no longer resolves — a document deleted or renamed, a section renumbered — has its `Sources` cell corrected whatever its state, so the next impact can still find it. A slug in the delivery history (`<plans>/HISTORY.md`) is done and never reused for new work; delivered milestones are retired by `compact-history`, not here. A row that turned out to be wrong is deleted with its reason noted in the commit message, not marked with a status column — state is derived from Git. Every row that named it in `Depends on` is updated in the same pass; `validate` reports one left behind.
+A row whose citation no longer resolves — a document deleted or renamed, a section renumbered — has its `Sources` cell corrected whatever its state, so the next impact can still find it. A slug in the delivery history (`<plans>/HISTORY.md`) is done and never reused for new work; delivered milestones are retired by [`compact-history`](../compact-history/SKILL.md), not here. A row that turned out to be wrong is deleted with its reason noted in the commit message, not marked with a status column — state is derived from Git. Every row that named it in `Depends on` is updated in the same pass; `validate` reports one left behind.
 
 The plan says **what** is being built and **who waits on whom**. How a feature is planned, implemented, reviewed and completed lives in the workflow contract; restating it here creates a second copy to keep true.
 
@@ -102,6 +103,6 @@ npx collab-swarm validate
 
 `status` is the proof: it reads the file back the way every agent will once it merges. Without `--working-tree` the board reads the backlog on the default branch, so it shows your edits only after they land there. A row missing from its output has a malformed table or sits under no milestone heading; a row blocked for a reason you did not intend has a gate, decision or dependency cell that says more than you meant.
 
-Report in [plain names](../../workflow/WORKFLOW.md#plain-names): the milestones and what each demonstrates, how many rows each lane can start now, the gates that hold work up with what each waits for and who owns it, the questions still to be answered, and the hand-offs between lanes. Ids trail in parentheses; the sentence must still make sense without them.
+Report in [plain names](../../workflow/topics/plain-names.md#plain-names): the milestones and what each demonstrates, how many rows each lane can start now, the gates that hold work up with what each waits for and who owns it, the questions still to be answered, and the hand-offs between lanes. Ids trail in parentheses; the sentence must still make sense without them.
 
 Done when `status` lists every row in the intended state, `validate` passes, and the user can see what the swarm will pick up next without opening the file.

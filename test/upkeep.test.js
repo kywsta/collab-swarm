@@ -246,8 +246,8 @@ describe('upkeep', () => {
     const text = readFileSync(join(ASSETS, 'skills', 'upkeep', 'SKILL.md'), 'utf8');
     assert.match(text, /Never upgrade a major version here/);
     assert.match(text, /Tell the user at once, in the first line of the report/);
-    assert.match(text, /WORKFLOW\.md#guard-hooks-and-upkeep/);
-    assert.match(readFileSync(join(ASSETS, 'workflow', 'WORKFLOW.md'), 'utf8'), /^## Guard, hooks and upkeep$/m);
+    assert.match(text, /topics\/rule-sets-and-repositories\.md#guard-hooks-and-upkeep/);
+    assert.match(readFileSync(join(ASSETS, 'workflow', 'topics', 'rule-sets-and-repositories.md'), 'utf8'), /^## Guard, hooks and upkeep$/m);
   });
 
   it('is named in every agent guide, with the rule that a hook is not skipped', () => {

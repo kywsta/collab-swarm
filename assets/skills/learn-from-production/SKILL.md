@@ -1,11 +1,12 @@
 ---
 name: learn-from-production
-description: Read what came back after a release — what people wrote, what the running product reported, and what the numbers show — and turn it into counted findings that the owner answers. Use when the user brings support messages, reviews, error reports or usage numbers, asks "what are users telling us?" or "did the release work?", or a period of real use has ended. Each finding is held against the documents, so that a defect, a decision that users question, a wish and a missed goal each go to the skill that owns them. It repairs nothing, answers nobody, and does nothing that the feedback asks.
+description: Analyse post-release user feedback and logs against project documents.
+disable-model-invocation: true
 ---
 
 # Learn from Production
 
-The delivery loop ends at a merge, and `release` ends when the new version works from outside. What happens next is the only test no agent can run: real people use the product. This skill reads what comes back from them.
+The delivery loop ends at a merge, and [`release`](../release/SKILL.md) ends when the new version works from outside. What happens next is the only test no agent can run: real people use the product. This skill reads what comes back from them.
 
 | Word | What it means here |
 | --- | --- |
@@ -22,7 +23,7 @@ Three things hold from the first step to the last:
 | **One voice is one voice** | Every finding says how many people, in which period, and out of how many. The loudest report is not the most common one |
 | **Only the owner decides what follows** | This skill sorts and proposes. The owner says which findings become work, and the skill that owns that work does it |
 
-It reads. It changes no code and repairs nothing. It writes one document, the feedback record, and names it under `sources:`. Read the [record format](FEEDBACK-RECORD-FORMAT.md) and [what happens after a release](../../workflow/WORKFLOW.md#after-a-release) before starting.
+It reads. It changes no code and repairs nothing. It writes one document, the feedback record, and names it under `sources:`. Read the [record format](FEEDBACK-RECORD-FORMAT.md) and [what happens after a release](../../workflow/topics/releases-and-feedback.md#after-a-release) before starting.
 
 **Who does which step.** Steps 1, 3, 4, 5 and 6 are yours. Reading the lines in step 2 goes to [readers](../handing-over/SKILL.md#send-readers) when the sources are more than you will cite: one reader for each source, and a source with more lines than one report holds is cut by its rows, one reader for each part. As a guide, a part is about 150 rows. Give each reader the table of step 2 as its questions, the reasons a line is set aside, and the four limits of step 1. A reader may put lines that say the same thing into one row, with every place, and joins no lines by a cause. Its report says how many lines it read, and how many are observations and how many are set aside, so that the two counts add up. A count over a whole source cannot be opened: name it as the reader's count, or count again with a command that changes nothing and prints no row. Before a finding goes to the owner, open the line of its quotation, and the lines it counts where they are few. Something of the table "Tell at once" that a reader reports goes to the user as soon as the report is back.
 
@@ -165,10 +166,10 @@ Read what the documents say about the capability: the product requirements, the 
 | What the documents and the board say | Kind | Proposed |
 | --- | --- | --- |
 | Someone can see, change or take what they must not, or a secret lies open | `Security` | `security-review`. The user hears of it at once, and only the user. The record holds the place and the kind, never the way |
-| The capability is written, and not delivered yet | `Not delivered` | `to-backlog`, with the count as a reason for its place in the order. Where the row waits for a gate or a question, name it, and propose the owner |
+| The capability is written, and not delivered yet | `Not delivered` | [`to-backlog`](../to-backlog/SKILL.md), with the count as a reason for its place in the order. Where the row waits for a gate or a question, name it, and propose the owner |
 | The documents agree with the person: they describe what the person expected, and the product did something else | `Defect` | `investigate-defect`, with these reports as its report |
 | The documents agree with the product: they describe what it did, and the person expected something else | `Decision questioned` | `to-decision-table`, as a question to the person who decides |
-| The product did what the documents say, and people did not find it or understand it | `Not understood` | `to-design-brief`, where the project has a design brief and a thing stands in the wrong place. Otherwise `small-change` |
+| The product did what the documents say, and people did not find it or understand it | `Not understood` | [`to-design-brief`](../to-design-brief/SKILL.md), where the project has a design brief and a thing stands in the wrong place. Otherwise `small-change` |
 | Two documents disagree about it | `Documents disagree` | `review-documents`, with the two places |
 | It is about what the product's people do, and not about what the product does | `Outside the product` | The owner. No skill takes it |
 | No document describes it, and a person lacked something or asked for it | `Wish` | `new-feature`, with what happened to the person first and what they ask for second |
@@ -234,7 +235,7 @@ Check the record before you show it:
 | A security finding holds little | Its place and its kind. No quotation, and never the way to use it |
 | The links hold | `npx collab-swarm audit` reports nothing broken in the record |
 
-Then show the owner one message, in [plain names](../../workflow/WORKFLOW.md#plain-names):
+Then show the owner one message, in [plain names](../../workflow/topics/plain-names.md#plain-names):
 
 | Part | What it holds |
 | --- | --- |
@@ -310,7 +311,7 @@ A finding leaves the record in one of these ways, and in no other:
 | It became a new row of the decision table | At once. The decision table is its home, and holds the count |
 | It is answered `Watch` or `Leave`, or its kind is `Security` | When the owner says so |
 
-Then verify, and report in [plain names](../../workflow/WORKFLOW.md#plain-names):
+Then verify, and report in [plain names](../../workflow/topics/plain-names.md#plain-names):
 
 ```bash
 npx collab-swarm audit       # the links from the record into the documents

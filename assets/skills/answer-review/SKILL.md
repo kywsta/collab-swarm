@@ -1,6 +1,6 @@
 ---
 name: answer-review
-description: Answer the comments reviewers left on a feature's pull request. Use when the delivery loop asks for it, or when the user asks to answer, address or respond to a review. Reads each comment that waits, repairs what it agrees with test-first, pushes without rewriting history, and replies where the comment was written, saying that an agent wrote the reply. It never resolves a comment, dismisses a review or merges.
+description: Read open pull request review comments, fix agreed issues test-first, and reply as an agent. Use when asked to answer pull request comments.
 ---
 
 # Answer a Review
@@ -9,7 +9,7 @@ A reviewer is a checker who did not build the feature. This skill is the maker's
 
 Every reply here is written under the user's name and is read by another person. So each reply says that an agent wrote it, says only what was done, and can be checked against a commit.
 
-Read the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop) in the workflow contract before starting.
+Read the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) in the workflow contract before starting.
 
 ## 1. Read the comments that wait
 
@@ -62,7 +62,7 @@ Done when every comment has one row, and you have told nobody anything yet.
 Take the repairs one at a time:
 
 1. When the cause is not plain from the comment, find it first with `investigate-defect`, steps 2 to 5.
-2. Write the test that fails, with the `tdd` skill's rules, then the change that makes it pass. When an earlier commit changed a test so that it passes, put the test back first and see it fail.
+2. Write the test that fails, with the [`tdd`](../tdd/SKILL.md) skill's rules, then the change that makes it pass. When an earlier commit changed a test so that it passes, put the test back first and see it fail.
 3. Run the project checks with `npx collab-swarm check`.
 4. Commit, one commit for each comment where the changes can be kept apart, with a message that says what changed.
 

@@ -121,7 +121,7 @@ Two people and four agent sessions on one repository will, by default, plan the 
 
 Targets that read the same directory share one copy of the payload, so picking five agents does not write five copies of every skill.
 
-Your `AGENTS.md` and `CLAUDE.md` are **merged, not overwritten**: only the block between `<!-- collab-swarm:start -->` and `<!-- collab-swarm:end -->` is managed, and everything you write around it survives every upgrade. The block carries the workflow, the golden rules, your sources of truth, and the readability rules.
+Your `AGENTS.md` and `CLAUDE.md` are **merged, not overwritten**: only the block between `<!-- collab-swarm:start -->` and `<!-- collab-swarm:end -->` is managed, and everything you write around it survives every upgrade. The block is kept concise to protect your per-turn token budget — carrying the workflow router, the golden rules, your sources of truth, and the readability rules — while internal stage and manual skills use `disable-model-invocation: true` so they cost zero context until invoked.
 
 ### Readability rules for every agent
 
@@ -185,18 +185,20 @@ packs: []
 | `checks` | The commands a person, an agent and the build pipeline all run | [1](docs/guide/01-set-up.md#make-the-checks-run) |
 | `git` | The remote, the default branch and the claim prefix | [5](docs/guide/05-plan-the-backlog.md#read-the-board-and-claim-a-row) |
 | `repositories` | A hub's code repositories, each with its own default branch and checks | [10](docs/guide/10-work-across-repositories.md) |
-| `run` | The command that starts one agent, the four approval gates, the merge method and the round limit | [6](docs/guide/06-deliver-a-feature.md#run-it-without-a-session-open) |
+| `run` | The command (or per-role `commands.maker` / `commands.checker`) that starts one agent, the four approval gates, the merge method and the round limit | [6](docs/guide/06-deliver-a-feature.md#run-it-without-a-session-open) |
+| `models` | Optional model routing (`reader`, `checker`, `judge`) emitted into `.claude/agents/*.md` so routine reading runs on faster, lower-cost models | [1](docs/guide/01-set-up.md) |
 | `team` | What the document checkers are told: the field, its evidence, and where the users are described | [4](docs/guide/04-review-the-documents.md#tell-the-checkers-about-your-project) |
 | `upkeep` | Your stack's own commands for what goes stale, such as outdated dependencies | [11](docs/guide/11-keep-it-healthy.md#upkeep) |
 | `packs` | Optional baselines and the answers to their questions | [9](docs/guide/09-rule-sets-and-packs.md#packs-an-optional-starting-point) |
 
-The workflow itself is two files installed with the skills: [`WORKFLOW.md`](assets/workflow/WORKFLOW.md), the contract for planning and delivering a feature, and [`DOCUMENTS.md`](assets/workflow/DOCUMENTS.md), the contract for the project's documents.
+The workflow contract is installed beside the skills as a compact index ([`WORKFLOW.md`](assets/workflow/WORKFLOW.md)) and core document map ([`DOCUMENTS.md`](assets/workflow/DOCUMENTS.md)), backed by focused topic files under [`assets/workflow/topics/`](assets/workflow/topics/) so each skill loads only the sections it needs.
 
 ## Commands
 
 ```bash
-npx collab-swarm init                    # install into this repository
-npx collab-swarm sync [--check|--force]  # re-apply after an upgrade; --check fails the build when stale
+npx collab-swarm init [--models balanced] # install into this repository (optional model routing preset)
+npx collab-swarm sync [--check|--force]   # re-apply after an upgrade; --check fails the build when stale
+npx collab-swarm models [--preset balanced|frugal|inherit] # configure sub-agent and run model routing, then sync
 npx collab-swarm rules [<name>]           # each rule set, and whether it has fallen behind its code; --record after research
 npx collab-swarm add <pack> [--repo <n>] # attach a pack as a baseline: a default pack, an npm package, or a path
 npx collab-swarm pack list               # the default packs shipped with collab-swarm

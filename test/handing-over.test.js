@@ -291,9 +291,10 @@ describe('what sync installs for handing work over', () => {
   });
 
   it('names the roles in the documents contract, before the review', () => {
-    assert.match(DOCUMENTS, /^## Who reads, who writes, who judges$/m);
-    assert.ok(DOCUMENTS.indexOf('## Who reads, who writes, who judges') < DOCUMENTS.indexOf('## Review before approval'));
-    for (const who of ['A reader', 'The lead', 'A writer', 'The review team', 'The owner']) assert.match(DOCUMENTS, new RegExp(`\\| ${who} \\|`), who);
+    const review = asset('workflow', 'topics', 'document-review.md');
+    assert.match(review, /^## Who reads, who writes, who judges$/m);
+    assert.ok(review.indexOf('## Who reads, who writes, who judges') < review.indexOf('## Review before approval'));
+    for (const who of ['A reader', 'The lead', 'A writer', 'The review team', 'The owner']) assert.match(review, new RegExp(`\\| ${who} \\|`), who);
   });
 });
 

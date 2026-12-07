@@ -1,6 +1,7 @@
 ---
 name: map-codebase
-description: Write down what a product that already has code does today — every way in, what each lets a person or a program do, the rules the code enforces, the data it holds, and each place where the code, its tests and its own documents disagree — as a map of observations, then put each line to the owner. Use when a repository has code and no documents, when an area that no document describes is about to be changed, when a team takes over a product, or when someone asks "what does this code do?" about more than one feature. It writes no requirement and changes no code. The document skills write what the owner confirmed.
+description: Document what existing undocumented code does today into a codebase map.
+disable-model-invocation: true
 ---
 
 # Map an Existing Codebase
@@ -15,7 +16,7 @@ This skill writes down **what the code does today**, and puts each line to the o
 | **The code never shows why** | A reason is written only where something states it: a commit message, a comment, a document. It is quoted, with its place |
 | **Only the owner turns an observation into a requirement** | Nothing goes from the code into the business requirements, the product requirements or the decision table until a person has said that it is wanted |
 
-It reads. It changes no code and repairs nothing. It writes one document, the map, and names it under `sources:` so that every agent reads it. Read the [map format](CODEBASE-MAP-FORMAT.md) and [how the documents connect](../../workflow/DOCUMENTS.md#a-product-built-before-its-documents) before starting.
+It reads. It changes no code and repairs nothing. It writes one document, the map, and names it under `sources:` so that every agent reads it. Read the [map format](CODEBASE-MAP-FORMAT.md) and [how the documents connect](../../workflow/topics/document-contracts.md#a-product-built-before-its-documents) before starting.
 
 **Who does which step.** Steps 1, 2, 4, 5 and 6 are yours. The count of step 2 is the frame of the whole map, so you make it yourself, with a search or a command that changes nothing where you can. Following the ways in, in step 3, goes to [readers](../handing-over/SKILL.md#send-readers) when it is more than you will cite: one reader for each area, given the ways in of that area, their places, and the table of step 3 as its questions. A reader reads, and runs nothing of the product, so a row from its report has the proof `Read` or `Named`. `Tested` and `Tried` are yours: you run the tests and the local copy. Open the place of every row that becomes a question in step 4, and of every rule with a number, and read the lines around it. A row that you did not open keeps the reader's proof, and `What was read` says how many rows came from readers and were not opened. The map is its own handover between sessions: it says which areas are still one row, and the next pass reads it first.
 
@@ -190,7 +191,7 @@ Then show the owner one message:
 | **What was read** | The scope, the commit, and the counts: ways in, rows, and how many rows have each proof. What was not read or run, and why |
 | **What the product does today** | The areas as a diagram, and under it one line for each area with how many things and how many rules it has. The rows themselves are in the map |
 | **Questions the code raises** | Each as one row: its identifier, what the code does, what disagrees, the two readings, and where the evidence leans. The detail stays in the map |
-| **What only a person knows** | What no code can show: who answers for the product, why it exists, whom it is for, what it is not for. It is named here and asked by `to-business-requirements` |
+| **What only a person knows** | What no code can show: who answers for the product, why it exists, whom it is for, what it is not for. It is named here and asked by [`to-business-requirements`](../to-business-requirements/SKILL.md) |
 | **How to answer** | The five answers below, and the three rules for them |
 
 Where nobody is named as the owner, the map's header says "Not named yet", and who answers for the product is the first line of what only a person knows.
@@ -239,7 +240,7 @@ Then hand over. To hand over is to name the skill and the rows it gets, in the m
 | `Unused` | `small-change` where removing it fits one ticket, and `new-feature` where it does not. Removing code is a change like any other, and this skill removes nothing |
 | A document of the repository that an answer shows to be old, such as a README | `small-change` |
 | A security matter | `security-review`, for that area |
-| How the code is built | `to-rules`, when the repository has no rule set |
+| How the code is built | [`to-rules`](../to-rules/SKILL.md), when the repository has no rule set |
 
 A row that goes to a repair, a feature or an investigation says so after its answer: "Next: `small-change`". The map then holds the handover, and a later session finds it there.
 
@@ -262,7 +263,7 @@ When a document skill has written a row, come back to the map: set the row's ans
 - **The map is true for its commit.** Before a plan relies on a row, look at what changed in the row's files since then, and map that area again where it moved.
 - **A finished map is removed.** When every row is `Written`, or ended as a repair, a feature row or a question, delete the file and take `map` out of `sources:` in the same commit. Every fact then has its home, and Git keeps the map.
 
-Then verify, and report in [plain names](../../workflow/WORKFLOW.md#plain-names):
+Then verify, and report in [plain names](../../workflow/topics/plain-names.md#plain-names):
 
 ```bash
 npx collab-swarm audit       # the links from the map into the documents

@@ -85,12 +85,14 @@ describe('investigate-defect', () => {
   });
 
   it('links only to places that exist', () => {
-    const workflow = asset('workflow', 'WORKFLOW.md');
-    assert.match(workflow, /^## Defects$/m);
-    assert.match(workflow, /^## Project checks$/m);
-    assert.match(workflow, /^## Delivery loop$/m);
-    assert.match(SKILL, /WORKFLOW\.md#defects/);
-    assert.match(workflow, /is a \[defect\]\(#defects\)/);
+    const maintenance = asset('workflow', 'topics', 'small-and-maintenance.md');
+    const planning = asset('workflow', 'topics', 'feature-planning.md');
+    const loop = asset('workflow', 'topics', 'delivery-loop.md');
+    assert.match(maintenance, /^## Defects$/m);
+    assert.match(loop, /^## Project checks$/m);
+    assert.match(loop, /^## Delivery loop$/m);
+    assert.match(SKILL, /topics\/small-and-maintenance\.md#defects/);
+    assert.match(planning, /is a \[defect\]\(small-and-maintenance\.md#defects\)/);
     for (const name of ['small-change', 'deliver-change', 'to-backlog', 'to-decision-table', 'review-documents', 'new-feature', 'tdd']) {
       assert.match(SKILL, new RegExp('`' + name + '`'), name);
       assert.ok(existsSync(join(ASSETS, 'skills', name, 'SKILL.md')), name);
@@ -104,9 +106,8 @@ describe('investigate-defect', () => {
 
   it('is named in every agent guide', () => {
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
-    assert.match(block, /`<X> is broken` \/ `<X> gives the wrong result`/);
-    assert.match(block, /says so when the "defect" is what was decided/);
-    assert.match(block, /proposes no fix for a problem it did not see/);
+    assert.match(block, /`<X> is broken`/);
+    assert.match(block, /`investigate-defect`: reproduce and prove with failing test/);
   });
 
   it('is installed by init, and leaves the guard holding', () => {

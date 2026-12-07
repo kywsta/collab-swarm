@@ -1,6 +1,6 @@
 ---
 name: to-decision-table
-description: Record, answer, replace or look up a decision in the project's decision table — the one file that lists every decision made and every question still open, whether business, product, data or architecture. Use when a question comes up that the documents do not answer, when the user or a stakeholder decides something, when an architecture decision that is hard to reverse is made, when a decision changes an earlier one, when someone asks what is decided about a topic, or when decisions are scattered across other documents or architecture decision records and need one home.
+description: Add, answer, replace, or look up a row in the project decision table and update affected documents. Use for recording or checking decisions.
 ---
 
 # Keep the Decision Table
@@ -54,10 +54,10 @@ Done when the row is in the right table, has every cell filled or deliberately e
 
 ## 4. Connect the decision to the documents
 
-A decision changes what a document says. Follow [the change order](../../workflow/DOCUMENTS.md#when-something-changes):
+A decision changes what a document says. Follow [the change order](../../workflow/topics/document-review.md#when-something-changes):
 
-1. Find every section the decision changes: in the business requirements, the product requirements, the entity relationship document, and the delivery plan. For an architecture decision, also find the lines it changes in the rule set's `STACK.md`, and propose `to-rules` for them.
-2. Update each section with the skill that owns the document (`to-business-requirements`, `to-product-requirements`, `to-entity-relationships`, `to-backlog`), and cite the decision identifier in the changed sentence.
+1. Find every section the decision changes: in the business requirements, the product requirements, the entity relationship document, and the delivery plan. For an architecture decision, also find the lines it changes in the rule set's `STACK.md`, and propose [`to-rules`](../to-rules/SKILL.md) for them.
+2. Update each section with the skill that owns the document ([`to-business-requirements`](../to-business-requirements/SKILL.md), [`to-product-requirements`](../to-product-requirements/SKILL.md), [`to-entity-relationships`](../to-entity-relationships/SKILL.md), [`to-backlog`](../to-backlog/SKILL.md)), and cite the decision identifier in the changed sentence.
 3. Fill the row's `Applies to` cell with one link per changed section.
 
 A decision that changes no document says `No document change` in `Applies to`, with the reason in `Why`. A decision that changed several sections is worth a `review-documents` pass over them: a change can be right in each document and wrong between them.

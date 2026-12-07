@@ -71,8 +71,11 @@ ${style.bold('Usage')}
   ${PROGRAM} <command> [options]
 
 ${style.bold('Set up')}
-  init                     Install the workflow into this repository
+  init [--models <preset>] Install the workflow into this repository
   sync [--check] [--force] Re-apply skills, rules and instructions after an upgrade
+  models [--preset <name>] Configure sub-agent and delivery-loop model routing, then sync
+        [--reader|--checker|--judge <model>]          ...set one role ("none" to inherit)
+        [--maker-command|--checker-command <command>] ...per-role commands for run
   rules [<name>]           Each repository's rule set, and whether it has fallen behind the code
         [--record]         ...note what the repository depends on now, after researching it
   add <pack...>            Attach a skill pack as a baseline: a default pack, an npm package, or a path
@@ -104,6 +107,7 @@ ${style.bold('Deliver')}
   history                  What has been delivered, and what can be compacted
   impact [--since <ref>]   Which rows and plans a change to the sources reaches
   check [--focus <path>]   Run the project's configured checks
+        [--compact]        ...summarize passing checks in one line and trim long failure logs
         [--repo <name>]    ...only those of one coordinated repository
 
 ${style.bold('Options')}
@@ -123,6 +127,8 @@ async function dispatch(args: Args): Promise<number> {
       return (await import('./commands/init.js')).run(args);
     case 'sync':
       return (await import('./commands/sync.js')).run(args);
+    case 'models':
+      return (await import('./commands/models.js')).run(args);
     case 'validate':
       return (await import('./commands/validate.js')).run(args);
     case 'run':

@@ -704,7 +704,7 @@ describe('the delivery loop in a project', () => {
     assert.match(artifacts, /^## Verification file$/m);
     assert.match(artifacts, /\| Finding \| Axis \| Severity \| Where \| Problem \| Status \|/);
     assert.match(artifacts, /\| Criterion \| How it was checked \| Evidence \| Result \|/);
-    const workflow = readFileSync(join(ASSETS, 'workflow', 'WORKFLOW.md'), 'utf8');
+    const workflow = readFileSync(join(ASSETS, 'workflow', 'topics', 'delivery-loop.md'), 'utf8');
     assert.match(workflow, /^## Delivery loop$/m);
     assert.match(readFileSync(join(ASSETS, 'skills', 'code-review', 'SKILL.md'), 'utf8'), /ARTIFACTS\.md#review-file/);
     assert.match(readFileSync(join(ASSETS, 'skills', 'verify-feature', 'SKILL.md'), 'utf8'), /Reading the code is not a check/);
@@ -718,7 +718,7 @@ describe('the delivery loop in a project', () => {
   it('tells every agent what it may do alone, and where to stop', () => {
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
     assert.match(block, /^## Working without a person$/m);
-    assert.match(block, /\| Do it without asking \| Stop and ask \|/);
+    assert.match(block, /Reversible code choices.*proceed autonomously.*stop and ask/);
     assert.match(block, /\*\*A file says it is done, not an agent\.\*\*/);
     assert.match(block, /\*\*Stop where the program stops\.\*\*/);
     assert.match(block, /`Deliver <feature>`/);

@@ -1,11 +1,12 @@
 ---
 name: to-business-requirements
-description: Write or update a business requirements document (BRD) — why the project exists, who it serves, its scope, its business rules and the requirements stakeholders approve — from interviews, mockups, meeting notes and existing material. Use when a project or product area has no business requirements yet, when a stakeholder changes a rule, a priority or the scope, or when a change request must be applied to them.
+description: Write or update a business requirements document.
+disable-model-invocation: true
 ---
 
 # Write Business Requirements
 
-The business requirements document says **why** the project exists and **what the business needs**, in words a stakeholder can approve. It names no screen, no field and no technology: how the product behaves is the product requirements document, written from this one with `to-product-requirements`.
+The business requirements document says **why** the project exists and **what the business needs**, in words a stakeholder can approve. It names no screen, no field and no technology: how the product behaves is the product requirements document, written from this one with [`to-product-requirements`](../to-product-requirements/SKILL.md).
 
 Read [how the documents connect](../../workflow/DOCUMENTS.md) and the [business requirements format](BUSINESS-REQUIREMENTS-FORMAT.md) before writing. This skill writes documents, not code, and writes nothing the user did not confirm.
 
@@ -73,7 +74,7 @@ Follow [the links every document carries](../../workflow/DOCUMENTS.md#how-the-do
 - List each open question as a link to its row in the decision table.
 - For a change, fill the decision's `Applies to` cell with a link to every section changed here.
 
-Then name what the change reaches further down. A changed or new requirement means the product requirements need an update (`to-product-requirements`), and a new business term may mean a new entity (`to-entity-relationships`).
+Then name what the change reaches further down. A changed or new requirement means the product requirements need an update (`to-product-requirements`), and a new business term may mean a new entity ([`to-entity-relationships`](../to-entity-relationships/SKILL.md)).
 
 Done when every link in the document opens the section it names, and the user has the list of documents that must follow.
 

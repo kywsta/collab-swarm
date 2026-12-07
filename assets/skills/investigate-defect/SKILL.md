@@ -1,13 +1,13 @@
 ---
 name: investigate-defect
-description: Find out why the product does something wrong, before anything is fixed. Use when the user reports a defect, an error or a wrong result and the cause is not known, when a fix did not hold, or when a failed acceptance criterion has no plain cause. Reproduces the problem, narrows it to its cause, proves the cause with a test that fails, and hands the fix to `small-change` or a plan. It does not fix what it has not reproduced.
+description: Reproduce a defect, narrow it to its root cause, and prove it with a failing test before any fix. Use when something is broken.
 ---
 
 # Investigate a Defect
 
 `small-change` fixes a problem whose cause is known. This skill finds the cause. It ends with a diagnosis a second person can repeat: the steps that show the problem, the line where right becomes wrong, and a test that fails for that reason.
 
-A fix that is written before the cause is known hides the problem in one place and leaves it in the others. So this skill changes no product code. Read the [Defects section of the workflow contract](../../workflow/WORKFLOW.md#defects) before starting.
+A fix that is written before the cause is known hides the problem in one place and leaves it in the others. So this skill changes no product code. Read the [Defects section of the workflow contract](../../workflow/topics/small-and-maintenance.md#defects) before starting.
 
 ## 1. Write down the report
 
@@ -23,7 +23,7 @@ Read `collab-swarm.yml` for the sources and the check commands. Then write the r
 
 Fill a line the reporter left empty from what you can see without changing anything: run the reported command once to read the exact words, and read the Git history for when the behaviour last changed. Mark such a line "seen in this session", so nobody takes it for the reporter's words. When what you see disagrees with the reporter, write both. Do not read the product code for causes yet: that starts in step 3.
 
-Where the report is a finding of the feedback record (`learn-from-production`), its lines are filled from the finding: the reporters' words, the versions, and the count as **How often**. Nobody has reproduced it yet, and a count of reports is not a cause.
+Where the report is a finding of the feedback record ([`learn-from-production`](../learn-from-production/SKILL.md)), its lines are filled from the finding: the reporters' words, the versions, and the count as **How often**. Nobody has reproduced it yet, and a count of reports is not a cause.
 
 As soon as **Expected** and **Happened** are known, find what the sources say. The sources are the ones `collab-swarm.yml` lists. A plan's own files are not a source: they show how a source was read. Take the first row that fits:
 
@@ -123,7 +123,7 @@ Done when the cause is one sentence with a file and a line, all three questions 
 
 ## 5. Prove it with a test that fails
 
-Write one test that fails now because of the cause, with the `tdd` skill's rules:
+Write one test that fails now because of the cause, with the [`tdd`](../tdd/SKILL.md) skill's rules:
 
 - It drives the product through a public boundary: the one the specification's test plan names for this behaviour, or else the one the reporter used.
 - Its expected value comes from the source in the report, not from what the code does.
@@ -137,7 +137,7 @@ Then show that the test and the cause belong together:
 
 A test that fails with the probe in place, or for another reason, proves nothing: repair the test.
 
-Run the full [project checks](../../workflow/WORKFLOW.md#project-checks) once with `npx collab-swarm check --ci`, which changes no file, so you know this test is the only new failure.
+Run the full [project checks](../../workflow/topics/delivery-loop.md#project-checks) once with `npx collab-swarm check --ci`, which changes no file, so you know this test is the only new failure.
 
 Leave the test in the working tree. Do not commit it alone: a commit with a failing test breaks the checks for everyone, and the test belongs in the same commit as the repair. This is the one skill that ends with a check failing and with work not committed. Say both in the report, so nobody takes it for finished work.
 
@@ -169,7 +169,7 @@ Then choose where the repair goes:
 | What you found | Where it goes |
 | --- | --- |
 | One cause, and the repair fits one ticket | `small-change`. The contract's **Why** is the cause, and its acceptance criteria include the steps from step 2 |
-| The repair needs several tickets, a new seam, a migration, or the same mistake is in many places | `deliver-change`, or a row in the backlog with `to-backlog` |
+| The repair needs several tickets, a new seam, a migration, or the same mistake is in many places | `deliver-change`, or a row in the backlog with [`to-backlog`](../to-backlog/SKILL.md) |
 | The defect is in a feature whose plan is still open: the stage in its `plan.yml` is not `complete` | That plan. Tell its coordinator; do not open a small change beside it |
 | The cause is outside the repository: a dependency, a service, the configuration, the data | The user, with the evidence. A way around it inside the repository is a small change the user agrees to first |
 | The defect has already written wrong data | The user, in the first line of the report. Never repair stored data yourself: the owner decides how |
@@ -181,4 +181,4 @@ Done when the user has the diagnosis, knows where the repair goes, and no produc
 
 ## Inside the delivery loop
 
-When the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop) gives you a repair and the cause is not plain, the report is already written: the row of `verification.md` or `review.md` you were given. Run steps 2 to 5. Then repair the cause inside the plan, as the loop's instructions say, and commit the test with the repair. Hand nothing to `small-change`, and set nothing to `Pass` or `Confirmed`: the checker does that.
+When the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) gives you a repair and the cause is not plain, the report is already written: the row of `verification.md` or `review.md` you were given. Run steps 2 to 5. Then repair the cause inside the plan, as the loop's instructions say, and commit the test with the repair. Hand nothing to `small-change`, and set nothing to `Pass` or `Confirmed`: the checker does that.

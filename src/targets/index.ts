@@ -83,6 +83,19 @@ const claudeSettings = (context: EmitContext) =>
           ...context.config.checks.map((check) => `Bash(${check.run.split(' ').slice(0, 2).join(' ')}:*)`),
         ].filter((value, index, all) => all.indexOf(value) === index),
       },
+      hooks: {
+        PreCompact: [
+          {
+            hooks: [
+              {
+                type: 'command',
+                command:
+                  'echo "collab-swarm: Before compacting, make sure settled answers are saved in .collab-swarm/handover/ and current ticket/plan state is written to plan.yml. Resume from disk after compaction."',
+              },
+            ],
+          },
+        ],
+      },
     },
     null,
     2,
@@ -104,7 +117,13 @@ function agentFiles(context: EmitContext, dir: string, skillRoot: string): Emiss
     .filter(({ agent, pack }) => installed.get(agent.skill)?.pack === pack.name)
     .map(({ agent }) => {
       const brief = `${skillRoot}/${agent.skill}/${agent.brief}`;
-      const front = toYaml({ name: agent.name, description: agent.description, tools: 'Read, Grep, Glob' }).trimEnd();
+      const model = context.config.models?.[agent.kind] ?? null;
+      const front = toYaml({
+        name: agent.name,
+        description: agent.description,
+        tools: 'Read, Grep, Glob',
+        ...(model ? { model } : {}),
+      }).trimEnd();
       const body =
         agent.kind === 'reader'
           ? [

@@ -1,13 +1,13 @@
 ---
 name: security-review
-description: Review a diff, an area or a whole repository for what lets someone see, change or take what they must not. Runs during feature review when the diff touches sign-in, permissions, money, personal data, input from outside, secrets, configuration or dependencies, and when the user asks whether something is safe. Checks the code against what the project's own documents say each role must never be able to do, proves each finding with a path an attacker can take, and reports. It repairs nothing, and never tries anything against a system that is not a local copy.
+description: Review a diff or area for concrete exploit paths against roles, data, and money rules. Use when asked if code or a feature is safe.
 ---
 
 # Security Review
 
 A code review asks whether the code does what it should. This review asks what the code lets someone do that it should not. It starts from the project's own promises: what each role must never be able to do, who may see which data, and where the money goes. Each promise is a claim, and each claim is followed through the code.
 
-You review code you did not write. It **reports**; it does not repair. Findings go back as `blocking` or `advisory`, in the shape `code-review` uses. Read the shared [review and completion contract](../../workflow/WORKFLOW.md#review-and-completion) before starting.
+You review code you did not write. It **reports**; it does not repair. Findings go back as `blocking` or `advisory`, in the shape [`code-review`](../code-review/SKILL.md) uses. Read the shared [review and completion contract](../../workflow/topics/delivery-loop.md#review-and-completion) before starting.
 
 This is a review by reading the code and trying a local copy of the product. It is not a test by attack, and it does not replace one for a product that holds money or personal data. Say so in the report.
 
@@ -136,7 +136,7 @@ Each finding goes to one place. When its parts need different places, split it. 
 | A cause that is not known | `investigate-defect` |
 | A part of the product that is not built yet, such as the limits of a sign-in | Its feature row in the delivery plan |
 | A new design: another way to sign in, another way to hold a secret | A question with `to-decision-table`, then a feature row |
-| A known problem in a dependency | The `upkeep` skill's rules for it |
+| A known problem in a dependency | The [`upkeep`](../upkeep/SKILL.md) skill's rules for it |
 | A secret that was exposed | The user, first. It must be replaced by a new one where it was issued: removing it from the file does not make it secret again, and it stays in the Git history |
 | A risk the owner chooses to live with | Only the owner decides. It is a row in the decision table, with the reason and the date it is looked at again. You never accept a risk yourself |
 
@@ -155,7 +155,7 @@ Proof: <Shown | Traced | Suspected>
 Route: <where it goes>
 ```
 
-Write `Source` in [plain names](../../workflow/WORKFLOW.md#plain-names): the claim as the document writes it, never an identifier alone.
+Write `Source` in [plain names](../../workflow/topics/plain-names.md#plain-names): the claim as the document writes it, never an identifier alone.
 
 The report has these parts, in this order:
 
@@ -191,7 +191,7 @@ Three rules hold for a file that anyone can read:
 
 When the user asks for the findings as a file outside the delivery loop, use the columns of the [review file](../../workflow/ARTIFACTS.md#review-file).
 
-When the feature is delivered by the [delivery loop](../../workflow/WORKFLOW.md#delivery-loop), each finding is a row of the plan's `review.md` in that format, with `Security` in the `Axis` column. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, after following its path again.
+When the feature is delivered by the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop), each finding is a row of the plan's `review.md` in that format, with `Security` in the `Axis` column. On a second round, set each finding marked `Repaired` to `Confirmed` or back to `Open`, after following its path again.
 
 What you saw that is not a security matter, such as a missing plan or a status the documents do not allow, is one line for the code review. It is not a finding here.
 

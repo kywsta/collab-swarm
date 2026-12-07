@@ -167,9 +167,10 @@ describe('the to-api-contract skill', () => {
   });
 
   it('links only to places that exist', () => {
-    assert.match(DOCUMENTS, /^## The API contract$/m);
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    assert.match(contracts, /^## The API contract$/m);
     assert.match(DOCUMENTS, /^## The shape every document shares$/m);
-    assert.match(SKILL, /DOCUMENTS\.md#the-api-contract/);
+    assert.match(SKILL, /topics\/document-contracts\.md#the-api-contract/);
     assert.match(SKILL, /\(API-CONTRACT-FORMAT\.md\)/);
     assert.match(FORMAT, /DOCUMENTS\.md#the-shape-every-document-shares/);
     assert.ok(existsSync(join(ASSETS, 'workflow', 'templates', 'api-contract.md')));
@@ -258,18 +259,19 @@ describe('the API contract format and template', () => {
 
 describe('the API contract among the other documents', () => {
   it('is a document some projects add, which a project without callers leaves out', () => {
-    assert.match(DOCUMENTS, /Some projects add two more: \[the API contract\]\(#the-api-contract\), where programs talk to each other/);
-    assert.match(DOCUMENTS, /that is a shape, not an omission/);
-    assert.match(DOCUMENTS, /\| API contract \| What may one program ask of another, what comes back, and what can go wrong\? \| `api` \| `to-api-contract` \|/);
-    assert.match(DOCUMENTS, /\| An operation \| The capabilities it carries \| A `Serves` line/);
-    assert.match(DOCUMENTS, /\| A product capability that crosses the wire \| The operations that carry it \| An `Operations` line/);
+    const contracts = asset('workflow', 'topics', 'document-contracts.md');
+    assert.match(DOCUMENTS, /\[the API contract\]\(topics\/document-contracts\.md#the-api-contract\)/);
+    assert.match(contracts, /that is a shape, not an omission/);
+    assert.match(contracts, /\| API contract \| What may one program ask of another, what comes back, and what can go wrong\? \| `api` \| `to-api-contract` \|/);
+    assert.match(contracts, /\| An operation \| The capabilities it carries \| A `Serves` line/);
+    assert.match(contracts, /\| A product capability that crosses the wire \| The operations that carry it \| An `Operations` line/);
     assert.match(DOCUMENTS, /\| An error a caller reads \| Capital words joined by underscores/);
   });
 
   it('is known to the skills that write its neighbours', () => {
     assert.match(asset('skills', 'to-product-requirements', 'PRODUCT-REQUIREMENTS-FORMAT.md'), /\| `Operations` \| Only where one program asks another for something/);
-    assert.match(asset('skills', 'to-product-requirements', 'SKILL.md'), /a fourth, `Operations`, which `to-api-contract` writes/);
-    assert.match(asset('skills', 'to-entity-relationships', 'SKILL.md'), /update it with `to-api-contract`: a renamed or removed field breaks a caller/);
+    assert.match(asset('skills', 'to-product-requirements', 'SKILL.md'), /a fourth, `Operations`, which \[?`to-api-contract`/);
+    assert.match(asset('skills', 'to-entity-relationships', 'SKILL.md'), /update it with \[?`to-api-contract`(?:\]\([^)]+\))?: a renamed or removed field breaks a caller/);
     assert.match(asset('skills', 'new-feature', 'SOURCE-DOCUMENTS.md'), /Write them with the `to-api-contract` skill/);
   });
 
@@ -279,6 +281,6 @@ describe('the API contract among the other documents', () => {
     assert.doesNotMatch(renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow'), /no API contract/i);
     const block = renderMemoryBlock(buildContext(tempRepo(), parseConfig('project: Demo'), '0.0.0'), '.agents/workflow');
     assert.match(block, /`Write the API contract for <service>`/);
-    assert.match(block, /a change that breaks a caller is a decision first/);
+    assert.match(block, /breaking changes need a decision/);
   });
 });
