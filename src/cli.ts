@@ -73,7 +73,7 @@ ${style.bold('Usage')}
 ${style.bold('Set up')}
   init [--models <preset>] Install the workflow into this repository
   sync [--check] [--force] Re-apply skills, rules and instructions after an upgrade
-  models [--preset <name>] Configure sub-agent and delivery-loop model routing, then sync
+  models [--target <tool>] [--preset <name>] Configure sub-agent and delivery-loop model routing, then sync
         [--reader|--checker|--judge <model>]          ...set one role ("none" to inherit)
         [--maker-command|--checker-command <command>] ...per-role commands for run
   rules [<name>]           Each repository's rule set, and whether it has fallen behind the code

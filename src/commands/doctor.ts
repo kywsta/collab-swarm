@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { VERSION, type Args } from '../cli.js';
 import { PROGRAM } from '../util/program.js';
-import { CONFIG_FILE, inRoot, loadConfig, modelsConfigured } from '../config.js';
+import { CONFIG_FILE, inRoot, loadConfig, modelsConfigured, roleModelsConfigured } from '../config.js';
 import { HEALTHY_TOKEN_BUDGET, measureContextBudget } from '../core/budget.js';
 import { behindBy } from '../core/freshness.js';
 import { Git } from '../core/git.js';
@@ -178,13 +178,20 @@ export async function run(_args: Args): Promise<number> {
   }
 
   if (modelsConfigured(config.models) || config.run.commands?.maker || config.run.commands?.checker) {
-    const routes = [
-      ...(config.models.reader ? [`reader=${config.models.reader}`] : []),
-      ...(config.models.checker ? [`checker=${config.models.checker}`] : []),
-      ...(config.models.judge ? [`judge=${config.models.judge}`] : []),
-      ...(config.run.commands?.maker ? ['run.maker=custom'] : []),
-      ...(config.run.commands?.checker ? ['run.checker=custom'] : []),
-    ];
+    const formatRoles = (roles: { reader: string | null; checker: string | null; judge: string | null }) =>
+      [
+        ...(roles.reader ? [`reader=${roles.reader}`] : []),
+        ...(roles.checker ? [`checker=${roles.checker}`] : []),
+        ...(roles.judge ? [`judge=${roles.judge}`] : []),
+      ].join(', ');
+    const routes: string[] = [];
+    if (roleModelsConfigured(config.models)) routes.push(formatRoles(config.models));
+    for (const [targetId, roles] of Object.entries(config.models.targets)) {
+      if (!roleModelsConfigured(roles)) continue;
+      routes.push(`${targetId}(${formatRoles(roles)})`);
+    }
+    if (config.run.commands?.maker) routes.push('run.maker=custom');
+    if (config.run.commands?.checker) routes.push('run.checker=custom');
     say('ok', `Model routing: ${routes.join(', ')}`);
   }
 

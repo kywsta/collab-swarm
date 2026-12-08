@@ -152,8 +152,11 @@ repositories:
     const files = new Map(planSync(root, config, '0').files.map((file) => [file.path, file.content]));
     assert.match(files.get('.claude/rules/api-queues.md'), /paths:\n {2}- repositories\/api\/app\/Jobs\/\*\*/);
     assert.match(files.get('.cursor/rules/api-queues.mdc'), /globs: repositories\/api\/app\/Jobs\/\*\*/);
-    assert.match(files.get('CLAUDE.md'), /\| `api` \| `repositories\/api` \| `develop` \| none configured \| `\.collab-swarm\/rules\/api\/` on .* baseline \|/);
-    assert.match(files.get('CLAUDE.md'), /\| `web` \| .* \| `\.collab-swarm\/rules\/web\/` \|/);
+    // When both Claude Code and Cursor/AGENTS.md targets are active, AGENTS.md holds the full guide
+    // and CLAUDE.md delegates to it via @AGENTS.md.
+    assert.match(files.get('AGENTS.md'), /\| `api` \| `repositories\/api` \| `develop` \| none configured \| `\.collab-swarm\/rules\/api\/` on .* baseline \|/);
+    assert.match(files.get('AGENTS.md'), /\| `web` \| .* \| `\.collab-swarm\/rules\/web\/` \|/);
+    assert.match(files.get('CLAUDE.md'), /^@AGENTS\.md$/m);
   });
 
   it('reports a skill two repositories both publish, rather than letting one vanish', () => {

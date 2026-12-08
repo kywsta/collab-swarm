@@ -112,17 +112,23 @@ export type MergeMethod = (typeof MERGE_METHODS)[number];
 /**
  * Optional model assignments for semantic sub-agent roles.
  *
- * Emitted into `.claude/agents/*.md` frontmatter (`model:`), allowing routine
+ * Emitted into tool-specific sub-agent files (`.claude/agents/*.md` for Claude
+ * Code, `.agents/agents/*.md` for Google Antigravity), allowing routine
  * reading and checking to run on faster, lower-cost models while keeping deep
  * judgement on stronger models.
  */
-export interface ModelsConfig {
-  /** Model for read-only readers such as `source-reader` (for example `haiku`). */
+export interface RoleModelsConfig {
+  /** Model for read-only readers such as `source-reader`. */
   reader: string | null;
-  /** Model for read-only document checkers (for example `sonnet`). */
+  /** Model for read-only document checkers. */
   checker: string | null;
-  /** Model for comparison judges such as `draft-judge` (for example `opus`). */
+  /** Model for comparison judges such as `draft-judge`. */
   judge: string | null;
+}
+
+export interface ModelsConfig extends RoleModelsConfig {
+  /** Per-tool role model overrides keyed by target identifier (`claude`, `antigravity`, etc.). */
+  targets: Record<string, RoleModelsConfig>;
 }
 
 /** Optional per-role command overrides for `npx collab-swarm run`. */
@@ -218,7 +224,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
-  models: { reader: null, checker: null, judge: null },
+  models: { reader: null, checker: null, judge: null, targets: {} },
   run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
   upkeep: [],
 };
@@ -313,12 +319,44 @@ function parseTeam(raw: unknown): TeamConfig {
   };
 }
 
+const ROLE_MODEL_KEYS = new Set(['reader', 'checker', 'judge']);
+
+function parseRoleModels(raw: unknown): RoleModelsConfig {
+  const dict = asDict(raw) ?? {};
+  return {
+    reader: asString(dict.reader),
+    checker: asString(dict.checker),
+    judge: asString(dict.judge),
+  };
+}
+
+/** True when a single role-model map has at least one configured model. */
+export const roleModelsConfigured = (models: RoleModelsConfig) =>
+  models.reader !== null || models.checker !== null || models.judge !== null;
+
 function parseModels(raw: unknown): ModelsConfig {
   const models = asDict(raw) ?? {};
+  const targets: Record<string, RoleModelsConfig> = {};
+  for (const [key, value] of Object.entries(models)) {
+    if (ROLE_MODEL_KEYS.has(key)) continue;
+    const entry = parseRoleModels(value);
+    if (roleModelsConfigured(entry)) targets[key] = entry;
+  }
   return {
     reader: asString(models.reader),
     checker: asString(models.checker),
     judge: asString(models.judge),
+    targets,
+  };
+}
+
+/** Resolves the effective role models for one target, falling back to top-level defaults. */
+export function modelsForTarget(models: ModelsConfig, targetId: string): RoleModelsConfig {
+  const specific = models.targets[targetId];
+  return {
+    reader: specific?.reader ?? models.reader,
+    checker: specific?.checker ?? models.checker,
+    judge: specific?.judge ?? models.judge,
   };
 }
 
@@ -341,9 +379,9 @@ function parseRun(raw: unknown): RunConfig {
   };
 }
 
-/** True when any semantic sub-agent model override is configured. */
+/** True when any semantic sub-agent model override is configured (flat or per-tool). */
 export const modelsConfigured = (models: ModelsConfig) =>
-  models.reader !== null || models.checker !== null || models.judge !== null;
+  roleModelsConfigured(models) || Object.values(models.targets).some(roleModelsConfigured);
 
 /** True when the project has told the review team anything about itself. */
 export const teamConfigured = (team: TeamConfig) =>
@@ -443,10 +481,20 @@ export function serializeConfig(config: Config): string {
   }
 
   if (modelsConfigured(config.models)) {
+    const serializedTargets: Dict = {};
+    for (const [targetId, roles] of Object.entries(config.models.targets)) {
+      if (!roleModelsConfigured(roles)) continue;
+      serializedTargets[targetId] = {
+        ...(roles.reader !== null ? { reader: roles.reader } : {}),
+        ...(roles.checker !== null ? { checker: roles.checker } : {}),
+        ...(roles.judge !== null ? { judge: roles.judge } : {}),
+      };
+    }
     body.models = {
       ...(config.models.reader !== null ? { reader: config.models.reader } : {}),
       ...(config.models.checker !== null ? { checker: config.models.checker } : {}),
       ...(config.models.judge !== null ? { judge: config.models.judge } : {}),
+      ...serializedTargets,
     };
   }
 

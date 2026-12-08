@@ -1,5 +1,5 @@
 /**
- * Configures semantic sub-agent model routing (`models:`) and optional
+ * Configures semantic sub-agent model routing (`models:`) per tool and optional
  * per-role delivery-loop commands (`run.commands:`) in `collab-swarm.yml`,
  * then syncs agent files immediately.
  */
@@ -9,32 +9,69 @@ import {
   CONFIG_FILE,
   loadConfig,
   modelsConfigured,
+  modelsForTarget,
+  roleModelsConfigured,
   serializeConfig,
   type ModelsConfig,
+  type RoleModelsConfig,
   type RunCommandsConfig,
 } from '../config.js';
 import { applySync, planSync } from '../sync.js';
+import { targetIds } from '../targets/index.js';
 import { writeText } from '../util/fs.js';
 import { CliError, heading, info, ok, out, style } from '../util/log.js';
 import { input, interactive, select } from '../util/prompt.js';
 
-export const MODEL_PRESETS: Record<string, { label: string; hint: string; models: ModelsConfig }> = {
-  balanced: {
-    label: 'Balanced token saver',
-    hint: 'reader=haiku, checker=sonnet, judge=opus',
-    models: { reader: 'haiku', checker: 'sonnet', judge: 'opus' },
+export interface ModelPreset {
+  label: string;
+  hint: string;
+  models: RoleModelsConfig;
+}
+
+const EMPTY_ROLE_MODELS: RoleModelsConfig = { reader: null, checker: null, judge: null };
+
+export const TOOL_MODEL_PRESETS: Record<string, Record<string, ModelPreset>> = {
+  claude: {
+    balanced: {
+      label: 'Balanced token saver',
+      hint: 'reader=haiku, checker=sonnet, judge=opus',
+      models: { reader: 'haiku', checker: 'sonnet', judge: 'opus' },
+    },
+    frugal: {
+      label: 'Maximum savings',
+      hint: 'reader=haiku, checker=haiku, judge=sonnet',
+      models: { reader: 'haiku', checker: 'haiku', judge: 'sonnet' },
+    },
+    inherit: {
+      label: 'Inherit session model',
+      hint: 'no model overrides',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
   },
-  frugal: {
-    label: 'Maximum savings',
-    hint: 'reader=haiku, checker=haiku, judge=sonnet',
-    models: { reader: 'haiku', checker: 'haiku', judge: 'sonnet' },
-  },
-  inherit: {
-    label: 'Inherit session model',
-    hint: 'no model overrides',
-    models: { reader: null, checker: null, judge: null },
+  antigravity: {
+    balanced: {
+      label: 'Balanced Gemini 4',
+      hint: 'reader=gemini-4-hydrogen, checker=gemini-4-neon, judge=gemini-4-carbon',
+      models: { reader: 'gemini-4-hydrogen', checker: 'gemini-4-neon', judge: 'gemini-4-carbon' },
+    },
+    frugal: {
+      label: 'Maximum savings Gemini 4',
+      hint: 'reader=gemini-4-hydrogen, checker=gemini-4-hydrogen, judge=gemini-4-neon',
+      models: { reader: 'gemini-4-hydrogen', checker: 'gemini-4-hydrogen', judge: 'gemini-4-neon' },
+    },
+    inherit: {
+      label: 'Inherit session model',
+      hint: 'no model overrides',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
   },
 };
+
+/** Backwards-compatible alias for Claude Code presets. */
+export const MODEL_PRESETS = TOOL_MODEL_PRESETS.claude!;
+
+/** Targets that emit tool-specific sub-agent files with model frontmatter. */
+export const MODEL_ROUTING_TARGETS = ['claude', 'antigravity'] as const;
 
 const CLEAR_WORDS = new Set(['none', 'clear', 'inherit', 'default', '']);
 const VALID_ROLES = ['reader', 'checker', 'judge'] as const;
@@ -60,26 +97,35 @@ function requireFlagValue(args: Args, name: string): string | null {
 
 /**
  * Parses either a named preset (`balanced`, `frugal`, `inherit`, `clear`)
- * or comma-separated `role=model` pairs (`reader=haiku,checker=sonnet`).
+ * for the given tool target, or comma-separated `role=model` pairs
+ * (`reader=gemini-4-hydrogen,checker=gemini-4-neon`).
  */
-export function parseModelSpec(spec: string, base: ModelsConfig = { reader: null, checker: null, judge: null }): ModelsConfig {
+export function parseModelSpec(
+  spec: string,
+  base: RoleModelsConfig = { ...EMPTY_ROLE_MODELS },
+  targetId = 'claude',
+): RoleModelsConfig {
   const trimmed = spec.trim();
   const lowered = trimmed.toLowerCase();
   if (lowered === 'clear' || lowered === 'none' || lowered === 'inherit') {
-    return { reader: null, checker: null, judge: null };
+    return { ...EMPTY_ROLE_MODELS };
   }
-  const preset = MODEL_PRESETS[lowered];
+  const presets = TOOL_MODEL_PRESETS[targetId];
+  const preset = presets?.[lowered];
   if (preset) return { ...preset.models };
 
   if (!trimmed.includes('=')) {
+    const known = presets ? Object.keys(presets).join(', ') : 'inherit';
     throw new CliError(
-      `Unknown model preset "${trimmed}".`,
+      `Unknown model preset "${trimmed}"${presets ? '' : ` for target "${targetId}"`}.`,
       64,
-      `Use a preset (${Object.keys(MODEL_PRESETS).join(', ')}) or role=model pairs (for example: reader=haiku,checker=sonnet,judge=opus).`,
+      presets
+        ? `Use a preset (${known}) or role=model pairs (for example: ${presets.balanced!.hint.replace(/, /g, ',')}).`
+        : `Pass role=model pairs for "${targetId}" (for example: reader=<model>,checker=<model>,judge=<model>).`,
     );
   }
 
-  const next: ModelsConfig = { ...base };
+  const next: RoleModelsConfig = { ...base };
   for (const part of trimmed.split(',')) {
     const piece = part.trim();
     if (!piece) continue;
@@ -88,49 +134,120 @@ export function parseModelSpec(spec: string, base: ModelsConfig = { reader: null
       throw new CliError(
         `Invalid model entry "${piece}".`,
         64,
-        'Expected role=model (for example: reader=haiku,checker=sonnet,judge=opus).',
+        'Expected role=model (for example: reader=gemini-4-hydrogen,checker=gemini-4-neon,judge=gemini-4-carbon).',
       );
     }
     const role = piece.slice(0, eq).trim().toLowerCase() as ModelRole;
     const value = piece.slice(eq + 1).trim();
     if (!VALID_ROLES.includes(role)) {
-      throw new CliError(
-        `Unknown model role "${role}".`,
-        64,
-        `Known roles: ${VALID_ROLES.join(', ')}.`,
-      );
+      throw new CliError(`Unknown model role "${role}".`, 64, `Known roles: ${VALID_ROLES.join(', ')}.`);
     }
     next[role] = normaliseOptionalValue(value);
   }
   return next;
 }
 
-export async function askModels(current: ModelsConfig, defaultPreset: 'balanced' | 'inherit' = 'balanced'): Promise<ModelsConfig> {
-  const choice = await select(
-    'Sub-agent model routing (saves tokens on routine reading and checking)',
-    [
-      { value: 'balanced', label: MODEL_PRESETS.balanced!.label, hint: MODEL_PRESETS.balanced!.hint },
-      { value: 'frugal', label: MODEL_PRESETS.frugal!.label, hint: MODEL_PRESETS.frugal!.hint },
-      { value: 'inherit', label: MODEL_PRESETS.inherit!.label, hint: MODEL_PRESETS.inherit!.hint },
-      { value: 'custom', label: 'Custom', hint: 'enter a model name per role (or "none" to inherit)' },
-    ],
-    defaultPreset,
+/** Resolves the targets that receive model routing when `--models <spec>` is passed without `--target`. */
+export function modelTargetsFor(configuredTargets: string[]): string[] {
+  const routed = configuredTargets.filter((id) =>
+    (MODEL_ROUTING_TARGETS as readonly string[]).includes(id),
   );
+  return routed.length > 0 ? routed : configuredTargets.slice(0, 1);
+}
 
-  if (choice !== 'custom') return { ...MODEL_PRESETS[choice]!.models };
+/** Applies a `--models` specification across all model-capable targets (used by `init` and `models`). */
+export function applyModelSpecToTargets(
+  current: ModelsConfig,
+  spec: string,
+  configuredTargets: string[],
+): ModelsConfig {
+  const next: ModelsConfig = {
+    reader: null,
+    checker: null,
+    judge: null,
+    targets: { ...current.targets },
+  };
+  const targets = modelTargetsFor(configuredTargets);
+  for (const targetId of targets) {
+    const resolved = parseModelSpec(spec, modelsForTarget(current, targetId), targetId);
+    if (roleModelsConfigured(resolved)) next.targets[targetId] = resolved;
+    else delete next.targets[targetId];
+  }
+  return next;
+}
 
-  const reader = normaliseOptionalValue(await input('Reader model (source-reader)', current.reader ?? 'haiku'));
-  const checker = normaliseOptionalValue(await input('Checker model (document review team)', current.checker ?? 'sonnet'));
-  const judge = normaliseOptionalValue(await input('Judge model (competing drafts)', current.judge ?? 'opus'));
+export async function askModelsForTarget(
+  targetId: string,
+  current: RoleModelsConfig,
+  defaultPreset: 'balanced' | 'inherit' = 'balanced',
+): Promise<RoleModelsConfig> {
+  const presets = TOOL_MODEL_PRESETS[targetId];
+  if (presets) {
+    const choice = await select(
+      `Sub-agent model routing for ${targetId} (saves tokens on routine reading and checking)`,
+      [
+        { value: 'balanced', label: presets.balanced!.label, hint: presets.balanced!.hint },
+        { value: 'frugal', label: presets.frugal!.label, hint: presets.frugal!.hint },
+        { value: 'inherit', label: presets.inherit!.label, hint: presets.inherit!.hint },
+        { value: 'custom', label: 'Custom', hint: 'enter a model name per role (or "none" to inherit)' },
+      ],
+      defaultPreset,
+    );
+    if (choice !== 'custom') return { ...presets[choice]!.models };
+  }
+
+  const defaults = presets?.balanced?.models ?? EMPTY_ROLE_MODELS;
+  const reader = normaliseOptionalValue(
+    await input(`${targetId} reader model (source-reader)`, current.reader ?? defaults.reader ?? 'none'),
+  );
+  const checker = normaliseOptionalValue(
+    await input(`${targetId} checker model (document review team)`, current.checker ?? defaults.checker ?? 'none'),
+  );
+  const judge = normaliseOptionalValue(
+    await input(`${targetId} judge model (competing drafts)`, current.judge ?? defaults.judge ?? 'none'),
+  );
   return { reader, checker, judge };
+}
+
+export async function askModels(
+  current: ModelsConfig,
+  configuredTargets: string[],
+  defaultPreset: 'balanced' | 'inherit' = 'balanced',
+): Promise<ModelsConfig> {
+  const next: ModelsConfig = {
+    reader: null,
+    checker: null,
+    judge: null,
+    targets: { ...current.targets },
+  };
+  for (const targetId of modelTargetsFor(configuredTargets)) {
+    const chosen = await askModelsForTarget(targetId, modelsForTarget(current, targetId), defaultPreset);
+    if (roleModelsConfigured(chosen)) next.targets[targetId] = chosen;
+    else delete next.targets[targetId];
+  }
+  return next;
+}
+
+function formatRoleLines(roles: RoleModelsConfig, indent = '  '): string[] {
+  return [
+    `${indent}reader:  ${roles.reader ?? style.dim('(inherit)')}`,
+    `${indent}checker: ${roles.checker ?? style.dim('(inherit)')}`,
+    `${indent}judge:   ${roles.judge ?? style.dim('(inherit)')}`,
+  ];
 }
 
 function printSummary(models: ModelsConfig, runCommands: RunCommandsConfig | undefined): void {
   heading('Model routing');
   if (modelsConfigured(models)) {
-    out(`  reader:  ${models.reader ?? style.dim('(inherit)')}`);
-    out(`  checker: ${models.checker ?? style.dim('(inherit)')}`);
-    out(`  judge:   ${models.judge ?? style.dim('(inherit)')}`);
+    if (roleModelsConfigured(models)) {
+      out('  default:');
+      for (const line of formatRoleLines(models, '    ')) out(line);
+    }
+    for (const [targetId, roles] of Object.entries(models.targets)) {
+      if (!roleModelsConfigured(roles)) continue;
+      out(`  ${targetId}:`);
+      for (const line of formatRoleLines(roles, '    ')) out(line);
+    }
   } else {
     info('No sub-agent model overrides configured (all sub-agents inherit the session model).');
   }
@@ -143,6 +260,7 @@ function printSummary(models: ModelsConfig, runCommands: RunCommandsConfig | und
 
 export async function run(args: Args): Promise<number> {
   const { config, root, file } = loadConfig();
+  const targetFlag = requireFlagValue(args, 'target');
   const presetFlag = requireFlagValue(args, 'preset') ?? args.positional[0] ?? null;
   const readerFlag = requireFlagValue(args, 'reader');
   const checkerFlag = requireFlagValue(args, 'checker');
@@ -154,14 +272,18 @@ export async function run(args: Args): Promise<number> {
   const jsonFlag = flagBool(args, 'json');
   const noSync = flagBool(args, 'no-sync');
 
+  if (targetFlag !== null && !targetIds().includes(targetFlag)) {
+    throw new CliError(
+      `Unknown target "${targetFlag}".`,
+      64,
+      `Known targets: ${targetIds().join(', ')}.`,
+    );
+  }
+
+  const hasRoleMutation =
+    presetFlag !== null || readerFlag !== null || checkerFlag !== null || judgeFlag !== null;
   const hasMutation =
-    clearFlag ||
-    presetFlag !== null ||
-    readerFlag !== null ||
-    checkerFlag !== null ||
-    judgeFlag !== null ||
-    makerCommandFlag !== null ||
-    checkerCommandFlag !== null;
+    clearFlag || hasRoleMutation || makerCommandFlag !== null || checkerCommandFlag !== null;
 
   if (showFlag && hasMutation) {
     throw new CliError(
@@ -179,27 +301,78 @@ export async function run(args: Args): Promise<number> {
     printSummary(config.models, config.run.commands);
     out('');
     out(`  ${style.dim('Set a preset: npx collab-swarm models --preset balanced')}`);
+    out(`  ${style.dim('Set one tool: npx collab-swarm models --target antigravity --preset balanced')}`);
     return 0;
   }
 
-  let nextModels: ModelsConfig = { ...config.models };
+  let nextModels: ModelsConfig = {
+    reader: config.models.reader,
+    checker: config.models.checker,
+    judge: config.models.judge,
+    targets: Object.fromEntries(
+      Object.entries(config.models.targets).map(([key, value]) => [key, { ...value }]),
+    ),
+  };
   let nextRunCommands: RunCommandsConfig | undefined = config.run.commands
     ? { ...config.run.commands }
     : undefined;
 
   if (!hasMutation) {
-    nextModels = await askModels(config.models, 'balanced');
+    if (targetFlag !== null) {
+      const chosen = await askModelsForTarget(targetFlag, modelsForTarget(nextModels, targetFlag), 'balanced');
+      if (roleModelsConfigured(chosen)) nextModels.targets[targetFlag] = chosen;
+      else delete nextModels.targets[targetFlag];
+    } else {
+      nextModels = await askModels(nextModels, config.targets, 'balanced');
+    }
   } else {
     if (clearFlag) {
-      nextModels = { reader: null, checker: null, judge: null };
-      nextRunCommands = undefined;
+      if (targetFlag !== null) {
+        delete nextModels.targets[targetFlag];
+      } else {
+        nextModels = { reader: null, checker: null, judge: null, targets: {} };
+        nextRunCommands = undefined;
+      }
     }
-    if (presetFlag !== null) {
-      nextModels = parseModelSpec(presetFlag, nextModels);
+
+    if (hasRoleMutation) {
+      const hasExplicitRoleFlags = readerFlag !== null || checkerFlag !== null || judgeFlag !== null;
+      const explicitPairsPreset = presetFlag !== null && presetFlag.includes('=');
+
+      if (targetFlag !== null) {
+        let updated = modelsForTarget(nextModels, targetFlag);
+        if (presetFlag !== null) updated = parseModelSpec(presetFlag, updated, targetFlag);
+        if (readerFlag !== null) updated.reader = normaliseOptionalValue(readerFlag);
+        if (checkerFlag !== null) updated.checker = normaliseOptionalValue(checkerFlag);
+        if (judgeFlag !== null) updated.judge = normaliseOptionalValue(judgeFlag);
+        if (roleModelsConfigured(updated)) nextModels.targets[targetFlag] = updated;
+        else delete nextModels.targets[targetFlag];
+      } else {
+        const targets = modelTargetsFor(config.targets);
+        if ((hasExplicitRoleFlags || explicitPairsPreset) && targets.length > 1) {
+          throw new CliError(
+            `Multiple tools are configured (${targets.join(', ')}); pass \`--target <tool>\` when setting explicit model names.`,
+            64,
+            `Example: npx collab-swarm models --target ${targets[0]} --reader <model>`,
+          );
+        }
+        // Clear stale top-level flat defaults when updating per-target routing.
+        nextModels.reader = null;
+        nextModels.checker = null;
+        nextModels.judge = null;
+        for (const targetId of targets) {
+          let updated = modelsForTarget(config.models, targetId);
+          if (clearFlag) updated = { ...EMPTY_ROLE_MODELS };
+          if (presetFlag !== null) updated = parseModelSpec(presetFlag, updated, targetId);
+          if (readerFlag !== null) updated.reader = normaliseOptionalValue(readerFlag);
+          if (checkerFlag !== null) updated.checker = normaliseOptionalValue(checkerFlag);
+          if (judgeFlag !== null) updated.judge = normaliseOptionalValue(judgeFlag);
+          if (roleModelsConfigured(updated)) nextModels.targets[targetId] = updated;
+          else delete nextModels.targets[targetId];
+        }
+      }
     }
-    if (readerFlag !== null) nextModels.reader = normaliseOptionalValue(readerFlag);
-    if (checkerFlag !== null) nextModels.checker = normaliseOptionalValue(checkerFlag);
-    if (judgeFlag !== null) nextModels.judge = normaliseOptionalValue(judgeFlag);
+
     if (makerCommandFlag !== null || checkerCommandFlag !== null) {
       const maker = makerCommandFlag !== null ? normaliseOptionalValue(makerCommandFlag) : (nextRunCommands?.maker ?? null);
       const checker = checkerCommandFlag !== null ? normaliseOptionalValue(checkerCommandFlag) : (nextRunCommands?.checker ?? null);

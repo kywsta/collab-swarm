@@ -1,11 +1,12 @@
+import { modelsForTarget } from '../config.js';
 import { readPackFile } from '../packs.js';
 import { CliError } from '../util/log.js';
 import { readFrontMatter, toYaml } from '../util/yaml.js';
-import { renderMemoryBlock } from './memory.js';
+import { renderClaudePointerBlock, renderMemoryBlock } from './memory.js';
 import type { EmitContext, Emission, Target } from './types.js';
 
 export * from './types.js';
-export { BLOCK_END, BLOCK_START, mergeBlock, renderMemoryBlock } from './memory.js';
+export { BLOCK_END, BLOCK_START, mergeBlock, renderClaudePointerBlock, renderMemoryBlock } from './memory.js';
 
 const managed = (path: string, content: string): Emission => ({ path, content, mode: 'managed' });
 const seed = (path: string, content: string): Emission => ({ path, content, mode: 'seed' });
@@ -36,7 +37,11 @@ function repointWorkflowLinks(body: string, ruleDir: string, payloadRoot: string
 }
 
 /** Path-scoped rule, in the front-matter dialect the target understands. */
-function ruleFor(target: 'paths' | 'cursor', rule: { paths: string[]; description: string }, body: string) {
+function ruleFor(
+  target: 'paths' | 'cursor' | 'antigravity',
+  rule: { paths: string[]; description: string },
+  body: string,
+) {
   if (target === 'cursor') {
     const data: Record<string, unknown> = {
       description: rule.description || undefined,
@@ -46,6 +51,19 @@ function ruleFor(target: 'paths' | 'cursor', rule: { paths: string[]; descriptio
     for (const key of Object.keys(data)) if (data[key] === undefined) delete data[key];
     return `---\n${toYaml(data).trimEnd()}\n---\n\n${body.replace(/^\n+/, '')}`;
   }
+  if (target === 'antigravity') {
+    const data: Record<string, unknown> =
+      rule.paths.length > 0
+        ? {
+            trigger: 'glob',
+            globs: rule.paths.join(', '),
+          }
+        : {
+            trigger: 'always_on',
+          };
+    if (rule.description) data.description = rule.description;
+    return `---\n${toYaml(data).trimEnd()}\n---\n\n${body.replace(/^\n+/, '')}`;
+  }
   const data: Record<string, unknown> = { paths: rule.paths };
   if (rule.description) data.description = rule.description;
   return `---\n${toYaml(data).trimEnd()}\n---\n\n${body.replace(/^\n+/, '')}`;
@@ -53,7 +71,7 @@ function ruleFor(target: 'paths' | 'cursor', rule: { paths: string[]; descriptio
 
 export function renderRules(
   context: EmitContext,
-  dialect: 'paths' | 'cursor',
+  dialect: 'paths' | 'cursor' | 'antigravity',
   ruleDir: string,
   payloadRoot: string,
 ): Map<string, string> {
@@ -110,20 +128,37 @@ const claudeSettings = (context: EmitContext) =>
  * file adds is the limit the brief can only ask for: these agents are given
  * tools that read and none that write.
  */
-function agentFiles(context: EmitContext, dir: string, skillRoot: string): Emission[] {
+function agentFiles(
+  context: EmitContext,
+  dir: string,
+  skillRoot: string,
+  dialect: 'claude' | 'antigravity' = 'claude',
+): Emission[] {
   const installed = new Map(context.skills.map((skill) => [skill.name, skill]));
+  const roleModels = modelsForTarget(context.config.models, dialect);
   return context.packs.packs
     .flatMap((pack) => pack.agents.map((agent) => ({ agent, pack })))
     .filter(({ agent, pack }) => installed.get(agent.skill)?.pack === pack.name)
     .map(({ agent }) => {
       const brief = `${skillRoot}/${agent.skill}/${agent.brief}`;
-      const model = context.config.models?.[agent.kind] ?? null;
-      const front = toYaml({
-        name: agent.name,
-        description: agent.description,
-        tools: 'Read, Grep, Glob',
-        ...(model ? { model } : {}),
-      }).trimEnd();
+      const model = roleModels[agent.kind] ?? null;
+      const front = toYaml(
+        dialect === 'antigravity'
+          ? {
+              name: agent.name,
+              description: agent.description,
+              subagent: true,
+              mainAgent: false,
+              tools: ['read_file', 'grep_search', 'find_by_name'],
+              ...(model ? { model } : {}),
+            }
+          : {
+              name: agent.name,
+              description: agent.description,
+              tools: 'Read, Grep, Glob',
+              ...(model ? { model } : {}),
+            },
+      ).trimEnd();
       const body =
         agent.kind === 'reader'
           ? [
@@ -160,6 +195,10 @@ function agentFiles(context: EmitContext, dir: string, skillRoot: string): Emiss
     });
 }
 
+/** True when at least one configured target emits the shared `AGENTS.md` guide. */
+const hasAgentsMemoryTarget = (context: EmitContext) =>
+  context.config.targets.some((id) => TARGETS.find((target) => target.id === id)?.memoryFile === 'AGENTS.md');
+
 export const claude: Target = {
   id: 'claude',
   label: 'Claude Code',
@@ -169,11 +208,14 @@ export const claude: Target = {
   memoryFile: 'CLAUDE.md',
   emit(context) {
     const rules = renderRules(context, 'paths', '.claude/rules', '.claude');
+    const guide = hasAgentsMemoryTarget(context)
+      ? renderClaudePointerBlock()
+      : renderMemoryBlock(context, '.claude/workflow');
     return [
       ...workflowFiles(context, '.claude'),
       ...[...rules].map(([name, content]) => managed(`.claude/rules/${name}`, content)),
-      ...agentFiles(context, '.claude/agents', '.claude/skills'),
-      block('CLAUDE.md', renderMemoryBlock(context, '.claude/workflow')),
+      ...agentFiles(context, '.claude/agents', '.claude/skills', 'claude'),
+      block('CLAUDE.md', guide),
       seed('.claude/settings.json', claudeSettings(context)),
     ];
   },
@@ -187,7 +229,7 @@ export const agents: Target = {
   ruleRoot: `${SHARED_ROOT}/rules`,
   memoryFile: 'AGENTS.md',
   emit(context) {
-    const rules = renderRules(context, 'paths', `${SHARED_ROOT}/rules`, SHARED_ROOT);
+    const rules = renderRules(context, 'antigravity', `${SHARED_ROOT}/rules`, SHARED_ROOT);
     return [
       ...workflowFiles(context, SHARED_ROOT),
       ...[...rules].map(([name, content]) => managed(`${SHARED_ROOT}/rules/${name}`, content)),
@@ -211,12 +253,16 @@ export const codex: Target = {
 export const antigravity: Target = {
   id: 'antigravity',
   label: 'Google Antigravity',
-  hint: 'AGENTS.md + .agents/rules and .agents/skills (recognised natively)',
+  hint: 'AGENTS.md + .agents/rules, .agents/agents and .agents/skills (recognised natively)',
   skillRoot: `${SHARED_ROOT}/skills`,
   ruleRoot: `${SHARED_ROOT}/rules`,
   memoryFile: 'AGENTS.md',
   emit(context) {
-    return [...agents.emit(context), ...commandFiles(context, `${SHARED_ROOT}/workflows`, 'md')];
+    return [
+      ...agents.emit(context),
+      ...agentFiles(context, `${SHARED_ROOT}/agents`, `${SHARED_ROOT}/skills`, 'antigravity'),
+      ...commandFiles(context, `${SHARED_ROOT}/workflows`, 'md'),
+    ];
   },
 };
 
