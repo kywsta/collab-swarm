@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.15.1
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.15.2
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.15.1
+npm install -D github:kywsta/collab-swarm#v0.15.2
 npx collab-swarm init
 ```
 

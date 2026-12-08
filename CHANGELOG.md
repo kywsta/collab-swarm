@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.2
+
+- **Updated readability and visual rules in every agent guide.** The managed `AGENTS.md` and `CLAUDE.md` block (and this repository's own agent guides) now includes the expanded compressed readability rules: explicit no-unstructured-text rule, clear B2-level English without advanced vocabulary, idioms, or slang, concrete no-decoding examples (`"BUSINESS-RULE-04"`, `"ADMIN-VOTING-01"`, `"Low / Medium / High"`), first-time-reader review, and pop-up questions for ambiguity with a next concrete action when no questions remain. Run `npx collab-swarm sync` to update existing projects.
+- **Tighter agent guide prose to stay within the 10,500-character budget.** Trimmed redundant wording across other managed block sections so a typical generated guide stays at ~10,373 characters (~2,593 tokens).
+
 ## 0.15.1
 
 - **Antigravity path-scoped rules no longer load unconditionally.** `.agents/rules/*.md` now emits Antigravity's native `trigger: glob` and `globs:` frontmatter (or `trigger: always_on` when unscoped) instead of Claude Code's `paths:`. Run `npx collab-swarm sync` to cut always-loaded rule tokens in Antigravity projects.

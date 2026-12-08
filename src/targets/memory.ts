@@ -47,11 +47,11 @@ const READABILITY: string[] = [
   '',
   '### Structure and visuals (critical)',
   '',
-  '- Organize with Markdown headers, lists, tables, and ASCII/Mermaid diagrams — never walls of text. Write clear B2-level English.',
+  '- NEVER use unstructured blocks of text. Organize with Markdown headers, lists, tables, and ASCII/Mermaid diagrams to compare options, present data, and make answers highly expressive and comprehensive. Write clear B2-level English. Avoid advanced vocabulary, complex idioms, and slang.',
   '',
   '### No decoding (critical)',
   '',
-  '- Always use full words everywhere (headings, tables, labels, IDs, names): *Priority*, not *Pri*; `"BUSINESS-RULE-04", "ADMIN-VOTING-01"`, not `BR-04`. One symbol has one meaning. Keep full words beside unavoidable technical acronyms on first use (e.g. `single sign-on (SSO)`). Exceptions: universal short forms (e.g., i.e., etc., admin, config, ID, PDF, URL, CLI) and terms the user used first.',
+  '- Always use full words everywhere (headings, tables, labels, IDs, names): *Priority*, not *Pri*; `"BUSINESS-RULE-04", "ADMIN-VOTING-01"`, `"Low / Medium / High"`, not `BR-04`, `ADM-VOT-01`, `L/M/H`. One symbol has one meaning. Keep full words beside unavoidable technical acronyms on first use (e.g. `single sign-on (SSO)`). Exceptions: universal short forms (e.g., i.e., etc., admin, config, ID, PDF, URL, CLI) and terms the user used first.',
   '',
   '### Check and repair',
   '',
@@ -59,7 +59,7 @@ const READABILITY: string[] = [
   '',
   '### Problem solving and next steps',
   '',
-  '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. When done, suggest the next concrete action.',
+  '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. When no questions remain, suggest the next concrete action.',
   '',
 ];
 
@@ -156,7 +156,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   lines.push(
     'One feature is one plan. Contract: ' +
       `[\`${workflowRoot}/WORKFLOW.md\`](${workflowRoot}/WORKFLOW.md). ` +
-      'Follow the named skill (read its `SKILL.md` directly if not auto-invoked).',
+      'Follow the named skill (read `SKILL.md` if not auto-invoked).',
   );
   lines.push('');
   lines.push('```text');
@@ -198,16 +198,16 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   const rules: string[] = [
     `**Spec first.** Code changes only under a plan in \`${config.plans}/<slug>/\`, a confirmed \`small-change\` contract, or an agreed \`refactor\` list.`,
     Object.keys(config.sources).length > 0
-      ? '**Grounded, not invented.** Behaviour comes from the sources below; open questions are recorded and asked, never guessed.'
-      : '**Grounded, not invented.** Behaviour comes from the request and existing code; open questions are asked, never guessed.',
-    '**Red before green.** Start behaviour changes with a failing test at a public test boundary (generated output, docs, and mechanical config may skip when noted).',
+      ? '**Grounded, not invented.** Behaviour comes from the sources below; record and ask open questions, never guess.'
+      : '**Grounded, not invented.** Behaviour comes from the request and existing code; ask open questions, never guess.',
+    '**Red before green.** Start behaviour changes with a failing test at a public boundary (skip generated output, docs, or mechanical config only when noted).',
     '**One owner per concern.** Never duplicate state ownership; return failures as values and render loading, empty, failure, and content distinctly.',
-    '**Built for the requirements in hand.** Add a new seam (abstraction, layer, registry, or behaviour flag) only for a second real case or a listed rule-set pattern, named in the specification.',
-    '**Machine-owned files stay machine-owned.** Edit the source and regenerate; never hand-edit generated output.',
+    '**Built for the requirements in hand.** Add an abstraction, layer, registry, or flag only for a second real case or rule-set pattern, named in the specification.',
+    '**Machine-owned files stay generated.** Edit the source and regenerate; never hand-edit output.',
     '**Secrets stay out.** Keys, tokens, and hashes never enter Git or plan documents.',
     config.checks.length > 0 || repositories.some((repository) => repository.checks.length > 0)
-      ? `**Checks pass before done.** \`${checkCommand(context)}\` must pass before marking done, committing, or reporting completion; report real results.`
-      : '**Checks pass before done.** Run project checks before marking done and report real results; never imply skipped or failing checks passed.',
+      ? `**Checks pass before done.** Run \`${checkCommand(context)}\` before committing or reporting done; report real results.`
+      : '**Checks pass before done.** Run project checks before reporting done; never imply skipped or failing checks passed.',
   ];
   rules.forEach((rule, index) => lines.push(`${index + 1}. ${rule}`));
   lines.push('');
@@ -219,7 +219,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Sources of truth');
     lines.push('');
     lines.push(
-      `Each document answers one question and links to the others; [\`${workflowRoot}/DOCUMENTS.md\`](${workflowRoot}/DOCUMENTS.md) says how they connect.`,
+      `Each document answers one question and links to the others (see [\`${workflowRoot}/DOCUMENTS.md\`](${workflowRoot}/DOCUMENTS.md)).`,
     );
     lines.push('');
     lines.push(
@@ -244,7 +244,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push(
       'Not written yet here: ' +
         unwritten.map(([, document]) => `${document.name} (\`${document.skill}\`)`).join(', ') +
-        '. The skill creates the document and adds it to the table above.',
+        '. Each skill creates the file and updates the table.',
     );
     lines.push('');
   }
@@ -256,10 +256,9 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push(
       `Every decision in force (business, product, data and architecture) and open question is one row in [\`${decisionTable}\`](${decisionTable}).`,
     );
-    lines.push('- Search it before planning or building; follow working assumptions explicitly.');
-    lines.push('- Record unanswered questions with `to-decision-table`.');
+    lines.push('- Search it before planning or building; state working assumptions.');
     lines.push('- **An architecture decision that is hard to reverse** is a row too.');
-    lines.push('- Update affected documents in the same change and cite the decision row.');
+    lines.push('- Record open questions with `to-decision-table`, update affected documents, and cite the row.');
     lines.push('');
   }
 
@@ -283,13 +282,13 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   if (installed.has('handing-over')) {
     lines.push('## Handing work over');
     lines.push('');
-    lines.push('Follow `handing-over` when reading heavily, writing documents, or handing work across sessions:');
+    lines.push('Follow `handing-over` for heavy reading, document writing, or session handovers:');
     lines.push('');
-    lines.push('- **Reading goes to readers.** Send more than 10 files or 2,000 lines to a read-only sub-agent; open only the lines you build on.');
+    lines.push('- **Reading goes to readers.** Send over 10 files or 2,000 lines to a read-only sub-agent; read only lines you use.');
     lines.push('- **A brief names the purpose and the paths.** Hold no copied content and state no expected answer.');
-    lines.push('- **An answer is written down when it is given.** Record questions and answers into `.collab-swarm/handover/` in the same turn.');
-    lines.push('- **One document, one writer.** Write new documents in a fresh context from settled note lines; delete the note once verified.');
-    lines.push('- **Start from the note.** Check `.collab-swarm/handover/` first when starting document work.');
+    lines.push('- **An answer is written down when it is given.** Save answers to `.collab-swarm/handover/` immediately.');
+    lines.push('- **One document, one writer.** Write documents in a fresh context from settled notes; delete once verified.');
+    lines.push('- **Start from the note.** Check `.collab-swarm/handover/` before document work.');
     lines.push('');
   }
 
@@ -312,8 +311,8 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       `\`${cli(context)} run <slug>\` delivers step by step in fresh contexts (contract: [\`${workflowRoot}/topics/delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, checks, repairs, and local commits proceed autonomously; new product behaviour, destructive migrations, secrets/permissions, open decisions, and push/pull-request/merge/release stop and ask.`,
     );
     lines.push('');
-    lines.push('- **A maker never approves its own work.** Reviewers and verifiers start fresh and edit no code.');
-    lines.push('- **A file says it is done, not an agent.** Update ticket, `review.md`, and `verification.md` truthfully; the program marks `plan.yml` complete.');
+    lines.push('- **A maker never approves its own work.** Reviewers and verifiers run fresh and read-only.');
+    lines.push('- **A file says it is done, not an agent.** Update ticket, `review.md`, and `verification.md` truthfully; CLI completes `plan.yml`.');
     lines.push('- **Stop where the program stops.** Report gates, blockers, unchecked criteria, or round limits and wait.');
     lines.push(`- **A hook is not skipped.** Never pass \`--no-verify\`, edit, or remove a hook; if \`${cli(context)} guard\` is wrong, report and stop.`);
     lines.push('- **One yes covers one thing.** Never weaken tests or checks; never report more than is true.');
@@ -415,7 +414,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     }
     lines.push('');
     lines.push(
-      'Only skills in the *implements a ticket* group may appear in a ticket\'s `skills` list; the validator enforces it.',
+      'Only *implements a ticket* skills may appear in a ticket\'s `skills` list (enforced by validator).',
     );
     lines.push('');
   }
