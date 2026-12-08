@@ -314,11 +314,12 @@ describe('the agent guide', () => {
     ]) {
       assert.ok(guide.includes(heading), heading);
     }
-    assert.match(guide, /B2-level English/);
-    assert.match(guide, /"BUSINESS-RULE-04", "ADMIN-VOTING-01"/);
-    assert.match(guide, /offer a change list for the old text/);
+    assert.match(guide, /NEVER use unstructured blocks of text/);
+    assert.match(guide, /B2-level English\. Avoid advanced vocabulary, complex idioms, and slang\./);
+    assert.match(guide, /"BUSINESS-RULE-04", "ADMIN-VOTING-01"`, `"Low \/ Medium \/ High"/);
+    assert.match(guide, /offer a change list for the old text without editing it unasked/);
     assert.match(guide, /interactive pop-up questions/);
-    assert.match(guide, /proposed solutions and marking the recommended one first/);
+    assert.match(guide, /proposed solutions and marking the recommended one first\. When no questions remain, suggest the next concrete action\./);
   });
 
   it('names the decision table and the skill that writes each document', () => {

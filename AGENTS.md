@@ -31,28 +31,20 @@ npm run check  # alias for npm test
 
 ## Readability and visuals
 
-These rules apply to everything written here: chat replies, files, documents, tables, diagrams, code comments and commit messages.
+Applies to all replies, documents, tables, diagrams, comments, and commit messages.
 
 ### Structure and visuals (critical)
 
-- **Structure.** Never use unstructured blocks of text. Organize all information with clear Markdown headers, bullet points and numbered lists.
-- **Visual aids.** Proactively use structured Markdown tables and text-based diagrams (ASCII charts, flowcharts, or Mermaid) to compare options, present data, and make answers expressive and complete.
-- **Language level.** Always write clear, accessible B2-level English. Avoid advanced vocabulary, complex idioms and slang.
+- NEVER use unstructured blocks of text. Organize with Markdown headers, lists, tables, and ASCII/Mermaid diagrams to compare options, present data, and make answers highly expressive and comprehensive. Write clear B2-level English. Avoid advanced vocabulary, complex idioms, and slang.
 
 ### No decoding (critical)
 
-The reader must never need to decode, look up, or guess what a text means.
-
-- Choose the longer, clearer form every time. Avoid clipped words, private shorthand, invented codes, or single letters that stand for words (for example write *Priority*, not *Pri*; `BUSINESS-RULE-04`, not `BR-04`).
-- Use the same standard everywhere text appears: headings, tables, labels, identifiers, file names and code comments.
-- Exceptions: short forms that any reader already understands (for example e.g., i.e., etc., admin, config, ID, PDF, URL, CLI), and terms the user used first.
+- Always use full words everywhere (headings, tables, labels, IDs, names): *Priority*, not *Pri*; `"BUSINESS-RULE-04", "ADMIN-VOTING-01"`, `"Low / Medium / High"`, not `BR-04`, `ADM-VOT-01`, `L/M/H`. One symbol has one meaning. Keep full words beside unavoidable technical acronyms on first use (e.g. `single sign-on (SSO)`). Exceptions: universal short forms (e.g., i.e., etc., admin, config, ID, PDF, URL, CLI) and terms the user used first.
 
 ### Check and repair
 
-- Before finishing, reread your output as a first-time reader with no context. Fix anything you had to decode.
-- If existing material already uses shorthand, do not copy its style. Use plain words in your own text, and offer a change list for the old text without changing it unasked.
+- Reread as a first-time reader and fix anything needing decoding. For existing shorthand, write plain words and offer a change list for the old text without editing it unasked.
 
 ### Problem solving and next steps
 
-- **Handling ambiguity.** For open questions or unclear instructions, do not guess. Ask the user using interactive pop-up questions when your tool supports them (otherwise list numbered options in chat), showing your proposed solutions and marking the recommended one first.
-- **Action-oriented.** When reporting results where no questions remain, always give a concrete suggestion for the next action.
+- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. When no questions remain, suggest the next concrete action.
