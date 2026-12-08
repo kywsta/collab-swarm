@@ -1,6 +1,6 @@
 # collab-swarm
 
-<!-- Keep AGENTS.md and CLAUDE.md aligned when changing repository instructions. -->
+<!-- Single source of repository instructions; CLAUDE.md delegates here via @AGENTS.md. -->
 
 `collab-swarm` is a language- and framework-agnostic spec-driven delivery workflow CLI and skill pack package (TypeScript compiled to `dist/`, Node.js `>=20.11`, ES modules).
 
@@ -26,7 +26,7 @@ npm run check  # alias for npm test
 
 - **Always build before testing.** Tests import from `dist/`, so run `npm test` (or `npm run build` first) after any change in `src/`.
 - **Single source for generated agent guides.** Changes to the managed block written into projects belong in `src/targets/memory.ts`, with matching documentation in `README.md` and coverage in `test/documents.test.js`.
-- **Keep `AGENTS.md` and `CLAUDE.md` in sync** when editing repository-level instructions.
+- **Edit repository instructions in `AGENTS.md` only.** `CLAUDE.md` delegates here via `@AGENTS.md`, so do not duplicate repository guidance there.
 - **No unrequested publishing or destructive Git actions.** Run checks locally and report real test results; never push, publish, or skip hooks without explicit approval.
 
 ## Readability and visuals
