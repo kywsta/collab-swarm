@@ -14,7 +14,7 @@ import {
 import { Git } from '../core/git.js';
 import { Register } from '../core/register.js';
 import { askOptions, describePack, offerChecks, record } from '../attach.js';
-import { askModels, parseModelSpec } from './models.js';
+import { applyModelSpecToTargets, askModels, MODEL_ROUTING_TARGETS } from './models.js';
 import { parseSelections } from '../options.js';
 import { bundledPacks, corePack, resolvePack, type Pack } from '../packs.js';
 import { applySync, planSync } from '../sync.js';
@@ -452,7 +452,7 @@ export async function run(args: Args): Promise<number> {
   }
 
   const modelsFlag = flagString(args, 'models');
-  let models = { ...DEFAULT_CONFIG.models };
+  let models = { ...DEFAULT_CONFIG.models, targets: {} };
   if (args.flags.has('models') && modelsFlag === null) {
     throw new CliError(
       'Missing value for `--models`.',
@@ -460,10 +460,11 @@ export async function run(args: Args): Promise<number> {
       'Pass a preset (balanced, frugal, inherit) or role=model pairs (for example: --models balanced).',
     );
   }
+  const hasModelTarget = chosenTargets.some((id) => (MODEL_ROUTING_TARGETS as readonly string[]).includes(id));
   if (modelsFlag !== null) {
-    models = parseModelSpec(modelsFlag);
-  } else if (!assumeYes && chosenTargets.includes('claude') && interactive()) {
-    models = await askModels(models, 'balanced');
+    models = applyModelSpecToTargets(models, modelsFlag, chosenTargets);
+  } else if (!assumeYes && hasModelTarget && interactive()) {
+    models = await askModels(models, chosenTargets, 'balanced');
   }
 
   const config: Config = {

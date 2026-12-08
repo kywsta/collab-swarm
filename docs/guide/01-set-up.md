@@ -22,7 +22,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.15.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.15.1
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -39,7 +39,7 @@ Change the version tag to the newest release. The rest of this page explains eac
 ## Install it
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.15.0
+npm install -D github:kywsta/collab-swarm#v0.15.1
 ```
 
 collab-swarm is not on npm yet. You install a release tag from GitHub, and the package builds itself on install. To upgrade later, install a newer tag the same way: see [Upgrade](#upgrade).

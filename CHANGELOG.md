@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.1
+
+- **Antigravity path-scoped rules no longer load unconditionally.** `.agents/rules/*.md` now emits Antigravity's native `trigger: glob` and `globs:` frontmatter (or `trigger: always_on` when unscoped) instead of Claude Code's `paths:`. Run `npx collab-swarm sync` to cut always-loaded rule tokens in Antigravity projects.
+- **No more duplicated guide text between `AGENTS.md` and `CLAUDE.md`.** When a project enables both `claude` and an `AGENTS.md` target (such as `antigravity`, `agents`, `codex`, `cursor` or `opencode`), `AGENTS.md` holds the full managed block and `CLAUDE.md` emits a thin `@AGENTS.md` pointer block. Single-target `claude` repositories keep the full block in `CLAUDE.md`.
+- **Flexible per-tool model routing with Gemini 4 presets for Antigravity.**
+  - `models:` in `collab-swarm.yml` now supports per-tool blocks (for example `models.claude` and `models.antigravity`) while remaining backwards compatible with flat `models:`.
+  - `antigravity` now emits read-only sub-agent files under `.agents/agents/*.md` with Antigravity frontmatter and the configured Antigravity model.
+  - `npx collab-swarm models` and `init --models` accept `--target <tool>` and apply tool-specific presets: Claude Code (`haiku` / `sonnet` / `opus`) and Google Antigravity Gemini 4 (`gemini-4-hydrogen` / `gemini-4-neon` / `gemini-4-carbon`), or any custom model name per role.
+  - `npx collab-swarm doctor` now displays configured per-tool model routing.
+
 ## 0.15.0
 
 - **Agents now load about two thirds less context on every turn.** The always-loaded part (the managed guide plus the skill descriptions) dropped from about 8,900 tokens to about 3,000. Run `npx collab-swarm sync` to update existing projects.

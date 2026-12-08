@@ -183,7 +183,7 @@ describe('role-based model routing', () => {
     const parsed = parseConfig(
       'project: Demo\nmodels:\n  reader: haiku\n  checker: sonnet\n  judge: opus\nrun:\n  command: claude -p {prompt}\n  commands:\n    maker: claude --model sonnet -p {prompt}\n    checker: claude --model haiku -p {prompt}\n',
     );
-    assert.deepEqual(parsed.models, { reader: 'haiku', checker: 'sonnet', judge: 'opus' });
+    assert.deepEqual(parsed.models, { reader: 'haiku', checker: 'sonnet', judge: 'opus', targets: {} });
     assert.deepEqual(parsed.run.commands, {
       maker: 'claude --model sonnet -p {prompt}',
       checker: 'claude --model haiku -p {prompt}',
@@ -379,7 +379,12 @@ describe('CLI model configuration (init --models and models command)', () => {
     assert.equal(init.status, 0, init.stderr);
 
     const config = parseConfig(readFileSync(join(root, 'collab-swarm.yml'), 'utf8'));
-    assert.deepEqual(config.models, { reader: 'haiku', checker: 'sonnet', judge: 'opus' });
+    assert.deepEqual(config.models, {
+      reader: null,
+      checker: null,
+      judge: null,
+      targets: { claude: { reader: 'haiku', checker: 'sonnet', judge: 'opus' } },
+    });
     assert.match(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model: haiku$/m);
     assert.match(readFileSync(join(root, '.claude/agents/consistency-checker.md'), 'utf8'), /^model: sonnet$/m);
     assert.match(readFileSync(join(root, '.claude/agents/draft-judge.md'), 'utf8'), /^model: opus$/m);
@@ -429,7 +434,12 @@ describe('CLI model configuration (init --models and models command)', () => {
     const json = cli(root, 'models', '--show', '--json');
     assert.equal(json.status, 0, json.stderr);
     const state = JSON.parse(json.stdout);
-    assert.deepEqual(state.models, { reader: 'haiku', checker: 'sonnet', judge: null });
+    assert.deepEqual(state.models, {
+      reader: null,
+      checker: null,
+      judge: null,
+      targets: { claude: { reader: 'haiku', checker: 'sonnet', judge: null } },
+    });
     assert.deepEqual(state.runCommands, {
       maker: 'claude --model sonnet -p {prompt}',
       checker: 'claude --model haiku -p {prompt}',
@@ -441,5 +451,61 @@ describe('CLI model configuration (init --models and models command)', () => {
     assert.equal(cleared.status, 0, cleared.stderr);
     assert.doesNotMatch(readFileSync(join(root, 'collab-swarm.yml'), 'utf8'), /^models:/m);
     assert.doesNotMatch(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model:/m);
+  });
+
+  it('supports Antigravity rules, deduplicated CLAUDE.md pointer, and per-tool Gemini 4 + Claude model routing', () => {
+    const root = tempRepo();
+    execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: root });
+    const init = cli(root, 'init', '--yes', '--target', 'claude,antigravity', '--models', 'balanced');
+    assert.equal(init.status, 0, init.stderr);
+
+    // 1. Antigravity rules use trigger: glob + globs: instead of Claude's paths:
+    const agRule = readFileSync(join(root, '.agents/rules/feature-plans.md'), 'utf8');
+    assert.match(agRule, /^trigger: glob$/m);
+    assert.match(agRule, /^globs: .*\.docs\/changes\/\*\*/m);
+    assert.doesNotMatch(agRule, /^paths:/m);
+    const claudeRule = readFileSync(join(root, '.claude/rules/feature-plans.md'), 'utf8');
+    assert.match(claudeRule, /^paths:/m);
+
+    // 2. CLAUDE.md delegates to @AGENTS.md when both targets are configured
+    const claudeGuide = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
+    const agentsGuide = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+    assert.match(claudeGuide, /^@AGENTS\.md$/m);
+    assert.ok(claudeGuide.length < 400, `CLAUDE.md pointer should be thin, got ${claudeGuide.length} chars`);
+    assert.match(agentsGuide, /## Golden rules/);
+
+    // 3. Per-tool models emit Claude models to .claude/agents and Gemini 4 models to .agents/agents
+    assert.match(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model: haiku$/m);
+    assert.match(readFileSync(join(root, '.claude/agents/consistency-checker.md'), 'utf8'), /^model: sonnet$/m);
+    assert.match(readFileSync(join(root, '.claude/agents/draft-judge.md'), 'utf8'), /^model: opus$/m);
+
+    const agReader = readFileSync(join(root, '.agents/agents/source-reader.md'), 'utf8');
+    assert.match(agReader, /^subagent: true$/m);
+    assert.match(agReader, /^mainAgent: false$/m);
+    assert.match(agReader, /^model: gemini-4-hydrogen$/m);
+    assert.match(readFileSync(join(root, '.agents/agents/consistency-checker.md'), 'utf8'), /^model: gemini-4-neon$/m);
+    assert.match(readFileSync(join(root, '.agents/agents/draft-judge.md'), 'utf8'), /^model: gemini-4-carbon$/m);
+
+    // 4. Explicit role flag without --target is rejected when multiple tools are configured
+    const ambiguous = cli(root, 'models', '--reader', 'gemini-4-hydrogen');
+    assert.equal(ambiguous.status, 64);
+    assert.match(ambiguous.stderr, /--target/);
+
+    // 5. Updating or clearing one tool leaves the other tool untouched
+    const frugalAg = cli(root, 'models', '--target', 'antigravity', '--preset', 'frugal');
+    assert.equal(frugalAg.status, 0, frugalAg.stderr);
+    assert.match(readFileSync(join(root, '.agents/agents/consistency-checker.md'), 'utf8'), /^model: gemini-4-hydrogen$/m);
+    assert.match(readFileSync(join(root, '.agents/agents/draft-judge.md'), 'utf8'), /^model: gemini-4-neon$/m);
+    assert.match(readFileSync(join(root, '.claude/agents/draft-judge.md'), 'utf8'), /^model: opus$/m);
+
+    const doctor = cli(root, 'doctor');
+    assert.equal(doctor.status, 0, doctor.stderr);
+    assert.match(doctor.stdout, /claude\(reader=haiku, checker=sonnet, judge=opus\)/);
+    assert.match(doctor.stdout, /antigravity\(reader=gemini-4-hydrogen, checker=gemini-4-hydrogen, judge=gemini-4-neon\)/);
+
+    const clearAg = cli(root, 'models', '--target', 'antigravity', '--clear');
+    assert.equal(clearAg.status, 0, clearAg.stderr);
+    assert.doesNotMatch(readFileSync(join(root, '.agents/agents/source-reader.md'), 'utf8'), /^model:/m);
+    assert.match(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model: haiku$/m);
   });
 });
