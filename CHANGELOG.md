@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0
+
+- **Google Antigravity workspace plugin (`.agents/plugins/collab-swarm/`) with deterministic model routing.**
+  - `antigravity` now emits a native workspace plugin under `.agents/plugins/collab-swarm/` (`plugin.json`, read-only sub-agents under `agents/*.md` with `tools: [read_file]`, and `hooks.json` + `route-model.mjs` when model routing is configured) while keeping skills in the shared `.agents/skills/` folder so multi-tool repositories never duplicate them.
+  - Model routing in Antigravity runs through a `PreToolUse` hook on `invoke_subagent` that rewrites the `Model` argument (`flash_lite`, `flash`, `pro`) without adding any routing boilerplate to `AGENTS.md`.
+  - Antigravity presets now use native sub-agent tiers (`flash_lite` / `flash` / `pro`); legacy Gemini 4 names (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) in existing `collab-swarm.yml` files normalize automatically. Running `npx collab-swarm sync` automatically removes the old `.agents/agents/*.md` files.
+- **Native sub-agent files and model routing for Cursor, OpenAI Codex, and OpenCode.**
+  - **Cursor** emits `.cursor/agents/*.md` with `readonly: true` and optional `model:` (`balanced`: `reader=fast`, `checker=auto`, `judge` inherits).
+  - **OpenAI Codex** emits `.codex/agents/*.toml` with `developer_instructions` and optional `model` (`balanced`: `gpt-5.4-mini` / `gpt-5.4`).
+  - **OpenCode** emits `.opencode/agents/*.md` with `mode: subagent`, read-only permissions (`edit: deny`, `bash: deny`, `webfetch: deny`), and optional `model:` via `--target opencode`.
+
 ## 0.15.2
 
 - **Updated readability and visual rules in every agent guide.** The managed `AGENTS.md` and `CLAUDE.md` block (and this repository's own agent guides) now includes the expanded compressed readability rules: explicit no-unstructured-text rule, clear B2-level English without advanced vocabulary, idioms, or slang, concrete no-decoding examples (`"BUSINESS-RULE-04"`, `"ADMIN-VOTING-01"`, `"Low / Medium / High"`), first-time-reader review, and pop-up questions for ambiguity with a next concrete action when no questions remain. Run `npx collab-swarm sync` to update existing projects.

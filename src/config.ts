@@ -112,10 +112,11 @@ export type MergeMethod = (typeof MERGE_METHODS)[number];
 /**
  * Optional model assignments for semantic sub-agent roles.
  *
- * Emitted into tool-specific sub-agent files (`.claude/agents/*.md` for Claude
- * Code, `.agents/agents/*.md` for Google Antigravity), allowing routine
- * reading and checking to run on faster, lower-cost models while keeping deep
- * judgement on stronger models.
+ * Emitted into tool-specific sub-agent definitions (`.claude/agents/*.md`,
+ * `.cursor/agents/*.md`, `.codex/agents/*.toml`, `.opencode/agents/*.md`) and
+ * Google Antigravity's workspace plugin hook (`.agents/plugins/collab-swarm/`),
+ * allowing routine reading and checking to run on faster, lower-cost models
+ * while keeping deep judgement on stronger models.
  */
 export interface RoleModelsConfig {
   /** Model for read-only readers such as `source-reader`. */

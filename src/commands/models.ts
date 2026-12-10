@@ -50,14 +50,65 @@ export const TOOL_MODEL_PRESETS: Record<string, Record<string, ModelPreset>> = {
   },
   antigravity: {
     balanced: {
-      label: 'Balanced Gemini 4',
-      hint: 'reader=gemini-4-hydrogen, checker=gemini-4-neon, judge=gemini-4-carbon',
-      models: { reader: 'gemini-4-hydrogen', checker: 'gemini-4-neon', judge: 'gemini-4-carbon' },
+      label: 'Balanced Antigravity tiers',
+      hint: 'reader=flash_lite, checker=flash, judge=pro',
+      models: { reader: 'flash_lite', checker: 'flash', judge: 'pro' },
     },
     frugal: {
-      label: 'Maximum savings Gemini 4',
-      hint: 'reader=gemini-4-hydrogen, checker=gemini-4-hydrogen, judge=gemini-4-neon',
-      models: { reader: 'gemini-4-hydrogen', checker: 'gemini-4-hydrogen', judge: 'gemini-4-neon' },
+      label: 'Maximum savings Antigravity tiers',
+      hint: 'reader=flash_lite, checker=flash_lite, judge=flash',
+      models: { reader: 'flash_lite', checker: 'flash_lite', judge: 'flash' },
+    },
+    inherit: {
+      label: 'Inherit session model',
+      hint: 'no model overrides',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
+  },
+  cursor: {
+    balanced: {
+      label: 'Balanced Cursor tiers',
+      hint: 'reader=fast, checker=auto, judge=(inherit)',
+      models: { reader: 'fast', checker: 'auto', judge: null },
+    },
+    frugal: {
+      label: 'Maximum savings Cursor tiers',
+      hint: 'reader=fast, checker=fast, judge=auto',
+      models: { reader: 'fast', checker: 'fast', judge: 'auto' },
+    },
+    inherit: {
+      label: 'Inherit session model',
+      hint: 'no model overrides',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
+  },
+  codex: {
+    balanced: {
+      label: 'Balanced Codex models',
+      hint: 'reader=gpt-5.4-mini, checker=gpt-5.4-mini, judge=gpt-5.4',
+      models: { reader: 'gpt-5.4-mini', checker: 'gpt-5.4-mini', judge: 'gpt-5.4' },
+    },
+    frugal: {
+      label: 'Maximum savings Codex models',
+      hint: 'reader=gpt-5.4-mini, checker=gpt-5.4-mini, judge=gpt-5.4-mini',
+      models: { reader: 'gpt-5.4-mini', checker: 'gpt-5.4-mini', judge: 'gpt-5.4-mini' },
+    },
+    inherit: {
+      label: 'Inherit session model',
+      hint: 'no model overrides',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
+  },
+  opencode: {
+    balanced: {
+      label: 'Inherit session model (provider-specific)',
+      hint: 'set provider/model per role via --target opencode',
+      models: { ...EMPTY_ROLE_MODELS },
+    },
+    frugal: {
+      label: 'Inherit session model (provider-specific)',
+      hint: 'set provider/model per role via --target opencode',
+      models: { ...EMPTY_ROLE_MODELS },
     },
     inherit: {
       label: 'Inherit session model',
@@ -70,8 +121,8 @@ export const TOOL_MODEL_PRESETS: Record<string, Record<string, ModelPreset>> = {
 /** Backwards-compatible alias for Claude Code presets. */
 export const MODEL_PRESETS = TOOL_MODEL_PRESETS.claude!;
 
-/** Targets that emit tool-specific sub-agent files with model frontmatter. */
-export const MODEL_ROUTING_TARGETS = ['claude', 'antigravity'] as const;
+/** Targets that emit tool-specific sub-agent files or routing hooks. */
+export const MODEL_ROUTING_TARGETS = ['claude', 'antigravity', 'cursor', 'codex', 'opencode'] as const;
 
 const CLEAR_WORDS = new Set(['none', 'clear', 'inherit', 'default', '']);
 const VALID_ROLES = ['reader', 'checker', 'judge'] as const;
@@ -134,7 +185,7 @@ export function parseModelSpec(
       throw new CliError(
         `Invalid model entry "${piece}".`,
         64,
-        'Expected role=model (for example: reader=gemini-4-hydrogen,checker=gemini-4-neon,judge=gemini-4-carbon).',
+        'Expected role=model (for example: reader=flash_lite,checker=flash,judge=pro).',
       );
     }
     const role = piece.slice(0, eq).trim().toLowerCase() as ModelRole;
