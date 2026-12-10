@@ -12,6 +12,7 @@ A document is judged by someone who did not write it. This skill coordinates tha
 | Consistency checker | Do the documents agree with each other and with the decisions in force? | [CONSISTENCY-CHECKER.md](CONSISTENCY-CHECKER.md) |
 | User advocate | Can every user group get through every journey as it is written? | [USER-ADVOCATE.md](USER-ADVOCATE.md) |
 | Domain expert | Built exactly as written, would this reach the goals it promises in the real world? | [DOMAIN-EXPERT.md](DOMAIN-EXPERT.md) |
+| Mockup checker *(only when `mockups:` is configured and the scope impacts the UI)* | Do the UI mockups (`html` or `figma`) agree with the domain documentation? | [MOCKUP-CHECKER.md](../align-mockups/MOCKUP-CHECKER.md) |
 
 ```mermaid
 flowchart TD
@@ -38,7 +39,7 @@ flowchart TD
 
 ## 1. Fix the scope and the team settings
 
-Read `collab-swarm.yml`: `sources:` for the documents, `team:` for what the checkers need to know.
+Read `collab-swarm.yml`: `sources:` for the documents, `team:` for what the checkers need to know, and `mockups:` for any configured UI mockups (`html` or `figma`). Note whether this scope impacts the UI: only UI-impacting scopes run the conditional `mockup-checker` pass.
 
 Name the scope as a list of files. A review of everything is a list of scopes, one product area at a time, each with the shared documents every area depends on:
 
@@ -98,7 +99,9 @@ Do not give a checker this conversation, your own opinion of the documents, or a
 
 Each checker returns a verdict, a coverage list and its findings, as the [findings format](FINDINGS-FORMAT.md#what-a-checker-returns) says. A report without a coverage list is rerun: a `Pass` that does not say what was read is not a pass.
 
-Done when three reports are back, each with a verdict, a coverage list and findings, or a checker that could not run is named with the reason.
+**Conditional UI mockup check:** When `mockups:` is configured in `collab-swarm.yml` **and** this scope impacts the UI, also launch `mockup-checker` (brief: [`../align-mockups/MOCKUP-CHECKER.md`](../align-mockups/MOCKUP-CHECKER.md)) in parallel with the three checkers, giving it `mockups.kind`, only the mockup files or Figma frames connected to the scope, the scope's domain documents, and dismissed findings. Skip `mockup-checker` when `mockups:` is not configured or the scope has no UI impact.
+
+Done when three reports are back (plus the mockup checker report when UI is impacted), each with a verdict, a coverage list and findings, or a checker that could not run is named with the reason.
 
 ## 4. Verify and merge the findings
 
@@ -125,6 +128,12 @@ Done when every finding has been checked against the text, has a severity and a 
 ## 5. Present, then repair with approval
 
 Before showing anything, finish the [change list](FINDINGS-FORMAT.md#the-change-list): one numbered edit per sentence that changes, with the words there now, the words to change them to, and the rule the edit follows. Then search every source, and the designs and mockups, for the old wording, and list each place the change list does not reach: a repair in one document leaves the same sentence standing in three others.
+
+**Aligning UI mockups:** When `mockup-checker` found contradictions (or approved document changes impact UI-visible screens, states, or wording) and `mockups:` is configured, hand mockup alignment to [`align-mockups`](../align-mockups/SKILL.md):
+
+- Never assume whether the mockup or the domain documentation is right — conflicts can come from inconsistency in the mockups or from domain documentation that has not caught up with changes made in the mockups. Ask the user to settle each contradiction first.
+- When `mockups.kind` is `html`, show a concise change summary for the affected HTML/CSS/JS mockup files and update them on user approval (running `mockups.check` when configured).
+- When `mockups.kind` is `figma`, report the contradictions and list the exact Figma frames for the user to update manually — agents never edit Figma files.
 
 Show the user, in this order: the three verdicts in one table, the count of findings by severity, every finding that blocks approval in full, and the change list. Then wait.
 

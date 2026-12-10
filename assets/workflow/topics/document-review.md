@@ -47,6 +47,7 @@ flowchart LR
 | Consistency checker | Would two careful readers build the same product? | A contradiction, a decision not applied, a fact with two homes, a word with two meanings |
 | User advocate | Can every user group get through every journey as written? | A user who is stuck, lost or excluded, a state nobody described, a group nobody wrote a journey for |
 | Domain expert | Built exactly as written, would this reach its goals in the real world? | A goal nothing causes, a design that contradicts the project's own research, a reward that points the wrong way |
+| Mockup checker *(conditional — UI-impacting scopes only)* | Do the configured UI mockups (`html` or `figma`) agree with the domain documentation? | Copy, state, flow, field, rule, or permission contradictions between mockups and domain documents |
 
 - **Every finding quotes the document.** The place, the exact words, and what they conflict with. An opinion is not a finding.
 - **Every finding ends one of three ways**: a repair the user approved, a row in the decision table, or a dismissal with the owner's reason.
@@ -59,8 +60,9 @@ A change is applied in the same order every time, so no document is left behind.
 
 1. **Record the decision.** Add or answer the row in the decision table (`to-decision-table`). A change nobody decided is a question, not a change.
 2. **Update the documents the decision applies to**, from the top down: business requirements, then product requirements, then the entity relationship document, then the API contract and the design brief. Cite the decision identifier in each changed sentence.
-3. **Fill the decision's `Applies to` cell** with a link to every section changed in step 2.
-4. **Review what changed.** `review-documents` checks the changed sections and the sections that link to them. A change can be right in its own document and wrong against another.
-5. **Find the work the change reaches.** `npx collab-swarm impact` lists the feature rows and plans that cite the changed sections; `to-backlog` reconciles them.
+3. **Align UI mockups when the change impacts the UI.** When `mockups:` is configured in `collab-swarm.yml`, run `align-mockups`: update HTML/CSS/JS mockups on user approval, or report the exact Figma updates needed without editing Figma files.
+4. **Fill the decision's `Applies to` cell** with a link to every section changed in step 2.
+5. **Review what changed.** `review-documents` checks the changed sections and the sections that link to them. A change can be right in its own document and wrong against another.
+6. **Find the work the change reaches.** `npx collab-swarm impact` lists the feature rows and plans that cite the changed sections; `to-backlog` reconciles them.
 
 A change that starts in the code or in a feature plan follows the same order: the question goes to the decision table first, and the document is updated before the plan relies on it.

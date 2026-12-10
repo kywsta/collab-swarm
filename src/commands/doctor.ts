@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { VERSION, type Args } from '../cli.js';
 import { PROGRAM } from '../util/program.js';
 import { CONFIG_FILE, inRoot, loadConfig, modelsConfigured, roleModelsConfigured } from '../config.js';
+import { filesMatching } from '../core/audit.js';
 import { HEALTHY_TOKEN_BUDGET, measureContextBudget } from '../core/budget.js';
 import { behindBy } from '../core/freshness.js';
 import { Git } from '../core/git.js';
@@ -220,6 +221,38 @@ export async function run(_args: Args): Promise<number> {
     say('warn', `Sources matching nothing: ${missingSources.map(([key]) => key).join(', ')}`);
   } else if (Object.keys(config.sources).length > 0) {
     say('ok', `${Object.keys(config.sources).length} source(s) of truth declared`);
+  }
+
+  if (config.mockups) {
+    if (config.mockups.kind === 'html') {
+      const matched = config.mockups.paths.length > 0 ? filesMatching(root, config.mockups.paths).length : 0;
+      if (matched === 0) {
+        say(
+          'warn',
+          `UI mockups: HTML/CSS/JS (${config.mockups.paths.join(', ') || 'no paths'}) matches no file`,
+          'Update `mockups.paths` in collab-swarm.yml to point at your mockups folder.',
+        );
+      } else {
+        say(
+          'ok',
+          `UI mockups: HTML/CSS/JS (${config.mockups.paths.join(', ')}, ${matched} file(s), editable after alignment${config.mockups.check ? `; check: ${config.mockups.check}` : ''})`,
+        );
+      }
+    } else {
+      const where = [
+        ...(config.mockups.url ? [config.mockups.url] : []),
+        ...config.mockups.paths,
+      ].join(', ');
+      if (!where) {
+        say(
+          'warn',
+          'UI mockups: Figma (read-only), but no `url` or `paths` configured',
+          'Add `mockups.url` or a local frame index under `mockups.paths` in collab-swarm.yml.',
+        );
+      } else {
+        say('ok', `UI mockups: Figma (${where}, read-only)`);
+      }
+    }
   }
 
   const plansRoot = inRoot(root, config.plans);

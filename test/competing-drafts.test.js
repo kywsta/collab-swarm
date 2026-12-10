@@ -284,7 +284,7 @@ describe('what sync installs for competing drafts', () => {
     assert.equal(judges[0].skill, 'competing-drafts');
     assert.ok(existsSync(join(ASSETS, 'skills', 'competing-drafts', judges[0].brief)));
     assert.ok(SKILL.includes(`(${judges[0].brief})`));
-    assert.deepEqual(corePack().agents.map((agent) => agent.kind).sort(), ['checker', 'checker', 'checker', 'judge', 'reader']);
+    assert.deepEqual(corePack().agents.map((agent) => agent.kind).sort(), ['checker', 'checker', 'checker', 'checker', 'judge', 'reader']);
   });
 
   it('writes the judge as a read-only sub-agent for Claude Code, in words of its own', () => {

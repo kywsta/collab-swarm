@@ -81,6 +81,10 @@
       "role": "stage"
     },
     {
+      "name": "align-mockups",
+      "role": "stage"
+    },
+    {
       "name": "implement",
       "role": "stage"
     },
@@ -179,6 +183,12 @@
       "skill": "review-documents",
       "brief": "DOMAIN-EXPERT.md",
       "description": "Read-only checker for the review-documents skill. Judges, as an expert in the project's field, whether the product as written would reach the goals it promises. Use only when review-documents starts it with a scope of files and a field."
+    },
+    {
+      "name": "mockup-checker",
+      "skill": "align-mockups",
+      "brief": "MOCKUP-CHECKER.md",
+      "description": "Read-only checker for the align-mockups and review-documents skills. Compares UI mockups (HTML/CSS/JS or Figma) against domain documentation for UI-impacting scopes and reports verified contradictions without editing files."
     },
     {
       "name": "source-reader",

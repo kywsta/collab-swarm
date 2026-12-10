@@ -13,7 +13,7 @@ A fix needs a known cause. When the request is a defect and nobody knows yet why
 
 ## 1. Confirm it is small
 
-Read `collab-swarm.yml` for the plans directory, the sources, and the check commands. Find the code the request touches before judging its size.
+Read `collab-swarm.yml` for the plans directory, the sources, `mockups:`, and the check commands. Find the code the request touches before judging its size.
 
 It is small only when every one of these holds:
 
@@ -75,7 +75,7 @@ Fix every blocking finding and repeat affected checks and reviews. Then run the 
 npx collab-swarm check
 ```
 
-Update a source marked `owned: true` in the same diff when the change altered what it describes, and the domain vocabulary when it altered that. A change that goes against a decision in force in the decision table is not small: record the new decision with `to-decision-table` first.
+Update a source marked `owned: true` in the same diff when the change altered what it describes, and the domain vocabulary when it altered that. When `mockups:` is configured and the small change impacts the UI, run [`align-mockups`](../align-mockups/SKILL.md) if any contradiction exists or if UI copy, layout, or states changed: ask to align conflicts, update local HTML/CSS/JS mockups on user approval, or report exact Figma updates needed (never edit Figma files). Skip mockup alignment when the small change does not impact the UI. A change that goes against a decision in force in the decision table is not small: record the new decision with `to-decision-table` first.
 
 Done when no blocking finding remains and the full check set passes.
 

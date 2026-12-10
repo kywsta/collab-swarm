@@ -34,6 +34,7 @@ flowchart LR
 | Consistency checker | Would two careful readers build the same product? | Two values for one fact, a decision the documents do not follow, one word with two meanings |
 | User advocate | Can every user group get through every journey as written? | A user who is stuck, lost or excluded, a situation nobody described |
 | Domain expert | Built exactly as written, would this reach its goals in the real world? | A goal nothing causes, a design that contradicts the project's own research, a reward that points the wrong way |
+| Mockup checker *(UI-impacting scopes only)* | Do the configured UI mockups (`html` or `figma`) agree with the domain documentation? | Copy, state, flow, field, rule, or permission contradictions between mockups and domain documents |
 
 The audit is a program, so you can run it alone at any time:
 
@@ -99,6 +100,17 @@ flowchart LR
 ```
 
 No agent writes your approval for you. Approval is yours.
+
+## Align UI mockups
+
+When `mockups:` is configured in `collab-swarm.yml` and a review scope impacts the UI, `review-documents` runs the conditional read-only `mockup-checker` pass alongside the three document checkers (and you can run `align-mockups` directly at any time):
+
+| Mockup kind | What happens when contradictions are found |
+| --- | --- |
+| `html` (local HTML/CSS/JS in `mockups/`) | The agent reports every contradiction, asks you which side is right (mockup inconsistency vs outdated domain documentation), shows a concise change summary, updates the HTML/CSS/JS mockups on your approval, and runs `mockups.check` if configured |
+| `figma` (external Figma designs) | The agent reports every contradiction, asks how to align them, updates domain documentation if settled, and lists exact Figma frames for you to update manually — agents never edit Figma files |
+
+Non-UI scopes skip mockup checking completely.
 
 ## Keep the cost in check
 

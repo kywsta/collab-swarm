@@ -49,6 +49,22 @@ The `owned:` flag on the `design` source says where the design itself is made. W
 - **The words stay in the product requirements.** A message a user reads is written there once. The brief says where it stands and links to it.
 - **Access is part of the design**: what can be tapped, read, made larger and understood without colour is settled in the brief, not in a later pass.
 
+## User interface mockups
+
+Some projects keep visual User Interface (UI) mockups alongside their domain documentation — either in Figma or as local HTML/CSS/JS files in a `mockups/` folder. Mockups are configured under the top-level `mockups:` block in `collab-swarm.yml`, separate from the Markdown design brief under `sources.design`.
+
+| `mockups.kind` | Where the mockups live | What agents do on contradictions | What agents may edit |
+| --- | --- | --- | --- |
+| `html` | Local HTML/CSS/JS files matching `mockups.paths` (for example `mockups/**`) | Report contradictions during document review or implementation, ask the user to align them, show a change summary, and apply approved edits | Domain documentation and HTML/CSS/JS mockup files (after alignment and user approval) |
+| `figma` | Figma designs reached via `mockups.url`, a connected Figma tool, or a local frame index in `mockups.paths` | Report contradictions during document review or implementation, ask the user to align them, and list exact Figma updates needed | Domain documentation only — agents **never** edit Figma files |
+
+Four rules govern mockup alignment (`align-mockups`):
+
+- **UI-impacting changes only.** Check mockup alignment only when a document review, feature plan, ticket, or small change affects the UI. Skip it for backend-only, data-only, or internal changes.
+- **Never assume which side is right.** A conflict can be caused by user inconsistency in the mockups **or** by domain documentation not yet updated to reflect changes made in the mockups. Always ask the user which side is right before updating either side.
+- **Approval before editing HTML/CSS/JS mockups.** After alignment answers settle the truth, present a concise change summary and wait for user approval before editing local HTML/CSS/JS mockup files. Run `mockups.check` when configured.
+- **Figma stays read-only.** Agents report contradictions and list exact Figma frames to update, and never modify Figma files.
+
 ## A product built before its documents
 
 A product that already has code and none of these documents does not get them written from the code. The code shows what the product does today. It does not show what was meant, and it never shows why. `map-codebase` writes down what the code does, and the owner answers each line.

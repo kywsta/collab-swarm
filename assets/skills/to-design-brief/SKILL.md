@@ -30,7 +30,7 @@ Then read, in this order:
 4. The decision table and the domain vocabulary: what is decided, and the word each thing has.
 5. The API contract, when there is one: what each operation returns and each error a surface must show.
 6. The rule set's `STACK.md`, when there is one: the platform, the component library, and a design system if the project has one.
-7. The design tool, when one is connected, and the screens the code already has. They show what exists; they do not decide what should be.
+7. The design tool or configured `mockups:` (`html` or `figma`), when present, and the screens the code already has. They show what exists; they do not decide what should be. When mockups contradict the domain documentation, use [`align-mockups`](../align-mockups/SKILL.md) to settle which side is right rather than guessing.
 
 Where the project does not have one of these yet, go on without it and say so.
 

@@ -22,7 +22,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.16.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.17.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -39,7 +39,7 @@ Change the version tag to the newest release. The rest of this page explains eac
 ## Install it
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.16.0
+npm install -D github:kywsta/collab-swarm#v0.17.0
 ```
 
 collab-swarm is not on npm yet. You install a release tag from GitHub, and the package builds itself on install. To upgrade later, install a newer tag the same way: see [Upgrade](#upgrade).
@@ -116,6 +116,26 @@ sources:
 ```
 
 Leave out a kind of document the project does not have. A service with no screens has no `design:` source, and that is correct. The skills that write each document add it here for you: see [Write the project documents](./03-write-the-documents.md).
+
+## Configure UI mockups (optional)
+
+If your project keeps visual User Interface (UI) mockups — either local HTML/CSS/JS files in `mockups/` or designs in Figma — declare them under `mockups:` in `collab-swarm.yml` (separate from Markdown design briefs under `sources.design`):
+
+```yaml
+# Local HTML/CSS/JS mockups (editable by agents after alignment and approval)
+mockups:
+  kind: html
+  paths: ["mockups/**"]
+  check: "python3 mockups/check_click_through.py"   # optional validation command
+
+# Or Figma designs (read-only: agents report contradictions and never edit Figma files)
+mockups:
+  kind: figma
+  url: "https://www.figma.com/design/..."
+  paths: ["docs/design/figma-index.md"]             # optional local frame index
+```
+
+`init` automatically detects local HTML/CSS/JS files in `mockups/` (or accepts `--mockups html` / `--mockups figma`). Agents check mockup alignment only for changes and reviews that impact the UI.
 
 ## Check the installation and commit
 

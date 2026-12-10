@@ -72,7 +72,7 @@ A checker that found more than twenty says how many more and in which sections, 
 | Item | What to write |
 | --- | --- |
 | Heading | `FINDING-<number>`, then the problem in one plain line a reader can act on |
-| Checker | `Audit`, `Consistency checker`, `User advocate` or `Domain expert`; two names when two found it |
+| Checker | `Audit`, `Consistency checker`, `User advocate`, `Domain expert`, or `Mockup checker`; two names when two found it |
 | Kind | One of the kinds the checker's brief lists |
 | Severity | `Blocks approval`, `Should fix` or `Note` |
 | Where | A link to the file and the heading |
@@ -107,7 +107,7 @@ Rule followed: DECISION-6.
 | Change to | The exact new words, with the decision they follow cited the way the document cites decisions |
 
 - **An edit adds nothing new.** Words the documents do not already hold are a question, not an edit. Write the edit, mark the new words as proposed, and list the finding under the questions.
-- **Say what the list does not reach.** After the edits, one table of the other documents, designs and mockups that still show the old wording.
+- **Say what the list does not reach.** After the edits, one table of the other documents, designs and mockups that still show the old wording. Where `mockups.kind` is `html`, align and update the affected HTML/CSS/JS mockups through `align-mockups` once approved; where `mockups.kind` is `figma`, list the exact Figma frames here for the user to update manually.
 - **Say what comes with it.** The version note, the change log row, and the status of each finding in the record.
 
 ## The review record

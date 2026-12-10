@@ -686,6 +686,41 @@ export function validateRepository(
       }
     }
 
+    if (config.mockups) {
+      const { kind, paths, url, check } = config.mockups;
+      if (kind === 'html') {
+        if (paths.length === 0) {
+          findings.error(
+            join(root, CONFIG_FILE),
+            '`mockups.paths` must name at least one path or glob when `mockups.kind` is `html` (for example `mockups/**`)',
+          );
+        } else if (filesMatching(root, paths).length === 0) {
+          findings.warn(
+            join(root, CONFIG_FILE),
+            `\`mockups.paths\` (${paths.join(', ')}) matches no file, so agents have no HTML/CSS/JS mockups to check`,
+          );
+        }
+      } else {
+        if (!url && paths.length === 0) {
+          findings.warn(
+            join(root, CONFIG_FILE),
+            '`mockups.kind` is `figma`, but neither `mockups.url` nor `mockups.paths` names where the Figma designs or frame index live',
+          );
+        } else if (paths.length > 0 && filesMatching(root, paths).length === 0) {
+          findings.warn(
+            join(root, CONFIG_FILE),
+            `\`mockups.paths\` (${paths.join(', ')}) matches no file for the Figma frame index`,
+          );
+        }
+        if (check) {
+          findings.warn(
+            join(root, CONFIG_FILE),
+            '`mockups.check` applies only to editable HTML/CSS/JS mockups; agents never edit Figma files',
+          );
+        }
+      }
+    }
+
     // A record nobody can read by program hides its open findings from every loop that asks.
     for (const record of readReviews(root)) {
       for (const problem of record.problems) findings.warn(join(root, record.path), problem);

@@ -61,7 +61,7 @@ Done when both documented rules and relevant design smells are available to the 
 
 The Standards reviewer receives the fixed diff, untracked files, commit list, standards sources, and smell list. It reports every documented-rule violation, over- or under-built design, and relevant smell with file and hunk. An import the diff adds against the layers, or a pattern the rule set excludes, is blocking when the rule set describes the existing code accurately on that point and the specification does not decide it — under `Departures from the rule set` or explicitly elsewhere; a small change decides none; otherwise it is advisory, with the rule-set correction it calls for. The rest is advisory unless a rule says otherwise.
 
-The Feature reviewer receives the same diff plus requirements, specification, and tickets — or the small change's contract. It reports missing or partial behaviour, work outside scope, incorrect implementation, and missing tests or required states. It cites descriptive headings or criterion names rather than workflow ids.
+The Feature reviewer receives the same diff plus requirements, specification, and tickets — or the small change's contract. It reports missing or partial behaviour, work outside scope, incorrect implementation, and missing tests or required states. When `mockups:` is configured and the diff impacts the UI, it also checks UI changes against the aligned mockups and flags any unresolved contradiction between mockups and domain documentation as blocking. It cites descriptive headings or criterion names rather than workflow ids.
 
 Each reviewer proposes `blocking` or `advisory` severity and stays under 400 words.
 

@@ -12,6 +12,8 @@ Implement one ticket. `deliver-change` owns ticket status and feature-level revi
 
 Confirm the ticket is `in-progress`, its dependencies are `done`, and its named requirements, specification constraints, public test boundaries, and skills are clear. If a product decision is missing, return to `deliver-change`.
 
+When `mockups:` is configured in `collab-swarm.yml` **and** this ticket impacts the UI, check the relevant HTML/CSS/JS mockup files (`kind: html`) or Figma frames (`kind: figma`) against the requirements and domain documentation. If you find a contradiction during implementation, do not guess which side wins (the conflict may be mockup inconsistency or outdated domain documentation): pause and run [`align-mockups`](../align-mockups/SKILL.md) to report it, ask the user to align both sides, and apply approved domain doc and/or HTML/CSS/JS mockup updates (agents never edit Figma files). Skip mockup alignment for tickets with no UI impact.
+
 In a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), the ticket's `repository` — or the plan's only one — is where the code goes. Work in that repository's directory from `collab-swarm.yml`, on the feature's branch: `git -C <path> switch <prefix><slug>` picks up the branch the claim opened. Its conventions, packs and instruction files are the ones that apply.
 
 Done when the ticket has one concrete outcome and no unresolved prerequisite.
