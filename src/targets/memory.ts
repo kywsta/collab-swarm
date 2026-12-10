@@ -183,6 +183,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ['`Write the design brief for <product>`', '`to-design-brief`: surfaces and states; user copy stays in product documents'],
         ['`Record this decision` / `What is decided?`', '`to-decision-table`: update decision table and affected documents'],
         ['`Review the documents`', '`review-documents`: `audit` and three independent checkers'],
+        ['`Check / align the mockups`', '`align-mockups`: align UI mockups with domain docs for UI changes'],
         ['`Review the security of <area>` / `Is <feature> safe?`', '`security-review`: concrete exploit paths only; no edits'],
         ['`Answer the review on <pull request>`', '`answer-review`: fix agreed items test-first, reply as agent'],
         ['`Release <version>` / `What would the next release contain?`', '`release`: propose from records; publish/deploy only on yes'],
@@ -276,6 +277,37 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push(
       `- **Domain expert:** ${domainExpert.field !== null ? `The field: ${domainExpert.field}${domainExpert.evidence.length > 0 ? `. The evidence: ${paths(domainExpert.evidence)}` : ''}` : 'Not set yet: the field the product must succeed in'}.`,
     );
+    lines.push('');
+  }
+
+  if (config.mockups) {
+    const { kind, paths: mockupPaths, url, check } = config.mockups;
+    const formatPaths = (values: string[]) => values.map((path) => `\`${path}\``).join(', ');
+    lines.push('## User interface mockups');
+    lines.push('');
+    if (kind === 'html') {
+      lines.push(
+        `- **Source:** Local HTML/CSS/JS mockups at ${mockupPaths.length > 0 ? formatPaths(mockupPaths) : '`mockups/**`'}${check ? ` (check: \`${check}\`)` : ''}.`,
+      );
+      lines.push(
+        '- **UI-impacting changes only:** Check mockup alignment (`align-mockups`) only during document reviews, planning, or implementation that impact the UI.',
+      );
+      lines.push(
+        '- **Align before updating:** Contradictions may come from mockup inconsistency or outdated domain documentation. Report them, ask the user to align them, show a change summary, and update the HTML/CSS/JS mockups only after approval.',
+      );
+    } else {
+      const location = [
+        ...(url ? [`\`${url}\``] : []),
+        ...(mockupPaths.length > 0 ? [formatPaths(mockupPaths)] : []),
+      ].join(' · ');
+      lines.push(`- **Source:** Figma (${location || 'configured in `collab-swarm.yml`'}). **Read-only:** agents never edit Figma files.`);
+      lines.push(
+        '- **UI-impacting changes only:** Check mockup alignment (`align-mockups`) only during document reviews, planning, or implementation that impact the UI.',
+      );
+      lines.push(
+        '- **Report contradictions:** Contradictions may come from Figma inconsistency or outdated domain documentation. Report them to the user, ask how to align them, update domain documentation when settled, and list exact Figma updates for the user.',
+      );
+    }
     lines.push('');
   }
 

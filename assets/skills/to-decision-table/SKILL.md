@@ -58,7 +58,8 @@ A decision changes what a document says. Follow [the change order](../../workflo
 
 1. Find every section the decision changes: in the business requirements, the product requirements, the entity relationship document, and the delivery plan. For an architecture decision, also find the lines it changes in the rule set's `STACK.md`, and propose [`to-rules`](../to-rules/SKILL.md) for them.
 2. Update each section with the skill that owns the document ([`to-business-requirements`](../to-business-requirements/SKILL.md), [`to-product-requirements`](../to-product-requirements/SKILL.md), [`to-entity-relationships`](../to-entity-relationships/SKILL.md), [`to-backlog`](../to-backlog/SKILL.md)), and cite the decision identifier in the changed sentence.
-3. Fill the row's `Applies to` cell with one link per changed section.
+3. When the decision impacts the UI and `mockups:` is configured in `collab-swarm.yml`, run [`align-mockups`](../align-mockups/SKILL.md) to align local HTML/CSS/JS mockups (on user approval) or list exact Figma updates needed (without editing Figma files).
+4. Fill the row's `Applies to` cell with one link per changed section.
 
 A decision that changes no document says `No document change` in `Applies to`, with the reason in `Why`. A decision that changed several sections is worth a `review-documents` pass over them: a change can be right in each document and wrong between them.
 

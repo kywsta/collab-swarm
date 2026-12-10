@@ -35,6 +35,7 @@ The diagram shows the common routes. The table below lists them all.
 | *"Record this decision"* / *"What is decided about check-in?"* | `to-decision-table` | [3](./03-write-the-documents.md#the-decision-table) |
 | *"Map this codebase"* | `map-codebase` | [3](./03-write-the-documents.md#a-product-that-already-has-code) |
 | *"Review the documents"* | `review-documents` | [4](./04-review-the-documents.md) |
+| *"Check if the mockups match the docs"* / *"Align the mockups"* | `align-mockups` | [4](./04-review-the-documents.md#align-ui-mockups) |
 | *"We need customers to be able to gift a voucher"* | `new-feature` | [5](./05-plan-the-backlog.md#a-feature-nobody-has-written-down) |
 | *"Turn these product requirements into a delivery plan"* | `to-backlog` | [5](./05-plan-the-backlog.md) |
 | *"What's next?"* | `whats-next` | [5](./05-plan-the-backlog.md#read-the-board-and-claim-a-row) |

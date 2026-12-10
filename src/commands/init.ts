@@ -3,14 +3,17 @@ import { VERSION, flagBool, flagString, type Args } from '../cli.js';
 import {
   CONFIG_FILE,
   DEFAULT_CONFIG,
+  MOCKUP_KINDS,
   findRoot,
   parseConfig,
   serializeConfig,
   type CheckConfig,
   type Config,
+  type MockupsConfig,
   type RepositoryConfig,
   type SourceConfig,
 } from '../config.js';
+import { filesMatching } from '../core/audit.js';
 import { Git } from '../core/git.js';
 import { Register } from '../core/register.js';
 import { askOptions, describePack, offerChecks, record } from '../attach.js';
@@ -212,6 +215,32 @@ function nodeChecks(root: string, checks: CheckConfig[]): CheckConfig[] {
   return checks.filter((check) => check.name !== 'test' || typeof scripts.test === 'string');
 }
 
+function detectMockups(root: string): MockupsConfig | null {
+  if (!exists(join(root, 'mockups'))) return null;
+  const htmlFiles = filesMatching(root, ['mockups/**/*.html', 'mockups/**/*.htm']);
+  if (htmlFiles.length === 0) return null;
+  return { kind: 'html', paths: ['mockups/**'] };
+}
+
+function parseMockupsFlag(args: Args): MockupsConfig | null {
+  if (!args.flags.has('mockups')) return null;
+  const value = flagString(args, 'mockups');
+  const kind = value ? MOCKUP_KINDS.find((candidate) => candidate === value.trim().toLowerCase()) : undefined;
+  if (!kind) {
+    throw new CliError(
+      value ? `Unknown \`--mockups\` kind "${value}".` : 'Missing value for `--mockups`.',
+      64,
+      `Pass one of: ${MOCKUP_KINDS.join(', ')} (for example: --mockups html or --mockups figma).`,
+    );
+  }
+  const url = flagString(args, 'mockups-url');
+  return {
+    kind,
+    paths: kind === 'html' ? ['mockups/**'] : [],
+    ...(url ? { url } : {}),
+  };
+}
+
 function detectSources(root: string): Record<string, SourceConfig> {
   const sources: Record<string, SourceConfig> = {};
   for (const candidate of SOURCE_CANDIDATES) {
@@ -405,6 +434,21 @@ export async function run(args: Args): Promise<number> {
     await askOwnership(sources, args, assumeYes);
   }
 
+  let mockups: MockupsConfig | null = parseMockupsFlag(args);
+  if (mockups === null) {
+    const detectedMockups = detectMockups(root);
+    if (detectedMockups) {
+      out('');
+      const accept =
+        assumeYes ||
+        (await confirm('Detected HTML/CSS/JS mockups in mockups/. Configure them for UI alignment?', true));
+      if (accept) {
+        mockups = detectedMockups;
+        info('Configured HTML/CSS/JS mockups at mockups/**. Agents will check UI alignment and update them after alignment.');
+      }
+    }
+  }
+
   const hubBranch = git.available ? detectDefaultBranch(git) : 'main';
   const found = detectRepositories(root, hubBranch);
   let repositories: RepositoryConfig[] = [];
@@ -480,6 +524,7 @@ export async function run(args: Args): Promise<number> {
       branchPrefix: 'feat/',
     },
     repositories: Object.fromEntries(repositories.map((repository) => [repository.name, repository])),
+    mockups,
     models,
   };
 

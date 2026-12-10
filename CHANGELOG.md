@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0
+
+- **User Interface (UI) mockup alignment for HTML/CSS/JS mockups and Figma.**
+  - Added a dedicated top-level `mockups:` block in `collab-swarm.yml` (`kind: html` or `kind: figma`, `paths`, optional `url`, optional `check` command), keeping Markdown design briefs separate under `sources.design`.
+  - `npx collab-swarm init` automatically detects local HTML/CSS/JS files in `mockups/` and accepts `--mockups html|figma` and `--mockups-url <url>`. `validate` checks mockup settings and `doctor` reports mockup status.
+  - Added the `align-mockups` skill and its read-only `mockup-checker` sub-agent (emitted across Claude Code, Cursor, OpenAI Codex, OpenCode, and Google Antigravity with `checker` model routing).
+  - **UI-impacting changes only:** Document reviews (`review-documents`), planning (`to-requirements`), implementation (`implement`, `small-change`, `deliver-change`), code review (`code-review`), and decision updates (`to-decision-table`) check mockup alignment only when a scope or change impacts the UI.
+  - **Neutral alignment and strict edit boundary:** Contradictions are never resolved by guessing (conflicts may stem from mockup inconsistency or outdated domain documentation). Agents report conflicts and ask the user to align both sides; for `kind: html`, agents present a change summary, update the HTML/CSS/JS mockups after user approval, and run `mockups.check` when configured; for `kind: figma`, agents remain strictly read-only and list exact Figma updates for the user.
+  - Generated `AGENTS.md` / `CLAUDE.md` guides emit a conditional `## User interface mockups` section only when `mockups:` is configured. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.16.0
 
 - **Google Antigravity workspace plugin (`.agents/plugins/collab-swarm/`) with deterministic model routing.**

@@ -110,6 +110,30 @@ export const MERGE_METHODS = ['merge-commit', 'squash', 'rebase'] as const;
 export type MergeMethod = (typeof MERGE_METHODS)[number];
 
 /**
+ * Where User Interface (UI) mockups live, and whether coding agents may update
+ * them after aligning contradictions with the user.
+ *
+ * - `html`: local HTML/CSS/JS mockups in the repository (for example `mockups/**`).
+ *   Agents report contradictions, ask alignment questions, and update the mockup
+ *   files after the user approves the aligned change summary.
+ * - `figma`: designs kept in Figma. Agents report contradictions and never edit
+ *   Figma files.
+ */
+export const MOCKUP_KINDS = ['html', 'figma'] as const;
+export type MockupKind = (typeof MOCKUP_KINDS)[number];
+
+export interface MockupsConfig {
+  /** `html` for local HTML/CSS/JS mockups, or `figma` for read-only Figma designs. */
+  kind: MockupKind;
+  /** Globs for local mockup files (`html`) or optional local frame index files (`figma`). */
+  paths: string[];
+  /** Optional Figma file or project URL (`figma`). */
+  url?: string;
+  /** Optional command run after updating HTML/CSS/JS mockups (for example a click-through checker). */
+  check?: string;
+}
+
+/**
  * Optional model assignments for semantic sub-agent roles.
  *
  * Emitted into tool-specific sub-agent definitions (`.claude/agents/*.md`,
@@ -191,6 +215,8 @@ export interface Config {
   packOptions: Record<string, Selections>;
   /** The document review team's settings; empty until `review-documents` first asks. */
   team: TeamConfig;
+  /** Optional User Interface (UI) mockups configuration (`html` or `figma`). */
+  mockups: MockupsConfig | null;
   /** Optional semantic role model routing for emitted sub-agents. */
   models: ModelsConfig;
   /** The delivery loop's settings. */
@@ -225,6 +251,7 @@ export const DEFAULT_CONFIG: Config = {
   packs: [],
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
+  mockups: null,
   models: { reader: null, checker: null, judge: null, targets: {} },
   run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
   upkeep: [],
@@ -388,6 +415,37 @@ export const modelsConfigured = (models: ModelsConfig) =>
 export const teamConfigured = (team: TeamConfig) =>
   team.domainExpert.field !== null || team.domainExpert.evidence.length > 0 || team.userAdvocate.users.length > 0;
 
+/** True when UI mockups (`html` or `figma`) are configured. */
+export const mockupsConfigured = (mockups: MockupsConfig | null): mockups is MockupsConfig => mockups !== null;
+
+function parseMockups(raw: unknown): MockupsConfig | null {
+  if (raw === undefined || raw === null) return null;
+  const dict = asDict(raw);
+  if (!dict) {
+    throw new CliError(
+      `\`mockups\` in ${CONFIG_FILE} must be a YAML mapping with \`kind: html\` or \`kind: figma\`.`,
+    );
+  }
+  const rawKind = asString(dict.kind);
+  const kind = MOCKUP_KINDS.find((candidate) => candidate === rawKind);
+  if (!kind) {
+    throw new CliError(
+      `\`mockups.kind\` in ${CONFIG_FILE} must be one of ${MOCKUP_KINDS.join(', ')}${rawKind ? ` (got "${rawKind}")` : ''}.`,
+    );
+  }
+  const paths = asStringList(dict.paths);
+  const single = asString(dict.path);
+  const all = single ? [...paths, single] : paths;
+  const url = asString(dict.url);
+  const check = asString(dict.check);
+  return {
+    kind,
+    paths: all,
+    ...(url ? { url } : {}),
+    ...(check ? { check } : {}),
+  };
+}
+
 export function parseConfig(text: string): Config {
   const raw = asDict(parseYaml(text));
   if (!raw) throw new CliError(`${CONFIG_FILE} must contain a YAML mapping.`);
@@ -411,6 +469,7 @@ export function parseConfig(text: string): Config {
     packs: asStringList(raw.packs),
     packOptions: parsePackOptions(raw.packOptions),
     team: parseTeam(raw.team),
+    mockups: parseMockups(raw.mockups),
     models: parseModels(raw.models),
     run: parseRun(raw.run),
     upkeep: parseChecks(raw.upkeep),
@@ -478,6 +537,15 @@ export function serializeConfig(config: Config): string {
           }
         : {}),
       ...(userAdvocate.users.length ? { userAdvocate: { users: userAdvocate.users } } : {}),
+    };
+  }
+
+  if (config.mockups) {
+    body.mockups = {
+      kind: config.mockups.kind,
+      ...(config.mockups.paths.length ? { paths: config.mockups.paths } : {}),
+      ...(config.mockups.url ? { url: config.mockups.url } : {}),
+      ...(config.mockups.check ? { check: config.mockups.check } : {}),
     };
   }
 

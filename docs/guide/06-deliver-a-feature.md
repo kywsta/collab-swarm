@@ -48,7 +48,7 @@ When the plan is right:
 Implement the plan.
 ```
 
-The agent builds the tickets in order, test-first, and runs your checks with each ticket's own test path. When every ticket is done, it reviews the whole diff on two questions: does it follow the repository's standards, and does it deliver the requirements and the specification? Where the diff touches sign-in, permissions, money, personal data or secrets, `security-review` checks it too.
+The agent builds the tickets in order, test-first, and runs your checks with each ticket's own test path. When `mockups:` is configured and a ticket impacts the UI, the agent also checks the relevant mockups against the domain documentation: if it finds a contradiction, it pauses and runs `align-mockups` to ask which side is right rather than guessing (updating HTML/CSS/JS mockups only after your approval, and never editing Figma files). When every ticket is done, it reviews the whole diff on two questions: does it follow the repository's standards, and does it deliver the requirements and the specification? Where the diff touches sign-in, permissions, money, personal data or secrets, `security-review` checks it too.
 
 Blocking findings are repaired, the full checks run, and the plan is marked complete. To continue another day:
 

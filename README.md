@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.16.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.17.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.16.0
+npm install -D github:kywsta/collab-swarm#v0.17.0
 npx collab-swarm init
 ```
 
@@ -84,7 +84,8 @@ And the skills that produce and consume them, in the place each of your agents a
 | --- | --- | --- |
 | *"Write the business requirements for the participant app"* / *"Draw the data model"* | Readers go through your material, the agent interviews you, and a writer with a fresh context writes the document from what you agreed | [3](docs/guide/03-write-the-documents.md) |
 | *"Map this codebase"* | For a product built before its documents: every way into the code, as observations you answer one by one | [3](docs/guide/03-write-the-documents.md#a-product-that-already-has-code) |
-| *"Review the documents"* | The audit, then three read-only checkers: consistency, the users, the domain | [4](docs/guide/04-review-the-documents.md) |
+| *"Review the documents"* | The audit, then three read-only checkers: consistency, the users, the domain (plus the conditional mockup checker when UI is impacted) | [4](docs/guide/04-review-the-documents.md) |
+| *"Check if the mockups match the docs"* | Compares configured UI mockups (HTML/CSS/JS or Figma) against domain documentation for UI-impacting changes, asks to align conflicts, and updates approved HTML/CSS/JS mockups | [4](docs/guide/04-review-the-documents.md#align-ui-mockups) |
 | *"We need customers to be able to gift a voucher"* | Shapes a capability nobody has written down, writes it into the documents, then adds the rows | [5](docs/guide/05-plan-the-backlog.md#a-feature-nobody-has-written-down) |
 | *"Turn these product requirements into a delivery plan"* / *"What's next?"* | Writes the backlog; reads the board and claims a row | [5](docs/guide/05-plan-the-backlog.md) |
 | *"Make a plan to implement password recovery"* / *"Deliver password recovery"* | Plans, builds test-first, reviews, verifies against the running product — each step by a fresh agent, with a person's yes at four gates | [6](docs/guide/06-deliver-a-feature.md) |
@@ -188,6 +189,7 @@ packs: []
 | `run` | The command (or per-role `commands.maker` / `commands.checker`) that starts one agent, the four approval gates, the merge method and the round limit | [6](docs/guide/06-deliver-a-feature.md#run-it-without-a-session-open) |
 | `models` | Optional per-tool model routing (`reader`, `checker`, `judge`) emitted into native sub-agent files (`.claude/agents/`, `.cursor/agents/`, `.codex/agents/`, `.opencode/agents/`) and Antigravity's workspace plugin hook (`.agents/plugins/collab-swarm/`) | [1](docs/guide/01-set-up.md) |
 | `team` | What the document checkers are told: the field, its evidence, and where the users are described | [4](docs/guide/04-review-the-documents.md#tell-the-checkers-about-your-project) |
+| `mockups` | Optional UI mockup configuration (`kind: html` for local HTML/CSS/JS files agents may update after alignment and approval, or `kind: figma` for read-only Figma designs; `paths`, optional `url` and `check` command) | [4](docs/guide/04-review-the-documents.md#align-ui-mockups) |
 | `upkeep` | Your stack's own commands for what goes stale, such as outdated dependencies | [11](docs/guide/11-keep-it-healthy.md#upkeep) |
 | `packs` | Optional baselines and the answers to their questions | [9](docs/guide/09-rule-sets-and-packs.md#packs-an-optional-starting-point) |
 
