@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.15.2
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.16.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.15.2
+npm install -D github:kywsta/collab-swarm#v0.16.0
 npx collab-swarm init
 ```
 
@@ -112,12 +112,12 @@ Two people and four agent sessions on one repository will, by default, plan the 
 
 | Target | What is written |
 | --- | --- |
-| **Claude Code** | `.claude/skills/`, `.claude/rules/` (path-scoped), `.claude/agents/` (read-only checkers), `.claude/settings.json`, `CLAUDE.md` |
+| **Claude Code** | `.claude/skills/`, `.claude/rules/` (path-scoped), `.claude/agents/` (read-only sub-agents), `.claude/settings.json`, `CLAUDE.md` |
 | **AGENTS.md standard** | `.agents/skills/`, `.agents/rules/`, `AGENTS.md` |
-| **OpenAI Codex** | the above, plus `.codex/prompts/` — Codex reads `AGENTS.md` and `.agents/skills` natively |
-| **Cursor** | `.cursor/rules/*.mdc` (`globs` / `alwaysApply`), `.cursor/commands/`, `AGENTS.md` |
-| **OpenCode** | `.opencode/commands/`, `AGENTS.md` — OpenCode also reads `.claude/skills` and `.agents/skills` |
-| **Google Antigravity** | `.agents/rules/` and `.agents/workflows/`, `AGENTS.md` — `.agents/` is recognised natively |
+| **OpenAI Codex** | `.agents/skills/`, `.agents/rules/`, `.codex/agents/*.toml` (sub-agents), `.codex/prompts/`, `AGENTS.md` |
+| **Cursor** | `.cursor/rules/*.mdc` (`globs` / `alwaysApply`), `.cursor/agents/*.md` (read-only sub-agents), `.cursor/commands/`, `AGENTS.md` |
+| **OpenCode** | `.opencode/agents/*.md` (read-only sub-agents), `.opencode/commands/`, `AGENTS.md` — skills are read from `.agents/skills/` |
+| **Google Antigravity** | `.agents/rules/`, `.agents/skills/`, `.agents/workflows/`, `.agents/plugins/collab-swarm/` (workspace plugin with read-only sub-agents and model routing hook), `AGENTS.md` |
 
 Targets that read the same directory share one copy of the payload, so picking five agents does not write five copies of every skill.
 
@@ -186,7 +186,7 @@ packs: []
 | `git` | The remote, the default branch and the claim prefix | [5](docs/guide/05-plan-the-backlog.md#read-the-board-and-claim-a-row) |
 | `repositories` | A hub's code repositories, each with its own default branch and checks | [10](docs/guide/10-work-across-repositories.md) |
 | `run` | The command (or per-role `commands.maker` / `commands.checker`) that starts one agent, the four approval gates, the merge method and the round limit | [6](docs/guide/06-deliver-a-feature.md#run-it-without-a-session-open) |
-| `models` | Optional model routing (`reader`, `checker`, `judge`) emitted into `.claude/agents/*.md` so routine reading runs on faster, lower-cost models | [1](docs/guide/01-set-up.md) |
+| `models` | Optional per-tool model routing (`reader`, `checker`, `judge`) emitted into native sub-agent files (`.claude/agents/`, `.cursor/agents/`, `.codex/agents/`, `.opencode/agents/`) and Antigravity's workspace plugin hook (`.agents/plugins/collab-swarm/`) | [1](docs/guide/01-set-up.md) |
 | `team` | What the document checkers are told: the field, its evidence, and where the users are described | [4](docs/guide/04-review-the-documents.md#tell-the-checkers-about-your-project) |
 | `upkeep` | Your stack's own commands for what goes stale, such as outdated dependencies | [11](docs/guide/11-keep-it-healthy.md#upkeep) |
 | `packs` | Optional baselines and the answers to their questions | [9](docs/guide/09-rule-sets-and-packs.md#packs-an-optional-starting-point) |

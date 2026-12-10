@@ -527,13 +527,20 @@ describe('what sync installs for the review team', () => {
     }
   });
 
-  it('hands the same briefs to the other tools through the skill, without a sub-agent file', () => {
-    const paths = plan(['agents', 'cursor']).files.map((file) => file.path);
-    assert.deepEqual(paths.filter((path) => path.includes('/agents/') && !path.startsWith('.agents/')), []);
+  it('hands the same briefs to the generic agents target without sub-agent files, and emits native sub-agents for Cursor', () => {
+    const genericPaths = plan(['agents']).files.map((file) => file.path);
+    assert.deepEqual(genericPaths.filter((path) => path.includes('/agents/')), []);
     for (const brief of ['CONSISTENCY-CHECKER.md', 'USER-ADVOCATE.md', 'DOMAIN-EXPERT.md', 'FINDINGS-FORMAT.md']) {
-      assert.ok(paths.includes(`.agents/skills/review-documents/${brief}`), brief);
+      assert.ok(genericPaths.includes(`.agents/skills/review-documents/${brief}`), brief);
     }
-    assert.ok(paths.includes('.cursor/commands/review-documents.md'));
+
+    const cursorFiles = new Map(plan(['cursor']).files.map((file) => [file.path, file]));
+    for (const name of CHECKERS) {
+      const agent = cursorFiles.get(`.cursor/agents/${name}.md`);
+      assert.ok(agent, name);
+      assert.match(agent.content, /^readonly: true$/m);
+    }
+    assert.ok(cursorFiles.has('.cursor/commands/review-documents.md'));
   });
 
   it('tells every agent who the team is and what it knows about the project', () => {

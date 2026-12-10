@@ -453,7 +453,7 @@ describe('CLI model configuration (init --models and models command)', () => {
     assert.doesNotMatch(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model:/m);
   });
 
-  it('supports Antigravity rules, deduplicated CLAUDE.md pointer, and per-tool Gemini 4 + Claude model routing', () => {
+  it('supports Antigravity workspace plugin, PreToolUse model routing hook, and deduplicated CLAUDE.md pointer', () => {
     const root = tempRepo();
     execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: root });
     const init = cli(root, 'init', '--yes', '--target', 'claude,antigravity', '--models', 'balanced');
@@ -467,45 +467,175 @@ describe('CLI model configuration (init --models and models command)', () => {
     const claudeRule = readFileSync(join(root, '.claude/rules/feature-plans.md'), 'utf8');
     assert.match(claudeRule, /^paths:/m);
 
-    // 2. CLAUDE.md delegates to @AGENTS.md when both targets are configured
+    // 2. CLAUDE.md delegates to @AGENTS.md and AGENTS.md stays free of model routing bloat
     const claudeGuide = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
     const agentsGuide = readFileSync(join(root, 'AGENTS.md'), 'utf8');
     assert.match(claudeGuide, /^@AGENTS\.md$/m);
     assert.ok(claudeGuide.length < 400, `CLAUDE.md pointer should be thin, got ${claudeGuide.length} chars`);
     assert.match(agentsGuide, /## Golden rules/);
+    assert.doesNotMatch(agentsGuide, /flash_lite/);
 
-    // 3. Per-tool models emit Claude models to .claude/agents and Gemini 4 models to .agents/agents
+    // 3. Claude gets static model frontmatter; Antigravity gets a native workspace plugin + PreToolUse hook
     assert.match(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model: haiku$/m);
     assert.match(readFileSync(join(root, '.claude/agents/consistency-checker.md'), 'utf8'), /^model: sonnet$/m);
     assert.match(readFileSync(join(root, '.claude/agents/draft-judge.md'), 'utf8'), /^model: opus$/m);
 
-    const agReader = readFileSync(join(root, '.agents/agents/source-reader.md'), 'utf8');
+    const pluginRoot = join(root, '.agents/plugins/collab-swarm');
+    const pluginManifest = JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8'));
+    assert.equal(pluginManifest.name, 'collab-swarm');
+    assert.equal(pluginManifest.displayName, 'collab-swarm');
+
+    const agReader = readFileSync(join(pluginRoot, 'agents/source-reader.md'), 'utf8');
     assert.match(agReader, /^subagent: true$/m);
     assert.match(agReader, /^mainAgent: false$/m);
-    assert.match(agReader, /^model: gemini-4-hydrogen$/m);
-    assert.match(readFileSync(join(root, '.agents/agents/consistency-checker.md'), 'utf8'), /^model: gemini-4-neon$/m);
-    assert.match(readFileSync(join(root, '.agents/agents/draft-judge.md'), 'utf8'), /^model: gemini-4-carbon$/m);
+    assert.match(agReader, /- read_file/m);
+    assert.doesNotMatch(agReader, /^model:/m);
+    assert.match(agReader, /\.agents\/skills\/handing-over\/SOURCE-READER\.md/);
+    assert.equal(existsSync(join(root, '.agents/agents/source-reader.md')), false);
+
+    const hooksConfig = JSON.parse(readFileSync(join(pluginRoot, 'hooks.json'), 'utf8'));
+    assert.equal(hooksConfig['collab-swarm-model-routing'].PreToolUse[0].matcher, 'invoke_subagent');
+    assert.equal(hooksConfig['collab-swarm-model-routing'].PreToolUse[0].hooks[0].command, 'node ./route-model.mjs');
+
+    const runHook = (args) =>
+      JSON.parse(
+        execFileSync(process.execPath, [join(pluginRoot, 'route-model.mjs')], {
+          cwd: pluginRoot,
+          input: JSON.stringify({ toolCall: { name: 'invoke_subagent', args } }),
+          encoding: 'utf8',
+        }),
+      );
+
+    assert.deepEqual(runHook({ TypeName: 'source-reader', Role: 'Reader', Prompt: 'Read docs' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash_lite' },
+    });
+    assert.deepEqual(runHook({ TypeName: 'consistency-checker', Role: 'Checker', Prompt: 'Check', Model: 'inherit' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash' },
+    });
+    assert.deepEqual(runHook({ TypeName: 'draft-judge', Role: 'Judge', Prompt: 'Judge' }), {
+      decision: 'allow',
+      overwrite: { Model: 'pro' },
+    });
+    // Explicit non-inherit Model overrides and unrelated sub-agents pass through untouched
+    assert.deepEqual(runHook({ TypeName: 'source-reader', Role: 'Reader', Prompt: 'Read', Model: 'pro' }), {
+      decision: 'allow',
+    });
+    assert.deepEqual(runHook({ TypeName: 'browser', Role: 'Browser', Prompt: 'Open page' }), {
+      decision: 'allow',
+    });
 
     // 4. Explicit role flag without --target is rejected when multiple tools are configured
-    const ambiguous = cli(root, 'models', '--reader', 'gemini-4-hydrogen');
+    const ambiguous = cli(root, 'models', '--reader', 'flash_lite');
     assert.equal(ambiguous.status, 64);
     assert.match(ambiguous.stderr, /--target/);
 
-    // 5. Updating or clearing one tool leaves the other tool untouched
+    // 5. Updating or clearing Antigravity updates/removes the hook without touching Claude
     const frugalAg = cli(root, 'models', '--target', 'antigravity', '--preset', 'frugal');
     assert.equal(frugalAg.status, 0, frugalAg.stderr);
-    assert.match(readFileSync(join(root, '.agents/agents/consistency-checker.md'), 'utf8'), /^model: gemini-4-hydrogen$/m);
-    assert.match(readFileSync(join(root, '.agents/agents/draft-judge.md'), 'utf8'), /^model: gemini-4-neon$/m);
+    assert.deepEqual(runHook({ TypeName: 'consistency-checker', Role: 'Checker', Prompt: 'Check' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash_lite' },
+    });
+    assert.deepEqual(runHook({ TypeName: 'draft-judge', Role: 'Judge', Prompt: 'Judge' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash' },
+    });
     assert.match(readFileSync(join(root, '.claude/agents/draft-judge.md'), 'utf8'), /^model: opus$/m);
+
+    // 6. Legacy Gemini 4 aliases in config normalise to Antigravity sub-agent tiers
+    const legacyAg = cli(
+      root,
+      'models',
+      '--target',
+      'antigravity',
+      '--reader',
+      'gemini-4-hydrogen',
+      '--checker',
+      'gemini-4-neon',
+      '--judge',
+      'gemini-4-carbon',
+    );
+    assert.equal(legacyAg.status, 0, legacyAg.stderr);
+    assert.deepEqual(runHook({ TypeName: 'source-reader', Role: 'Reader', Prompt: 'Read' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash_lite' },
+    });
+    assert.deepEqual(runHook({ TypeName: 'user-advocate', Role: 'Checker', Prompt: 'Check' }), {
+      decision: 'allow',
+      overwrite: { Model: 'flash' },
+    });
+    assert.deepEqual(runHook({ TypeName: 'draft-judge', Role: 'Judge', Prompt: 'Judge' }), {
+      decision: 'allow',
+      overwrite: { Model: 'pro' },
+    });
 
     const doctor = cli(root, 'doctor');
     assert.equal(doctor.status, 0, doctor.stderr);
     assert.match(doctor.stdout, /claude\(reader=haiku, checker=sonnet, judge=opus\)/);
-    assert.match(doctor.stdout, /antigravity\(reader=gemini-4-hydrogen, checker=gemini-4-hydrogen, judge=gemini-4-neon\)/);
+    assert.match(doctor.stdout, /antigravity\(reader=gemini-4-hydrogen, checker=gemini-4-neon, judge=gemini-4-carbon\)/);
 
     const clearAg = cli(root, 'models', '--target', 'antigravity', '--clear');
     assert.equal(clearAg.status, 0, clearAg.stderr);
-    assert.doesNotMatch(readFileSync(join(root, '.agents/agents/source-reader.md'), 'utf8'), /^model:/m);
+    assert.equal(existsSync(join(pluginRoot, 'hooks.json')), false);
+    assert.equal(existsSync(join(pluginRoot, 'route-model.mjs')), false);
+    assert.equal(existsSync(join(pluginRoot, 'plugin.json')), true);
+    assert.equal(existsSync(join(pluginRoot, 'agents/source-reader.md')), true);
     assert.match(readFileSync(join(root, '.claude/agents/source-reader.md'), 'utf8'), /^model: haiku$/m);
+  });
+
+  it('emits native sub-agent files and per-tool model routing for Cursor, OpenAI Codex, and OpenCode', () => {
+    const root = tempRepo();
+    execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: root });
+    const init = cli(root, 'init', '--yes', '--target', 'cursor,codex,opencode', '--models', 'balanced');
+    assert.equal(init.status, 0, init.stderr);
+
+    // Cursor: .cursor/agents/*.md with readonly: true and balanced preset (reader=fast, checker=auto, judge inherited)
+    const cursorReader = readFileSync(join(root, '.cursor/agents/source-reader.md'), 'utf8');
+    const cursorChecker = readFileSync(join(root, '.cursor/agents/consistency-checker.md'), 'utf8');
+    const cursorJudge = readFileSync(join(root, '.cursor/agents/draft-judge.md'), 'utf8');
+    assert.match(cursorReader, /^readonly: true$/m);
+    assert.match(cursorReader, /^model: fast$/m);
+    assert.match(cursorChecker, /^model: auto$/m);
+    assert.doesNotMatch(cursorJudge, /^model:/m);
+
+    // OpenAI Codex: .codex/agents/*.toml with developer_instructions and balanced preset
+    const codexReader = readFileSync(join(root, '.codex/agents/source-reader.toml'), 'utf8');
+    const codexJudge = readFileSync(join(root, '.codex/agents/draft-judge.toml'), 'utf8');
+    assert.match(codexReader, /^name = "source-reader"$/m);
+    assert.match(codexReader, /^model = "gpt-5\.4-mini"$/m);
+    assert.match(codexReader, /^developer_instructions = """$/m);
+    assert.match(codexReader, /\.agents\/skills\/handing-over\/SOURCE-READER\.md/);
+    assert.match(codexJudge, /^model = "gpt-5\.4"$/m);
+
+    // OpenCode: .opencode/agents/*.md with mode: subagent, read-only permissions, and optional provider/model
+    const opencodeReaderBefore = readFileSync(join(root, '.opencode/agents/source-reader.md'), 'utf8');
+    assert.match(opencodeReaderBefore, /^mode: subagent$/m);
+    assert.match(opencodeReaderBefore, /edit: deny/);
+    assert.match(opencodeReaderBefore, /bash: deny/);
+    assert.match(opencodeReaderBefore, /webfetch: deny/);
+    assert.doesNotMatch(opencodeReaderBefore, /^model:/m);
+
+    const setOpencode = cli(
+      root,
+      'models',
+      '--target',
+      'opencode',
+      '--reader',
+      'anthropic/claude-haiku-4-5',
+      '--checker',
+      'openai/gpt-5.4-mini',
+    );
+    assert.equal(setOpencode.status, 0, setOpencode.stderr);
+    assert.match(
+      readFileSync(join(root, '.opencode/agents/source-reader.md'), 'utf8'),
+      /^model: anthropic\/claude-haiku-4-5$/m,
+    );
+    assert.match(
+      readFileSync(join(root, '.opencode/agents/user-advocate.md'), 'utf8'),
+      /^model: openai\/gpt-5\.4-mini$/m,
+    );
+    assert.doesNotMatch(readFileSync(join(root, '.opencode/agents/draft-judge.md'), 'utf8'), /^model:/m);
   });
 });
