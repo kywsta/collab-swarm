@@ -189,6 +189,24 @@ describe('the Git hooks', () => {
     assert.ok(existsSync(join(root, '.githooks/pre-commit')));
     assert.equal(existsSync(join(root, '.git/hooks/pre-commit')), false);
   });
+
+  it('installs and removes the optional post-checkout worktree hook only with --worktree', () => {
+    const root = project();
+    const hooks = join(root, '.git/hooks');
+    assert.equal(cli(root, 'hooks', 'install').status, 0);
+    assert.equal(existsSync(join(hooks, 'post-checkout')), false);
+
+    const installed = cli(root, 'hooks', 'install', '--worktree');
+    assert.equal(installed.status, 0, installed.stderr);
+    const text = readFileSync(join(hooks, 'post-checkout'), 'utf8');
+    assert.ok(text.includes(HOOK_MARKER));
+    assert.match(text, /0000000000000000000000000000000000000000/);
+    assert.ok(text.endsWith('collab-swarm pull --fresh\n'));
+    assert.match(cli(root, 'hooks').stdout, /✓ post-checkout runs `npx collab-swarm pull --fresh` on new worktrees/);
+
+    assert.equal(cli(root, 'hooks', 'remove').status, 0);
+    assert.equal(existsSync(join(hooks, 'post-checkout')), false);
+  });
 });
 
 describe('upkeep', () => {

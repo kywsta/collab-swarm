@@ -89,7 +89,27 @@ function moveDefaultPointer(target: Target, remoteSha: string): string {
   return moved ? `; moved its ${defaultBranch} to ${target.remote}/${defaultBranch}` : '';
 }
 
-function pullCheckout(target: Target, options: { fetch: boolean }): PullOutcome {
+/** Switches a clean, non-diverged checkout onto its default branch at `remoteSha`. */
+function switchToDefaultBranch(
+  git: Git,
+  defaultBranch: string,
+  upstream: string,
+  remoteSha: string,
+  local: string | null,
+): { ok: boolean; stderr: string } {
+  if (local === null) {
+    return git.run(['switch', '--quiet', '-c', defaultBranch, '--track', upstream]);
+  }
+  if (!git.run(['update-ref', `refs/heads/${defaultBranch}`, remoteSha, local]).ok) {
+    return { ok: false, stdout: '', stderr: `could not move ${defaultBranch}` } as { ok: boolean; stderr: string };
+  }
+  return git.run(['switch', '--quiet', defaultBranch]);
+}
+
+function pullCheckout(
+  target: Target,
+  options: { fetch: boolean; fresh: boolean; branchPrefix: string },
+): PullOutcome {
   const { git, remote, defaultBranch } = target;
   const outcome = (state: PullState, detail: string, commits = 0): PullOutcome => ({
     repository: target.repository,
@@ -110,7 +130,42 @@ function pullCheckout(target: Target, options: { fetch: boolean }): PullOutcome 
   const head = sha(git, 'HEAD');
 
   if (branch !== '' && branch !== defaultBranch) {
-    return outcome('kept', `on ${branch}, a branch of its own; left as it is${moveDefaultPointer(target, remoteSha)}`);
+    const isClaimBranch = options.branchPrefix !== '' && branch.startsWith(options.branchPrefix);
+    if (!options.fresh || isClaimBranch) {
+      return outcome('kept', `on ${branch}, a branch of its own; left as it is${moveDefaultPointer(target, remoteSha)}`);
+    }
+    if (git.isDirty) {
+      return outcome('kept', `uncommitted changes on ${branch}; left as it is`);
+    }
+    if (head !== null && !isAncestor(git, head, remoteSha)) {
+      const ahead = git.countAhead(upstream, 'HEAD') ?? 0;
+      return outcome(
+        'kept',
+        `${branch} has ${plural(ahead, 'commit')} ${upstream} does not; left as it is${moveDefaultPointer(target, remoteSha)}`,
+      );
+    }
+    const behind = head === null ? 0 : (git.countAhead('HEAD', upstream) ?? 0);
+    if (checkedOutElsewhere(git, defaultBranch)) {
+      if (behind === 0) {
+        return outcome('current', `on ${branch} at ${upstream} (${defaultBranch} is checked out in another worktree)`);
+      }
+      const merged = git.run(['merge', '--ff-only', '--quiet', upstream]);
+      if (!merged.ok) return outcome('failed', `could not fast-forward ${branch} to ${upstream}: ${merged.stderr.trim()}`);
+      return outcome(
+        'updated',
+        `fast-forwarded ${branch} ${plural(behind, 'commit')} to ${upstream} (${defaultBranch} is checked out in another worktree)`,
+        behind,
+      );
+    }
+    const local = sha(git, `refs/heads/${defaultBranch}`);
+    if (local !== null && !isAncestor(git, local, remoteSha)) {
+      return outcome('kept', `on ${branch}, and its ${defaultBranch} has commits ${upstream} does not; left as it is`);
+    }
+    const switched = switchToDefaultBranch(git, defaultBranch, upstream, remoteSha, local);
+    if (!switched.ok) return outcome('failed', `could not switch to ${defaultBranch}: ${switched.stderr.trim()}`);
+    return behind === 0
+      ? outcome('updated', `was on ${branch} at ${upstream}; switched to ${defaultBranch}`)
+      : outcome('updated', `was on ${branch}, ${plural(behind, 'commit')} behind; switched to ${defaultBranch} at ${upstream}`, behind);
   }
   if (git.isDirty) {
     return outcome('kept', `uncommitted changes on ${branch || 'a detached HEAD'}; left as it is`);
@@ -142,14 +197,21 @@ function pullCheckout(target: Target, options: { fetch: boolean }): PullOutcome 
     return outcome('kept', `detached, and its ${defaultBranch} has commits ${upstream} does not; left as it is`);
   }
   if (local !== null && checkedOutElsewhere(git, defaultBranch)) {
-    return outcome('kept', `detached, and its ${defaultBranch} is checked out in another worktree; left as it is`);
+    if (!options.fresh) {
+      return outcome('kept', `detached, and its ${defaultBranch} is checked out in another worktree; left as it is`);
+    }
+    if (behind === 0) {
+      return outcome('current', `detached at ${upstream} (${defaultBranch} is checked out in another worktree)`);
+    }
+    const detached = git.run(['switch', '--quiet', '--detach', upstream]);
+    if (!detached.ok) return outcome('failed', `could not move detached HEAD to ${upstream}: ${detached.stderr.trim()}`);
+    return outcome(
+      'updated',
+      `moved detached HEAD ${plural(behind, 'commit')} to ${upstream} (${defaultBranch} is checked out in another worktree)`,
+      behind,
+    );
   }
-  const switched =
-    local === null
-      ? git.run(['switch', '--quiet', '-c', defaultBranch, '--track', upstream])
-      : git.run(['update-ref', `refs/heads/${defaultBranch}`, remoteSha, local]).ok
-        ? git.run(['switch', '--quiet', defaultBranch])
-        : { ok: false, stdout: '', stderr: `could not move ${defaultBranch}` };
+  const switched = switchToDefaultBranch(git, defaultBranch, upstream, remoteSha, local);
   if (!switched.ok) return outcome('failed', `could not switch to ${defaultBranch}: ${switched.stderr.trim()}`);
   return behind === 0
     ? outcome('updated', `was detached at ${upstream}; now on ${defaultBranch}`)
@@ -161,7 +223,7 @@ export function pullRoot(
   root: string,
   remote: string,
   defaultBranch: string,
-  options: { fetch?: boolean } = {},
+  options: { fetch?: boolean; fresh?: boolean; branchPrefix?: string } = {},
 ): PullOutcome {
   const git = new Git(root);
   if (!git.available) {
@@ -174,25 +236,52 @@ export function pullRoot(
       detail: 'not a Git repository',
     };
   }
-  return pullCheckout({ git, repository: null, path: '.', remote, defaultBranch }, { fetch: options.fetch !== false });
+  return pullCheckout(
+    { git, repository: null, path: '.', remote, defaultBranch },
+    {
+      fetch: options.fetch !== false,
+      fresh: options.fresh === true,
+      branchPrefix: options.branchPrefix ?? 'feat/',
+    },
+  );
 }
 
 /** A code repository the hub coordinates, onto its own default branch. */
 export function pullRepository(
   root: string,
   config: RepositoryConfig,
-  options: { fetch?: boolean } = {},
+  options: { fetch?: boolean; init?: boolean; fresh?: boolean; branchPrefix?: string } = {},
 ): PullOutcome {
   const repository = new Repository(root, config);
   if (!repository.checkedOut) {
-    return {
-      repository: config.name,
-      path: config.path,
-      state: 'unavailable',
-      branch: null,
-      commits: 0,
-      detail: `not checked out: git submodule update --init ${config.path}`,
-    };
+    const shouldInit = options.init === true || options.fresh === true;
+    if (shouldInit) {
+      const hub = new Git(root);
+      const subStatus = hub.maybe(['submodule', 'status', '--', config.path]);
+      if (subStatus !== null && subStatus.trim() !== '') {
+        const initialized = hub.run(['submodule', 'update', '--init', '--', config.path]);
+        if (!initialized.ok || !repository.checkedOut) {
+          return {
+            repository: config.name,
+            path: config.path,
+            state: 'failed',
+            branch: null,
+            commits: 0,
+            detail: `could not initialize submodule ${config.path}: ${initialized.stderr.trim() || 'checkout did not appear'}`,
+          };
+        }
+      }
+    }
+    if (!repository.checkedOut) {
+      return {
+        repository: config.name,
+        path: config.path,
+        state: 'unavailable',
+        branch: null,
+        commits: 0,
+        detail: `not checked out: git submodule update --init ${config.path}`,
+      };
+    }
   }
   return pullCheckout(
     {
@@ -202,6 +291,10 @@ export function pullRepository(
       remote: config.remote,
       defaultBranch: config.defaultBranch,
     },
-    { fetch: options.fetch !== false },
+    {
+      fetch: options.fetch !== false,
+      fresh: options.fresh === true,
+      branchPrefix: options.branchPrefix ?? 'feat/',
+    },
   );
 }

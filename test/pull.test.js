@@ -174,4 +174,98 @@ describe('pulling a hub and its code repositories', () => {
     assert.equal(outcome.state, 'unavailable');
     assert.match(outcome.detail, /git submodule update --init repositories\/web/);
   });
+
+  it('switches a clean stale non-main worktree branch with 0 unique commits to main when free', () => {
+    // Detach the original hub so `main` is not checked out elsewhere, then create a fresh worktree on `next_steps`.
+    const staleSha = head(hub);
+    git(hub, 'switch', '--quiet', '--detach', staleSha);
+    pushElsewhere(base, hubOrigin, 'main', 'backlog-update.md');
+    const worktree = join(base, 'wt-free');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'next_steps', worktree, staleSha);
+
+    const outcome = pullRoot(worktree, 'origin', 'main', { fresh: true });
+    assert.equal(outcome.state, 'updated');
+    assert.equal(outcome.branch, 'main');
+    assert.equal(outcome.commits, 1);
+    assert.equal(git(worktree, 'branch', '--show-current'), 'main');
+    assert.equal(head(worktree), git(worktree, 'rev-parse', 'origin/main'));
+  });
+
+  it('fast-forwards a clean stale worktree branch when main is checked out in another worktree', () => {
+    const staleSha = head(hub);
+    pushElsewhere(base, hubOrigin, 'main', 'backlog-update.md');
+    const worktree = join(base, 'wt-busy');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'next_steps', worktree, staleSha);
+
+    const outcome = pullRoot(worktree, 'origin', 'main', { fresh: true });
+    assert.equal(outcome.state, 'updated');
+    assert.equal(outcome.branch, 'next_steps');
+    assert.equal(outcome.commits, 1);
+    assert.match(outcome.detail, /checked out in another worktree/);
+    assert.equal(git(worktree, 'branch', '--show-current'), 'next_steps');
+    assert.equal(head(worktree), git(worktree, 'rev-parse', 'origin/main'));
+  });
+
+  it('initializes uninitialized submodules in a fresh hub worktree and pulls them to their default branch', () => {
+    const staleSha = head(hub);
+    pushElsewhere(base, apiOrigin, 'develop', 'routes.php');
+    const worktree = join(base, 'wt-hub');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'next_steps', worktree, staleSha);
+
+    const prevCount = process.env.GIT_CONFIG_COUNT;
+    const prevKey = process.env.GIT_CONFIG_KEY_0;
+    const prevVal = process.env.GIT_CONFIG_VALUE_0;
+    process.env.GIT_CONFIG_COUNT = '1';
+    process.env.GIT_CONFIG_KEY_0 = 'protocol.file.allow';
+    process.env.GIT_CONFIG_VALUE_0 = 'always';
+    try {
+      const outcome = pullRepository(worktree, config.repositories.api, { init: true });
+      assert.equal(outcome.state, 'updated');
+      assert.equal(outcome.branch, 'develop');
+      assert.equal(outcome.commits, 1);
+      const wtApi = join(worktree, 'repositories', 'api');
+      assert.equal(head(wtApi), git(wtApi, 'rev-parse', 'origin/develop'));
+    } finally {
+      if (prevCount === undefined) delete process.env.GIT_CONFIG_COUNT;
+      else process.env.GIT_CONFIG_COUNT = prevCount;
+      if (prevKey === undefined) delete process.env.GIT_CONFIG_KEY_0;
+      else process.env.GIT_CONFIG_KEY_0 = prevKey;
+      if (prevVal === undefined) delete process.env.GIT_CONFIG_VALUE_0;
+      else process.env.GIT_CONFIG_VALUE_0 = prevVal;
+    }
+  });
+
+  it('keeps a fresh worktree untouched when dirty, ahead of origin/main, or on a feat/* claim branch', () => {
+    const staleSha = head(hub);
+    pushElsewhere(base, hubOrigin, 'main', 'backlog-update.md');
+
+    // 1. Dirty working tree on next_steps
+    const dirtyWt = join(base, 'wt-dirty');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'next_steps_dirty', dirtyWt, staleSha);
+    writeText(join(dirtyWt, 'backlog.md'), '# Hub, dirty\n');
+    const dirtyOutcome = pullRoot(dirtyWt, 'origin', 'main', { fresh: true });
+    assert.equal(dirtyOutcome.state, 'kept');
+    assert.match(dirtyOutcome.detail, /uncommitted changes/);
+    assert.equal(head(dirtyWt), staleSha);
+
+    // 2. Branch with unique commits ahead of origin/main
+    const aheadWt = join(base, 'wt-ahead');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'next_steps_ahead', aheadWt, staleSha);
+    writeText(join(aheadWt, 'local.md'), 'local commit\n');
+    git(aheadWt, 'add', '-A');
+    git(aheadWt, 'commit', '--quiet', '-m', 'local');
+    const aheadHead = head(aheadWt);
+    const aheadOutcome = pullRoot(aheadWt, 'origin', 'main', { fresh: true });
+    assert.equal(aheadOutcome.state, 'kept');
+    assert.match(aheadOutcome.detail, /1 commit origin\/main does not/);
+    assert.equal(head(aheadWt), aheadHead);
+
+    // 3. Active feat/* claim branch with 0 commits ahead
+    const featWt = join(base, 'wt-feat');
+    git(hub, 'worktree', 'add', '--quiet', '-b', 'feat/guest-home', featWt, staleSha);
+    const featOutcome = pullRoot(featWt, 'origin', 'main', { fresh: true, branchPrefix: 'feat/' });
+    assert.equal(featOutcome.state, 'kept');
+    assert.equal(featOutcome.branch, 'feat/guest-home');
+    assert.equal(head(featWt), staleSha);
+  });
 });

@@ -40,12 +40,27 @@ function unrecorded(root: string, outcomes: PullOutcome[]): string[] {
 export async function run(args: Args): Promise<number> {
   const { config: local, root } = loadConfig();
   const fetch = !flagBool(args, 'no-fetch');
+  const fresh = flagBool(args, 'fresh');
+  const init = fresh || flagBool(args, 'init');
 
-  const outcomes: PullOutcome[] = [pullRoot(root, local.git.remote, local.git.defaultBranch, { fetch })];
+  const outcomes: PullOutcome[] = [
+    pullRoot(root, local.git.remote, local.git.defaultBranch, {
+      fetch,
+      fresh,
+      branchPrefix: local.git.branchPrefix,
+    }),
+  ];
   // After the fetch: a repository added on the default branch is pulled too.
   const { config } = boardConfig(root, local);
   for (const repository of Object.values(config.repositories)) {
-    outcomes.push(pullRepository(root, repository, { fetch }));
+    outcomes.push(
+      pullRepository(root, repository, {
+        fetch,
+        init,
+        fresh,
+        branchPrefix: local.git.branchPrefix,
+      }),
+    );
   }
   const pointers = unrecorded(root, outcomes);
 

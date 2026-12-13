@@ -1,0 +1,14 @@
+#!/bin/sh
+# collab-swarm:hook
+# Written by `npx collab-swarm hooks install --worktree`. Remove it with `npx collab-swarm hooks remove`.
+# Initializes submodules and syncs a newly created worktree to the remote default branch.
+prev_head="$1"
+branch_flag="$3"
+if [ "$prev_head" != "0000000000000000000000000000000000000000" ] || [ "$branch_flag" != "1" ]; then
+  exit 0
+fi
+if ! npx --no-install collab-swarm --version >/dev/null 2>&1; then
+  echo "collab-swarm is not installed in this checkout, so worktree setup did not run." >&2
+  exit 0
+fi
+exec npx --no-install collab-swarm pull --fresh

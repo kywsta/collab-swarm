@@ -209,7 +209,7 @@ npx collab-swarm pack new <name>         # scaffold a pack to share a stack acro
 npx collab-swarm packs                   # what each installed pack contributes
 npx collab-swarm steps [<skill>]         # what each skill does, step by step, and the rules in force
 
-npx collab-swarm pull                    # fast-forward this checkout, and a hub's code repositories, where no work is in the way
+npx collab-swarm pull [--fresh] [--init] # fast-forward this checkout, and a hub's code repositories, where no work is in the way
 npx collab-swarm status [--lane <lane>]  # the board: done, in progress, available, blocked
 npx collab-swarm next [--lane <lane>]    # the best unclaimed rows, ranked
 npx collab-swarm claim <slug>            # take a row: pushes its branch with a plan skeleton
@@ -221,7 +221,7 @@ npx collab-swarm validate                # the workflow contract and every plan
 npx collab-swarm audit [<document...>]   # the documents against each other: links, identifiers, decisions
 npx collab-swarm reviews [<scope>]       # open document reviews and their findings; --check exits 1 while one blocks approval
 npx collab-swarm guard [--checks]        # the contract, the agent files and the documents in one answer; exits 1 when one does not hold
-npx collab-swarm hooks [install|remove]  # Git hooks in this checkout that run the guard before a commit and a push
+npx collab-swarm hooks [install|remove] [--worktree] # Git hooks in this checkout that run the guard (and optional worktree setup)
 npx collab-swarm upkeep [--check]        # what has gone stale: rule sets, documents, findings, dependencies, a package that would publish the workflow's files
 npx collab-swarm history                 # what has been delivered, and what can be compacted
 npx collab-swarm impact [--since <ref>]  # which rows and plans a change to the sources reaches

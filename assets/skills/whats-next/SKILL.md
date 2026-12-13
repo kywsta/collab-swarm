@@ -16,10 +16,10 @@ The mechanics live in `npx collab-swarm`; this skill runs them and presents the 
 Before reading anything, bring the checkout up to date from the repository root:
 
 ```bash
-npx collab-swarm pull
+npx collab-swarm pull --fresh
 ```
 
-The board reads the default branch on the remote, but everything else you read reads this checkout: the backlog for a row's wording, the plans for what was decided, the code for what exists. A checkout left behind by work merged from other branches shows finished rows as open, and you would propose them. `pull` fetches and fast-forwards this checkout to the remote default branch and, in a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), each code repository checked out here to its own default branch, moving a detached submodule onto it. Wherever moving could disturb work — a feature branch checked out, uncommitted changes, commits the remote lacks — it leaves the checkout exactly as it is and moves only the local default branch, when that is a fast-forward nobody else has checked out. It never merges, rebases, stashes or commits.
+The board reads the default branch on the remote, but everything else you read reads this checkout: the backlog for a row's wording, the plans for what was decided, the code for what exists. A checkout left behind by work merged from other branches shows finished rows as open, and you would propose them. `pull --fresh` fetches and fast-forwards this checkout to the remote default branch, initializes any missing submodules in a [hub](../../workflow/topics/rule-sets-and-repositories.md#code-repositories), and moves each code repository onto its own default branch. In a fresh Git worktree started on a clean non-feature branch with no unique commits, it switches to the default branch (or fast-forwards the worktree branch when another worktree already holds the default branch). Wherever moving could disturb work — a feature claim branch (`feat/*`), uncommitted changes, or commits the remote lacks — it leaves the checkout as it is and moves only the local default branch, when that is a fast-forward nobody else has checked out. It never merges, rebases, stashes or commits.
 
 Relay only what the user must act on: a checkout left as it is, a repository not checked out (with the command it prints), a fetch that failed. Say nothing when everything was updated or already current. A code repository now ahead of the commit the hub records is expected; leave the pointer uncommitted unless the user asks.
 

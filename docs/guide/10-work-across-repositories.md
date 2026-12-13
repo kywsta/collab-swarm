@@ -95,6 +95,7 @@ awaiting merge: api merged, participant (2 commits not yet in develop)
 npx collab-swarm repos                  # each repository, and whether it is checked out here
 npx collab-swarm repos check-in-gate    # where one feature's branch stands in each
 npx collab-swarm pull                   # bring the hub and its repositories up to their default branches
+npx collab-swarm pull --fresh           # also initialize missing submodules and update a fresh worktree
 ```
 
 Three cases catch people out:

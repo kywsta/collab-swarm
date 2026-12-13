@@ -71,7 +71,7 @@ Claim one: npx collab-swarm claim <slug>
 | `npx collab-swarm status` | The whole board: done, in progress, available, blocked |
 | `npx collab-swarm next --lane "Developer 2"` | The best unclaimed rows for one person |
 | `npx collab-swarm claim password-recovery` | Pushes `feat/password-recovery` with a plan skeleton |
-| `npx collab-swarm pull` | Brings this checkout up to the default branch, where no work is in the way |
+| `npx collab-swarm pull` | Brings this checkout up to the default branch, where no work is in the way (`--fresh` also sets up a new worktree and its submodules) |
 
 Proposals are ranked by the earliest milestone, then your lane, then how many rows the work unblocks, then size.
 
