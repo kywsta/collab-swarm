@@ -47,4 +47,5 @@ Applies to all replies, documents, tables, diagrams, comments, and commit messag
 
 ### Problem solving and next steps
 
-- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. When no questions remain, suggest the next concrete action.
+- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. 
+- When no questions remain, suggest the next concrete action.
