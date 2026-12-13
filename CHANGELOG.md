@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0
+
+- **Fresh Git worktree and submodule initialization in `collab-swarm pull`.**
+  - Added `--init` to initialize registered but uninitialized hub submodules (`git submodule update --init -- <path>`) and fast-forward them onto their default branches.
+  - Added `--fresh` (which implies `--init`) to safely bring a clean, non-feature (`!feat/*`) worktree branch with 0 commits ahead of `origin/<defaultBranch>` up to date: switching to `<defaultBranch>` when free, or fast-forwarding the worktree branch when `<defaultBranch>` is already checked out in another worktree.
+  - Preserves all safety invariants: never touches dirty working trees, branches with unique commits (`ahead > 0`), active `feat/*` claim branches, or untracked files that would be overwritten.
+  - Added optional `collab-swarm hooks install --worktree` to install a `post-checkout` hook that runs `collab-swarm pull --fresh` on initial worktree creation.
+  - Updated the `whats-next` skill (`npx collab-swarm pull --fresh`), CLI help, and guide documentation.
+
 ## 0.17.0
 
 - **User Interface (UI) mockup alignment for HTML/CSS/JS mockups and Figma.**
