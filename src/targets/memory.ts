@@ -57,9 +57,9 @@ const READABILITY: string[] = [
   '',
   '- Reread as a first-time reader and fix anything needing decoding. For existing shorthand, write plain words and offer a change list for the old text without editing it unasked.',
   '',
-  '### Problem solving and next steps',
+  '### Problem solving',
   '',
-  '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. When no questions remain, suggest the next concrete action.',
+  '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first.',
   '',
 ];
 
@@ -209,6 +209,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     config.checks.length > 0 || repositories.some((repository) => repository.checks.length > 0)
       ? `**Checks pass before done.** Run \`${checkCommand(context)}\` before committing or reporting done; report real results.`
       : '**Checks pass before done.** Run project checks before reporting done; never imply skipped or failing checks passed.',
+    '**Next step.** Always suggest the next concrete action that users can take.',
   ];
   rules.forEach((rule, index) => lines.push(`${index + 1}. ${rule}`));
   lines.push('');

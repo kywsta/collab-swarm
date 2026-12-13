@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1
+
+- **Promoted the next-step rule to Golden rules.**
+  - Added `9. **Next step.** Always suggest the next concrete action that users can take.` to `## Golden rules` in generated `AGENTS.md` and `CLAUDE.md` files (`src/targets/memory.ts`).
+  - Renamed `### Problem solving and next steps` to `### Problem solving` under `## Readability and visuals`, keeping the ambiguity rule there. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.18.0
 
 - **Fresh Git worktree and submodule initialization in `collab-swarm pull`.**
