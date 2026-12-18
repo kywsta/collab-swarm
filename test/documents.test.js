@@ -310,7 +310,7 @@ describe('the agent guide', () => {
       '### Structure and visuals (critical)',
       '### No decoding (critical)',
       '### Check and repair',
-      '## Problem solving',
+      '## Problem solving and next steps',
     ]) {
       assert.ok(guide.includes(heading), heading);
     }
@@ -322,7 +322,7 @@ describe('the agent guide', () => {
     assert.match(guide, /proposed solutions and marking the recommended one first\./);
     assert.match(guide, /9\. \*\*Forward-thinking initiative\.\*\*/);
     assert.match(guide, /10\. \*\*Next step\.\*\* Always suggest the next concrete action that users can take\./);
-    assert.doesNotMatch(guide, /When no questions remain, suggest the next concrete action\./);
+    assert.match(guide, /When no questions remain, suggest the next concrete action\./);
   });
 
   it('names the decision table and the skill that writes each document', () => {

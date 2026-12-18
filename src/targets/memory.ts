@@ -57,9 +57,10 @@ const READABILITY: string[] = [
   '',
   '- Reread as a first-time reader and fix anything needing decoding. For existing shorthand, write plain words and offer a change list for the old text without editing it unasked.',
   '',
-  '## Problem solving',
+  '## Problem solving and next steps',
   '',
   '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first.',
+  '- When no questions remain, suggest the next concrete action.',
   '',
 ];
 
@@ -179,15 +180,15 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ['`Here is the feedback` / `Did the release work?`', '`learn-from-production`: count feedback against docs'],
         ['`Research the rule set for <repository>`', '`to-rules`: write `.collab-swarm/rules/<repository>/`'],
         ['`Write business / product / data documents`', '`to-business-requirements`, `to-product-requirements`, `to-entity-relationships`'],
-        ['`Write the API contract for <service>`', '`to-api-contract`: operations and errors; breaking changes need a decision'],
-        ['`Write the design brief for <product>`', '`to-design-brief`: surfaces and states; copy stays in product docs'],
+        ['`Write the API contract for <service>`', '`to-api-contract`: operations/errors; breaking changes need a decision'],
+        ['`Write the design brief for <product>`', '`to-design-brief`: surfaces/states; copy stays in product docs'],
         ['`Record this decision` / `What is decided?`', '`to-decision-table`: update decision table and affected docs'],
-        ['`Review the documents`', '`review-documents`: `audit` and three independent checkers'],
-        ['`Check / align the mockups`', '`align-mockups`: align UI mockups with domain docs for UI changes'],
+        ['`Review the documents`', '`review-documents`: `audit` and three checkers'],
+        ['`Check / align the mockups`', '`align-mockups`: align UI mockups with domain docs'],
         ['`Review the security of <area>` / `Is <feature> safe?`', '`security-review`: concrete exploit paths only; no edits'],
         ['`Answer the review on <pull request>`', '`answer-review`: fix agreed items test-first, reply as agent'],
         ['`Release <version>` / `What would the next release contain?`', '`release`: propose from records; publish/deploy only on yes'],
-        ['`Look after the repository` / `What has gone stale?`', '`upkeep`: upkeep report and agreed mechanical fixes'],
+        ['`Look after the repository` / `What has gone stale?`', '`upkeep`: upkeep report and agreed fixes'],
         ['`Compact the project history`', '`compact-history`: fold completed plans into `HISTORY.md`'],
       ],
     ),
@@ -316,12 +317,12 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   if (installed.has('handing-over')) {
     lines.push('## Handing work over');
     lines.push('');
-    lines.push('Follow `handing-over` for heavy reading, document writing, or handovers:');
+    lines.push('Follow `handing-over` for heavy reading, writing, or handovers:');
     lines.push('');
     lines.push('- **Reading goes to readers.** >10 files or >2,000 lines go to a read-only sub-agent.');
     lines.push('- **A brief names the purpose and the paths.** No copied content or expected answer.');
     lines.push('- **An answer is written down when it is given.** Save to `.collab-swarm/handover/`.');
-    lines.push('- **One document, one writer.** Write in a fresh context from notes; delete once verified.');
+    lines.push('- **One document, one writer.** Fresh context from notes; delete once verified.');
     lines.push('- **Start from the note.** Check `.collab-swarm/handover/` first.');
     lines.push('');
   }
@@ -342,7 +343,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Working without a person');
     lines.push('');
     lines.push(
-      `\`${cli(context)} run <slug>\` delivers non-stop from claim to merge ([\`delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, specialist resolutions, checks, repairs, and PR/CI/merge proceed autonomously; critical findings (after workable tasks), manual criteria, or \`ask\` gates stop and ask.`,
+      `\`${cli(context)} run <slug>\` delivers non-stop from claim to merge ([\`delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, specialist resolutions, checks, repairs, and PR/CI/merge proceed autonomously; critical findings (after workable tasks), manual checks, or \`ask\` gates stop and ask.`,
     );
     lines.push('');
     lines.push('- **A maker never approves its own work.** Reviewers and verifiers run fresh and read-only.');
