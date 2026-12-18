@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.1
+
+- **Aligned `## Problem solving and next steps` in generated `AGENTS.md` / `CLAUDE.md` files.**
+  - Renamed `## Problem solving` to `## Problem solving and next steps` and added `- When no questions remain, suggest the next concrete action.` in `src/targets/memory.ts` to match repository `AGENTS.md` while staying within the 10,500-character always-loaded token budget. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.19.0
 
 - **Non-stop autonomous delivery loop with specialist consultation and continuous integration (CI) polling.**
