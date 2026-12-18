@@ -57,7 +57,7 @@ const READABILITY: string[] = [
   '',
   '- Reread as a first-time reader and fix anything needing decoding. For existing shorthand, write plain words and offer a change list for the old text without editing it unasked.',
   '',
-  '### Problem solving',
+  '## Problem solving',
   '',
   '- **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first.',
   '',
@@ -169,19 +169,19 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       [
         ['`What\'s next?` / `How\'s it going?`', '`whats-next`: board status and claim'],
         ['`Make a plan to implement <feature>`', '`deliver-change`: plan (`to-requirements`, `to-spec`, `to-tickets`)'],
-        ['`Implement the plan` / `Resume <slug>`', '`deliver-change`: run `implement`, checks, `code-review`'],
-        ['`Deliver <feature>` / `Take <feature> to done`', '`run-delivery`: autonomous loop in fresh sub-agents'],
+        ['`Implement the plan` / `Resume <slug>`', '`deliver-change`: `implement`, checks, `code-review`'],
+        ['`Deliver <feature>` / `Take <feature> to done`', '`run-delivery`: non-stop loop in fresh sub-agents'],
         ['`How does <X> work?` / `Where is <X>?`', '`quick-question`: read-only cited answer'],
-        ['`Fix <small thing>` / `Change <small thing>`', '`small-change`: short contract, test-first, review'],
+        ['`Fix <small thing>` / `Change <small thing>`', '`small-change`: contract, test-first, review'],
         ['`<X> is broken` / `wrong result`', '`investigate-defect`: reproduce and prove with failing test'],
         ['`Clean up <area>` / `What should we refactor?`', '`refactor`: evidence-backed list, unchanged tests'],
         ['`Map this codebase` / `What does <area> do?`', '`map-codebase`: record current code observations'],
-        ['`Here is the feedback` / `Did the release work?`', '`learn-from-production`: count feedback against documents'],
+        ['`Here is the feedback` / `Did the release work?`', '`learn-from-production`: count feedback against docs'],
         ['`Research the rule set for <repository>`', '`to-rules`: write `.collab-swarm/rules/<repository>/`'],
         ['`Write business / product / data documents`', '`to-business-requirements`, `to-product-requirements`, `to-entity-relationships`'],
         ['`Write the API contract for <service>`', '`to-api-contract`: operations and errors; breaking changes need a decision'],
-        ['`Write the design brief for <product>`', '`to-design-brief`: surfaces and states; user copy stays in product documents'],
-        ['`Record this decision` / `What is decided?`', '`to-decision-table`: update decision table and affected documents'],
+        ['`Write the design brief for <product>`', '`to-design-brief`: surfaces and states; copy stays in product docs'],
+        ['`Record this decision` / `What is decided?`', '`to-decision-table`: update decision table and affected docs'],
         ['`Review the documents`', '`review-documents`: `audit` and three independent checkers'],
         ['`Check / align the mockups`', '`align-mockups`: align UI mockups with domain docs for UI changes'],
         ['`Review the security of <area>` / `Is <feature> safe?`', '`security-review`: concrete exploit paths only; no edits'],
@@ -209,6 +209,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     config.checks.length > 0 || repositories.some((repository) => repository.checks.length > 0)
       ? `**Checks pass before done.** Run \`${checkCommand(context)}\` before committing or reporting done; report real results.`
       : '**Checks pass before done.** Run project checks before reporting done; never imply skipped or failing checks passed.',
+    '**Forward-thinking initiative.** Solve reversible issues and consult specialists on non-critical questions; escalate critical decisions after workable tasks.',
     '**Next step.** Always suggest the next concrete action that users can take.',
   ];
   rules.forEach((rule, index) => lines.push(`${index + 1}. ${rule}`));
@@ -315,25 +316,25 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   if (installed.has('handing-over')) {
     lines.push('## Handing work over');
     lines.push('');
-    lines.push('Follow `handing-over` for heavy reading, document writing, or session handovers:');
+    lines.push('Follow `handing-over` for heavy reading, document writing, or handovers:');
     lines.push('');
-    lines.push('- **Reading goes to readers.** Send over 10 files or 2,000 lines to a read-only sub-agent; read only lines you use.');
-    lines.push('- **A brief names the purpose and the paths.** Hold no copied content and state no expected answer.');
-    lines.push('- **An answer is written down when it is given.** Save answers to `.collab-swarm/handover/` immediately.');
-    lines.push('- **One document, one writer.** Write documents in a fresh context from settled notes; delete once verified.');
-    lines.push('- **Start from the note.** Check `.collab-swarm/handover/` before document work.');
+    lines.push('- **Reading goes to readers.** >10 files or >2,000 lines go to a read-only sub-agent.');
+    lines.push('- **A brief names the purpose and the paths.** No copied content or expected answer.');
+    lines.push('- **An answer is written down when it is given.** Save to `.collab-swarm/handover/`.');
+    lines.push('- **One document, one writer.** Write in a fresh context from notes; delete once verified.');
+    lines.push('- **Start from the note.** Check `.collab-swarm/handover/` first.');
     lines.push('');
   }
 
   if (installed.has('competing-drafts')) {
     lines.push('## Competing drafts');
     lines.push('');
-    lines.push('For open, expensive-to-change shapes, follow `competing-drafts`:');
+    lines.push('For open, expensive-to-change shapes (`competing-drafts`):');
     lines.push('');
     lines.push('- **Offer it before you draw, and start on the user\'s yes.** In a run without a person it does not start.');
-    lines.push('- **Each drafter works alone, from one brief.** Agree on the brief and criteria first.');
-    lines.push('- **The judge wrote none of the drafts** and does not know who wrote which.');
-    lines.push('- **The user chooses.** Show both views if you disagree with the judge; never average drafts.');
+    lines.push('- **Each drafter works alone, from one brief.** Agree on brief and criteria first.');
+    lines.push('- **The judge wrote none of the drafts** and does not know authors.');
+    lines.push('- **The user chooses.** Show disagreements; never average drafts.');
     lines.push('');
   }
 
@@ -341,13 +342,14 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Working without a person');
     lines.push('');
     lines.push(
-      `\`${cli(context)} run <slug>\` delivers step by step in fresh contexts (contract: [\`${workflowRoot}/topics/delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, checks, repairs, and local commits proceed autonomously; new product behaviour, destructive migrations, secrets/permissions, open decisions, and push/pull-request/merge/release stop and ask.`,
+      `\`${cli(context)} run <slug>\` delivers non-stop from claim to merge ([\`delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, specialist resolutions, checks, repairs, and PR/CI/merge proceed autonomously; critical findings (after workable tasks), manual criteria, or \`ask\` gates stop and ask.`,
     );
     lines.push('');
     lines.push('- **A maker never approves its own work.** Reviewers and verifiers run fresh and read-only.');
-    lines.push('- **A file says it is done, not an agent.** Update ticket, `review.md`, and `verification.md` truthfully; CLI completes `plan.yml`.');
-    lines.push('- **Stop where the program stops.** Report gates, blockers, unchecked criteria, or round limits and wait.');
-    lines.push(`- **A hook is not skipped.** Never pass \`--no-verify\`, edit, or remove a hook; if \`${cli(context)} guard\` is wrong, report and stop.`);
+    lines.push('- **Consult specialists first.** Log in `resolutions.md`; sync to docs before completion.');
+    lines.push('- **A file says it is done, not an agent.** Update tickets, `review.md`, `verification.md`, `resolutions.md`; CLI completes `plan.yml`.');
+    lines.push('- **Stop where the program stops.** Report critical findings, manual checks, round limits, or `ask` gates.');
+    lines.push(`- **A hook is not skipped.** Never pass \`--no-verify\` or edit hooks; report \`${cli(context)} guard\` issues.`);
     lines.push('- **One yes covers one thing.** Never weaken tests or checks; never report more than is true.');
     lines.push('');
   }

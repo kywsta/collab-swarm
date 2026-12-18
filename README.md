@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.17.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.19.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.17.0
+npm install -D github:kywsta/collab-swarm#v0.19.0
 npx collab-swarm init
 ```
 
@@ -88,7 +88,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"Check if the mockups match the docs"* | Compares configured UI mockups (HTML/CSS/JS or Figma) against domain documentation for UI-impacting changes, asks to align conflicts, and updates approved HTML/CSS/JS mockups | [4](docs/guide/04-review-the-documents.md#align-ui-mockups) |
 | *"We need customers to be able to gift a voucher"* | Shapes a capability nobody has written down, writes it into the documents, then adds the rows | [5](docs/guide/05-plan-the-backlog.md#a-feature-nobody-has-written-down) |
 | *"Turn these product requirements into a delivery plan"* / *"What's next?"* | Writes the backlog; reads the board and claims a row | [5](docs/guide/05-plan-the-backlog.md) |
-| *"Make a plan to implement password recovery"* / *"Deliver password recovery"* | Plans, builds test-first, reviews, verifies against the running product — each step by a fresh agent, with a person's yes at four gates | [6](docs/guide/06-deliver-a-feature.md) |
+| *"Make a plan to implement password recovery"* / *"Deliver password recovery"* | Claims, plans, resolves non-critical blockers with specialist sub-agents, builds test-first, reviews, verifies, records resolutions in project documents, opens the pull request, polls CI, and merges non-stop by default (any gate can be set to `ask`) | [6](docs/guide/06-deliver-a-feature.md) |
 | *"Show a zero price as Free"* / *"The total is 1 cent too low"* / *"What should we refactor?"* | A small change with a contract; the cause of a defect before any fix; a refactoring under tests it does not edit | [7](docs/guide/07-smaller-work.md) |
 | *"How does auth work?"* / *"Is the refund flow safe?"* | An answer with every claim cited; a security review against your own documents | [7](docs/guide/07-smaller-work.md) |
 | *"Answer the review"* / *"Release the next version"* / *"Here is November's feedback"* | Replies to reviewers marked as an agent's; a release in the repository's own way; feedback counted in people and answered by you | [8](docs/guide/08-ship-and-learn.md) |

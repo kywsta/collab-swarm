@@ -49,6 +49,7 @@ Write the pull request from the plan's own files, so a reviewer does not have to
 | What it delivers | The requirements: the outcomes, not the files |
 | Acceptance criteria | One row for each row of `verification.md`: the criterion, how it was checked, the result |
 | Review | The rounds in `review.md`: what was found, repaired and confirmed, and each advisory finding left open |
+| Findings and resolutions | When `resolutions.md` exists: each specialist consultation, the resolution taken, and the project documents updated |
 | Built on an assumption | Every question the plan cites that still has only a working assumption, with its identifier and the assumption |
 | Not included | Each deferred ticket, and anything the requirements put out of scope |
 | How to check it | The commands a reviewer runs to see it work |

@@ -182,8 +182,36 @@ A security finding is written in full only where the team alone can read the rep
 | Evidence | What was seen: the words on the screen, the line a command printed, the response. One or two sentences |
 | Result | `Pass`; `Fail`; `Repaired`, set by the agent that repaired it; `Not checked`, with the reason in the evidence; or `Accepted by <name>`, set only by a person |
 
+## Resolutions file
+
+`resolutions.md` holds specialist consultations for open questions and blocking findings encountered during the [delivery loop](topics/delivery-loop.md#delivery-loop). It is created only when a feature consults specialist sub-agents (`domain-expert`, `user-advocate`, `consistency-checker`, `security-review`).
+
+```markdown
+# Resolutions: Password recovery
+
+| Item | Value |
+| --- | --- |
+| Document sync | Pending |
+
+## Consultations
+
+| Topic | Severity | Specialists | Decision | Status | Target documents |
+| --- | --- | --- | --- | --- | --- |
+| Reset link lifetime | Non-critical | Domain expert, Security review | Expire reset links after 30 minutes | Resolved | `docs/decisions.md`, `docs/product/sign-in.md` |
+| Deleted account retention | Critical | Domain expert, User advocate, Security review | All specialists recommend human decision: Option A (30-day soft delete) vs Option B (immediate purge) | Needs human | `docs/decisions.md` |
+```
+
+| Column | What to write |
+| --- | --- |
+| Topic | A short plain name for the open question or blocking finding |
+| Severity | `Non-critical` (resolved by specialists so delivery continues) or `Critical` (all consulted specialists agree human attention is required) |
+| Specialists | The responsible specialist sub-agents consulted |
+| Decision | The resolution adopted for `Non-critical`, or each specialist's view and proposed options for `Critical` |
+| Status | `Resolved` (adopted, pending document sync); `Recorded` (written into the target project documents); `Needs human` (critical, waiting for human confirmation after workable tasks finish); or `Confirmed by <name>` |
+| Target documents | The project documents where the finding and resolution must be recorded before completion |
+
 ## History and verification
 
 Git records edits to plan artifacts and code. Test commands are reported in the task and, when valuable long-term, in normal project documentation. The workflow does not create approval hashes, revision copies, event logs, attempt leases, traceability matrices, or evidence directories.
 
-`review.md` and `verification.md` are the two exceptions, and they are kept small on purpose: one table each, written only when a feature is delivered by the loop or a person asks for them. They exist because the loop gives every step to a different agent, and what one agent found has to reach the next one somewhere a program can read.
+`review.md`, `verification.md`, and `resolutions.md` are the three exceptions, and they are kept small on purpose: one table each, written only when a feature is delivered by the loop or a person asks for them. They exist because the loop gives every step to a different agent, and what one agent found has to reach the next one somewhere a program can read.
