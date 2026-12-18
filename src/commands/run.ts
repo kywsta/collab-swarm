@@ -352,6 +352,8 @@ function printStep(step: Step, number: number): void {
   info(`Carried out by ${who}`);
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export async function run(args: Args): Promise<number> {
   const { config, root } = loadConfig();
   const slug = args.positional[0];
@@ -367,6 +369,7 @@ export async function run(args: Args): Promise<number> {
   const options = { settings: config.run, approved: flagBool(args, 'approved') };
   const limit = Number.parseInt(flagString(args, 'steps') ?? '', 10) || DEFAULT_STEPS;
   const dryRun = flagBool(args, 'dry-run') || flagBool(args, 'next');
+  const noWait = flagBool(args, 'no-wait');
 
   let state = read();
   if (flagBool(args, 'json')) {
@@ -378,7 +381,25 @@ export async function run(args: Args): Promise<number> {
   let failedChecks = 0;
   let buildRepairs = 0;
   for (let number = 1; number <= limit; number++) {
-    const next = nextStep(state, options);
+    let next = nextStep(state, options);
+    if (
+      next.kind === 'stop' &&
+      next.reason === 'waiting-for-checks' &&
+      !dryRun &&
+      !noWait &&
+      config.run.ciPollSeconds > 0 &&
+      config.run.ciTimeoutSeconds > 0
+    ) {
+      const deadline = Date.now() + config.run.ciTimeoutSeconds * 1000;
+      const intervalMs = Math.max(10, Math.round(config.run.ciPollSeconds * 1000));
+      info(`${next.message} Polling every ${config.run.ciPollSeconds}s (up to ${config.run.ciTimeoutSeconds}s)...`);
+      while (next.kind === 'stop' && next.reason === 'waiting-for-checks' && Date.now() < deadline) {
+        const remaining = deadline - Date.now();
+        await sleep(Math.min(intervalMs, Math.max(10, remaining)));
+        state = read();
+        next = nextStep(state, options);
+      }
+    }
     if (next.kind === 'stop') return printStop(next);
     printStep(next, number);
     if (next.gate) options.approved = false;

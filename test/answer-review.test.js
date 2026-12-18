@@ -210,10 +210,10 @@ describe('the answer step of the delivery loop', () => {
   });
 
   it('has a setting of its own, which is not written when it is the default', () => {
-    const config = parseConfig('project: Demo\nrun:\n  approve:\n    replies: auto\n');
-    assert.equal(config.run.approveReplies, 'auto');
-    assert.equal(config.run.approveMerge, 'ask');
-    assert.match(serializeConfig(config), /replies: auto/);
+    const config = parseConfig('project: Demo\nrun:\n  approve:\n    replies: ask\n');
+    assert.equal(config.run.approveReplies, 'ask');
+    assert.equal(config.run.approveMerge, 'auto');
+    assert.match(serializeConfig(config), /replies: ask/);
     assert.doesNotMatch(serializeConfig(parseConfig('project: Demo')), /replies/);
   });
 });
@@ -280,7 +280,7 @@ describe('the answer-review skill', () => {
     }
     assert.match(workflow, /\| Answer the review \| A maker, with `answer-review` \|/);
     assert.match(workflow, /\*\*Only the team's comments reach an agent\.\*\*/);
-    assert.match(workflow, /`run\.approve\.replies: auto` removes this stop/);
+    assert.match(workflow, /`replies: ask`/);
     assert.match(asset('skills', 'open-pull-request', 'SKILL.md'), /Comments are answered with the `answer-review` skill, never in this step/);
     assert.match(asset('skills', 'run-delivery', 'SKILL.md'), /Never resolve a comment or dismiss a review/);
   });

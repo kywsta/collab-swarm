@@ -27,6 +27,7 @@ npm run check  # alias for npm test
 - **Always build before testing.** Tests import from `dist/`, so run `npm test` (or `npm run build` first) after any change in `src/`.
 - **Single source for generated agent guides.** Changes to the managed block written into projects belong in `src/targets/memory.ts`, with matching documentation in `README.md` and coverage in `test/documents.test.js`.
 - **Edit repository instructions in `AGENTS.md` only.** `CLAUDE.md` delegates here via `@AGENTS.md`, so do not duplicate repository guidance there.
+- **Forward-thinking initiative.** Take initiative to solve problems end to end without constantly waiting for routine instructions. Resolve reversible technical and non-critical questions autonomously (consulting specialist sub-agents when available), finish all workable tasks first, and escalate to the user only for critical or irreversible decisions.
 - **No unrequested publishing or destructive Git actions.** Run checks locally and report real test results; never push, publish, or skip hooks without explicit approval.
 
 ## Readability and visuals
@@ -45,7 +46,7 @@ Applies to all replies, documents, tables, diagrams, comments, and commit messag
 
 - Reread as a first-time reader and fix anything needing decoding. For existing shorthand, write plain words and offer a change list for the old text without editing it unasked.
 
-### Problem solving and next steps
+## Problem solving and next steps
 
 - **Ambiguity:** Ask with interactive pop-up questions when supported (else numbered options), showing proposed solutions and marking the recommended one first. 
 - When no questions remain, suggest the next concrete action.

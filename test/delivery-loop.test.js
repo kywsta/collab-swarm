@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   exitCode,
   nextStep,
+  parseResolutionsFile,
   parseReviewFile,
   parseVerificationFile,
   readDeliveryState,
@@ -86,6 +87,19 @@ const VERIFICATION = (round, rows) => `# Verification: Password recovery
 | Criterion | How it was checked | Evidence | Result |
 | --- | --- | --- | --- |
 ${rows.map(([name, result]) => `| **${name}** | Opened the link twice | The second visit was refused. | ${result} |`).join('\n')}
+`;
+
+const RESOLUTIONS = (sync, rows) => `# Resolutions: Password recovery
+
+| Item | Value |
+| --- | --- |
+| Document sync | ${sync} |
+
+## Consultations
+
+| Topic | Severity | Specialists | Decision | Status | Target documents |
+| --- | --- | --- | --- | --- | --- |
+${rows.map(([topic, severity, status]) => `| ${topic} | ${severity} | Domain expert, Security review | Agreed resolution | ${status} | \`docs/decisions.md\` |`).join('\n')}
 `;
 
 const DIR = '.docs/changes/password-recovery';
@@ -218,13 +232,88 @@ describe('the next step of a delivery', () => {
     assert.equal(step.prompt, null);
   });
 
-  it('stops for a gate, an open question or a blocking document finding, whatever the stage', () => {
-    const stop = next({ 'plan.yml': PLAN('implementation', 'in-progress') }, { blockers: ['GATE-2 Customer API contract is open'] });
+  it('consults specialists on open questions and blocking findings, and finishes workable tickets before escalating critical items', () => {
+    const consult = next(
+      { 'plan.yml': PLAN('implementation', 'in-progress') },
+      { blockers: ['DECISION-2 has neither an answer nor a working assumption'] },
+    );
+    assert.equal(consult.step, 'consult');
+    assert.equal(consult.role, 'maker');
+    assert.match(consult.prompt, /DECISION-2 has neither an answer/);
+    assert.match(consult.prompt, /domain-expert/);
+    assert.match(consult.prompt, /resolutions\.md/);
+
+    // When a critical finding is marked Needs human, independent workable tickets still proceed first.
+    const keepGoing = next(
+      {
+        'plan.yml': PLAN('implementation', 'in-progress'),
+        'tickets/request-reset.md': TICKET('Request a reset', 'planned'),
+        'tickets/audit-log.md': TICKET('Write audit log', 'blocked'),
+        'resolutions.md': RESOLUTIONS('Pending', [['Retention policy', 'Critical', 'Needs human']]),
+      },
+      { blockers: ['DECISION-2 has neither an answer nor a working assumption'] },
+    );
+    assert.equal(keepGoing.step, 'implement');
+    assert.match(keepGoing.title, /Request a reset/);
+
+    // Once no workable tickets remain, the loop stops for human review of the critical blockers.
+    const stop = next(
+      {
+        'plan.yml': PLAN('implementation', 'in-progress'),
+        'tickets/request-reset.md': TICKET('Request a reset', 'done'),
+        'tickets/audit-log.md': TICKET('Write audit log', 'blocked'),
+        'resolutions.md': RESOLUTIONS('Pending', [['Retention policy', 'Critical', 'Needs human']]),
+      },
+      { blockers: ['DECISION-2 has neither an answer nor a working assumption'] },
+    );
     assert.equal(stop.reason, 'blocked');
-    assert.match(stop.message, /GATE-2 Customer API contract is open/);
-    const waiting = next({ 'plan.yml': PLAN('requirements', 'blocked') }, { blockers: ['DECISION-2 has neither an answer nor a working assumption'] });
-    assert.equal(waiting.reason, 'blocked');
-    assert.match(waiting.message, /DECISION-2 has neither an answer/);
+    assert.match(stop.message, /finished all workable tasks and now needs human review/);
+  });
+
+  it('records specialist resolutions into project documents before running final checks', () => {
+    const clean = {
+      ...BUILT,
+      'review.md': REVIEW(1, []),
+      'verification.md': VERIFICATION(1, [['Link works once', 'Pass']]),
+    };
+    const syncStep = next({
+      ...clean,
+      'resolutions.md': RESOLUTIONS('Pending', [['Reset link lifetime', 'Non-critical', 'Resolved']]),
+    });
+    assert.equal(syncStep.step, 'record-resolutions');
+    assert.equal(syncStep.role, 'maker');
+    assert.match(syncStep.prompt, /resolutions\.md/);
+    assert.match(syncStep.prompt, /to-decision-table/);
+
+    const needsHuman = next({
+      ...clean,
+      'resolutions.md': RESOLUTIONS('Done', [
+        ['Reset link lifetime', 'Non-critical', 'Recorded'],
+        ['Retention policy', 'Critical', 'Needs human'],
+      ]),
+    });
+    assert.equal(needsHuman.reason, 'needs-person');
+    assert.match(needsHuman.message, /1 critical finding need human confirmation: "Retention policy"/);
+
+    const readyForChecks = next({
+      ...clean,
+      'resolutions.md': RESOLUTIONS('Done', [
+        ['Reset link lifetime', 'Non-critical', 'Recorded'],
+        ['Retention policy', 'Critical', 'Confirmed by Ana'],
+      ]),
+    });
+    assert.equal(readyForChecks.step, 'checks');
+    assert.deepEqual(
+      parseResolutionsFile(
+        RESOLUTIONS('Pending', [
+          ['A', 'Non-critical', 'Resolved'],
+          ['B', 'Non-critical', 'Recorded'],
+          ['C', 'Critical', 'Needs human'],
+          ['D', 'Critical', 'Confirmed by Ana'],
+        ]),
+      ),
+      { documentSync: 'pending', resolved: ['A'], recorded: ['B', 'D'], needsHuman: ['C'], unknown: [] },
+    );
   });
 
   it('offers a blocked plan its step again once nothing blocks the row, and tells the agent to check first', () => {
@@ -418,12 +507,15 @@ describe('the run command', () => {
     assert.equal(cli(root, 'run').status, 64);
   });
 
-  it('exits 2 at a gate for a person, and goes on with --approved', () => {
-    const root = project(READY);
-    const waiting = cli(root, 'run', 'password-recovery');
+  it('proceeds past a ready plan by default, and exits 2 when approve.plan is ask until --approved', () => {
+    const autoRoot = project(READY);
+    assert.match(cli(autoRoot, 'run', 'password-recovery', '--next').stdout, /Build the ticket "Request a reset"/);
+
+    const askRoot = project(READY, 'project: Demo\nbacklog: null\nrun:\n  approve:\n    plan: ask\n');
+    const waiting = cli(askRoot, 'run', 'password-recovery');
     assert.equal(waiting.status, 2);
     assert.match(waiting.stderr, /The plan for "Password recovery" is ready, and no code is written yet/);
-    assert.match(cli(root, 'run', 'password-recovery', '--approved', '--next').stdout, /Build the ticket "Request a reset"/);
+    assert.match(cli(askRoot, 'run', 'password-recovery', '--approved', '--next').stdout, /Build the ticket "Request a reset"/);
   });
 
   it('splits an agent command without a shell, keeping quoted parts whole', () => {
@@ -515,7 +607,7 @@ else process.exit(3);
         'specification.md': SPECIFICATION,
         'tickets/request-reset.md': TICKET('Request a reset', 'done'),
       },
-      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n`,
+      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n  approve:\n    pullRequest: ask\n    merge: ask\n`,
     );
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'remote', 'add', 'origin', join(tools, 'remote.git'));
@@ -548,6 +640,68 @@ else process.exit(3);
     assert.match(mergedText, /Step 1 · Merge the pull request/);
     assert.match(mergedText, /"Password recovery" is merged: https:\/\/example\.com\/pull\/7/);
     assert.equal(merged.status, 0, mergedText);
+  });
+
+  it('runs non-stop by default from opening the pull request through CI polling to merge', () => {
+    const tools = tempRepo();
+    const stateFile = join(tools, 'pull-request.json');
+    const pollCountFile = join(tools, 'polls.txt');
+    // First gh pr view after PR opens reports pending CI; second poll reports passing CI.
+    writeText(
+      join(tools, 'gh'),
+      `#!/usr/bin/env node
+const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+if (!existsSync(${JSON.stringify(stateFile)})) { process.stderr.write('no pull requests found for branch "feat/password-recovery"\\n'); process.exit(1); }
+const data = JSON.parse(readFileSync(${JSON.stringify(stateFile)}, 'utf8'));
+if (data.state === 'OPEN' && data.statusCheckRollup[0]?.status === 'IN_PROGRESS') {
+  const n = existsSync(${JSON.stringify(pollCountFile)}) ? Number(readFileSync(${JSON.stringify(pollCountFile)}, 'utf8')) : 0;
+  writeFileSync(${JSON.stringify(pollCountFile)}, String(n + 1));
+  if (n >= 1) data.statusCheckRollup = [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }];
+}
+process.stdout.write(JSON.stringify(data));
+`,
+    );
+    chmodSync(join(tools, 'gh'), 0o755);
+    const agent = join(tools, 'agent.mjs');
+    writeText(
+      agent,
+      `import { writeFileSync } from 'node:fs';
+const prompt = process.argv[2];
+if (prompt.includes('steps 1 to 3')) {
+  writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify({ url: 'https://example.com/pull/8', state: 'OPEN', mergeable: 'MERGEABLE', statusCheckRollup: [{ name: 'test', status: 'IN_PROGRESS', conclusion: '' }] }));
+} else if (prompt.includes('step 5 only')) {
+  writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify({ url: 'https://example.com/pull/8', state: 'MERGED', mergeable: 'MERGEABLE', statusCheckRollup: [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }] }));
+} else {
+  process.exit(3);
+}
+`,
+    );
+    const root = project(
+      {
+        'plan.yml': PLAN('complete', 'complete').replace('implementation_base_sha: null', 'implementation_base_sha: 4be1c0d27a9e'),
+        'requirements.md': REQUIREMENTS,
+        'specification.md': SPECIFICATION,
+        'tickets/request-reset.md': TICKET('Request a reset', 'done'),
+      },
+      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n  ciPollSeconds: 0.02\n  ciTimeoutSeconds: 5\n`,
+    );
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'remote', 'add', 'origin', join(tools, 'remote.git'));
+    git(root, 'checkout', '-q', '-b', 'feat/password-recovery');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'Deliver password recovery');
+
+    const result = spawnSync(process.execPath, [CLI, 'run', 'password-recovery'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1', PATH: `${tools}:${process.env.PATH}` },
+    });
+    const text = result.stdout + result.stderr;
+    assert.equal(result.status, 0, text);
+    assert.match(text, /Push the branch and open the pull request/);
+    assert.match(text, /Polling every 0\.02s/);
+    assert.match(text, /Merge the pull request/);
+    assert.match(text, /"Password recovery" is merged: https:\/\/example\.com\/pull\/8/);
   });
 });
 
@@ -582,7 +736,7 @@ process.stdout.write(readFileSync(process.argv.includes('graphql') ? ${JSON.stri
         'specification.md': SPECIFICATION,
         'tickets/request-reset.md': TICKET('Request a reset', 'done'),
       },
-      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n`,
+      `project: Demo\nbacklog: null\nrun:\n  command: ${process.execPath} ${agent} {prompt}\n  approve:\n    replies: ask\n    merge: ask\n`,
     );
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'remote', 'add', 'origin', join(tools, 'remote.git'));
@@ -672,18 +826,38 @@ writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(answer([thread([ASKED, R
 
 describe('the delivery loop in a project', () => {
   it('keeps its settings in collab-swarm.yml, and writes none when they are the defaults', () => {
-    const config = parseConfig('project: Demo\nrun:\n  command: claude -p {prompt}\n  approve:\n    plan: auto\n  maxRounds: 2\n');
-    assert.deepEqual(config.run, { command: 'claude -p {prompt}', approvePlan: 'auto', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 2 });
+    const config = parseConfig('project: Demo\nrun:\n  command: claude -p {prompt}\n  approve:\n    plan: ask\n  maxRounds: 2\n  ciPollSeconds: 15\n  ciTimeoutSeconds: 600\n');
+    assert.deepEqual(config.run, {
+      command: 'claude -p {prompt}',
+      approvePlan: 'ask',
+      approvePullRequest: 'auto',
+      approveReplies: 'auto',
+      approveMerge: 'auto',
+      mergeMethod: null,
+      maxRounds: 2,
+      ciPollSeconds: 15,
+      ciTimeoutSeconds: 600,
+    });
     assert.deepEqual(parseConfig(serializeConfig(config)).run, config.run);
-    assert.deepEqual(parseConfig('project: Demo').run, { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 });
+    assert.deepEqual(parseConfig('project: Demo').run, {
+      command: null,
+      approvePlan: 'auto',
+      approvePullRequest: 'auto',
+      approveReplies: 'auto',
+      approveMerge: 'auto',
+      mergeMethod: null,
+      maxRounds: 3,
+      ciPollSeconds: 30,
+      ciTimeoutSeconds: 900,
+    });
     const named = parseConfig('project: Demo\nrun:\n  mergeMethod: squash\n');
     assert.equal(named.run.mergeMethod, 'squash');
     assert.deepEqual(parseConfig(serializeConfig(named)).run, named.run);
     assert.equal(parseConfig('project: Demo\nrun:\n  mergeMethod: fast\n').run.mergeMethod, null);
-    const open = parseConfig('project: Demo\nrun:\n  approve:\n    pullRequest: auto\n    merge: auto\n');
-    assert.equal(open.run.approvePullRequest, 'auto');
-    assert.equal(open.run.approveMerge, 'auto');
-    assert.deepEqual(parseConfig(serializeConfig(open)).run, open.run);
+    const gated = parseConfig('project: Demo\nrun:\n  approve:\n    pullRequest: ask\n    merge: ask\n');
+    assert.equal(gated.run.approvePullRequest, 'ask');
+    assert.equal(gated.run.approveMerge, 'ask');
+    assert.deepEqual(parseConfig(serializeConfig(gated)).run, gated.run);
     assert.doesNotMatch(serializeConfig(parseConfig('project: Demo')), /^run:/m);
   });
 

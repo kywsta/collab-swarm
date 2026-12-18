@@ -7,7 +7,14 @@ import { unresolvedMarkers, unresolvedVars } from '../options.js';
 import { exists, listDirs, listFiles, readTextOrNull } from '../util/fs.js';
 import { isSlug, readFrontMatter } from '../util/yaml.js';
 import { filesMatching } from './audit.js';
-import { REVIEW_FILE, VERIFICATION_FILE, parseReviewFile, parseVerificationFile } from './delivery.js';
+import {
+  RESOLUTIONS_FILE,
+  REVIEW_FILE,
+  VERIFICATION_FILE,
+  parseResolutionsFile,
+  parseReviewFile,
+  parseVerificationFile,
+} from './delivery.js';
 import { readReviews } from './reviews.js';
 import { Git } from './git.js';
 import { countsAsDone, historyFindings, historyPath, parseHistory } from './history.js';
@@ -507,6 +514,14 @@ export function validatePlan(
       const left = parsed === null ? null : [...parsed.failed, ...parsed.repaired, ...parsed.unchecked, ...parsed.unknown];
       if (left === null) findings.error(join(planDir, VERIFICATION_FILE), 'the plan is complete, and this file has no criteria table to show what was verified');
       else if (left.length > 0) findings.error(join(planDir, VERIFICATION_FILE), `the plan is complete, and ${left.length} acceptance criteri${left.length === 1 ? 'on is' : 'a are'} neither passed nor accepted: ${names(left)}`);
+    }
+    const resolutions = readTextOrNull(join(planDir, RESOLUTIONS_FILE));
+    if (resolutions !== null) {
+      const parsed = parseResolutionsFile(resolutions);
+      const left = parsed === null ? null : [...parsed.resolved, ...parsed.needsHuman, ...parsed.unknown];
+      if (left === null) findings.error(join(planDir, RESOLUTIONS_FILE), 'the plan is complete, and this file has no consultations table');
+      else if (left.length > 0) findings.error(join(planDir, RESOLUTIONS_FILE), `the plan is complete, and ${left.length} resolution${left.length === 1 ? ' is' : 's are'} not recorded or confirmed: ${names(left)}`);
+      else if (parsed !== null && parsed.documentSync === 'pending') findings.error(join(planDir, RESOLUTIONS_FILE), 'the plan is complete, and document sync is still pending');
     }
   }
 

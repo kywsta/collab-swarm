@@ -36,41 +36,51 @@ Completion requires every ticket done or deferred, no blocking review finding, g
 
 ```mermaid
 flowchart TD
+    CONSULT["Consult specialists on open questions and blocking findings"]
     PLAN["Plan: requirements, specification, tickets"]
-    GATE{"A person reads the plan"}
-    BUILD["Build one ticket"]
+    BUILD["Build one workable ticket"]
     REVIEW["Review the whole diff"]
     REPAIR["Repair what was found"]
     VERIFY["Verify each acceptance criterion against the running product"]
+    RECORD["Record findings and resolutions in project documents"]
     CHECKS["The program runs the project checks"]
     DONE["Plan complete"]
+    REQUEST["Push the branch, open the pull request"]
+    CI["Poll continuous integration checks"]
+    BUILD_REPAIR["Repair the build or conflict"]
+    ANSWER["Answer the review"]
+    MERGE["Merge"]
 
-    PLAN -- "the plan is ready" --> GATE
-    GATE -- "approved" --> BUILD
-    BUILD -- "more tickets" --> BUILD
-    BUILD -- "every ticket settled" --> REVIEW
+    CONSULT -- "non-critical resolved, or critical isolated" --> PLAN
+    PLAN -- "tickets ready" --> BUILD
+    BUILD -- "more workable tickets" --> BUILD
+    BUILD -- "all workable tickets settled" --> REVIEW
     REVIEW -- "a blocking finding is open" --> REPAIR
     REPAIR -- "marked repaired" --> REVIEW
     REVIEW -- "nothing blocking is open" --> VERIFY
     VERIFY -- "a criterion fails" --> REPAIR
     REPAIR -- "marked repaired" --> VERIFY
-    VERIFY -- "every criterion passes" --> CHECKS
+    VERIFY -- "every criterion passes" --> RECORD
+    RECORD -- "documents updated" --> CHECKS
     CHECKS -- "they pass" --> DONE
-    DONE -- "a person approves" --> REQUEST["Push the branch, open the pull request"]
-    REQUEST -- "a check fails, or it conflicts" --> BUILD_REPAIR["Repair the build"]
-    BUILD_REPAIR -- "pushed" --> REQUEST
-    REQUEST -- "a reviewer's comment waits, and a person approves" --> ANSWER["Answer the review"]
-    ANSWER -- "repaired, pushed and replied" --> REQUEST
-    REQUEST -- "checks pass, nothing waits, and a person approves" --> MERGE["Merge"]
+    DONE -- "auto (or approved)" --> REQUEST
+    REQUEST --> CI
+    CI -- "a check fails, or it conflicts" --> BUILD_REPAIR
+    BUILD_REPAIR -- "pushed" --> CI
+    CI -- "a reviewer's comment waits" --> ANSWER
+    ANSWER -- "repaired, pushed and replied" --> CI
+    CI -- "checks pass and mergeable" --> MERGE
 ```
 
 | Step | Who carries it out | Finished when |
 | --- | --- | --- |
+| Consult specialists | A maker, consulting `domain-expert`, `user-advocate`, `consistency-checker`, `security-review` | Non-critical blockers are `Resolved` in [`resolutions.md`](../ARTIFACTS.md#resolutions-file) and cleared; critical human-needed items are `Needs human` and isolated to affected tickets |
 | Plan | A maker, with `deliver-change` | `plan.yml` says `stage: tickets`, `status: ready` |
-| Build one ticket | A maker, with `implement` | The ticket is `done` |
+| Build one ticket | A maker, with `implement` | The ticket is `done` (or `blocked` only for a critical human-needed finding) |
 | Review | A checker that built none of it, with `code-review`, and with `security-review` where the diff calls for it | `review.md` lists the findings, each with a status |
 | Repair | A maker | Each finding or criterion it repaired says `Repaired` |
 | Verify | A checker that built none of it, with `verify-feature` | `verification.md` has a result for every acceptance criterion |
+| Record resolutions | A maker | Every `Resolved` row in `resolutions.md` is written to its target project documents and marked `Recorded` (`Document sync: Done`) |
 | Checks, and complete | The program itself | The full project checks pass, and the program sets the plan to `complete` |
 | Open the pull request | A maker, with `open-pull-request` | The branch is pushed and one pull request is open |
 | Repair the build | A maker, with `open-pull-request` | The cause of the failing check, or the conflict, is repaired and pushed |
@@ -79,20 +89,19 @@ flowchart TD
 
 **A maker never approves its own work.** Each step is one agent with a fresh context. The agent that repaired a finding sets it to `Repaired`; only the next review sets it to `Confirmed`, and only the verifier writes `Pass`.
 
-A plan that an agent marked `blocked` does not need a hand edit to continue. While a gate or a question of the row is open, the loop names it and stops. Once the row has nothing open, the loop offers the step again, and that agent first checks that the reason is gone.
+A plan that an agent marked `blocked` does not need a hand edit to continue. Once nothing blocks the feature, the loop offers the step again, and that agent first checks that the reason is gone.
 
-The loop stops, and says what a person must do, when:
+By default, all four approval gates (`plan`, `pullRequest`, `replies`, `merge`) are `auto`, and the loop polls pending continuous integration (CI) checks automatically until they settle, so a feature runs non-stop from planning to merge. Any project can still set any gate to `ask` in `collab-swarm.yml`.
 
-- **the plan is ready** and nobody has read it yet. `--approved` continues; `run.approve.plan: auto` in `collab-swarm.yml` removes this stop;
-- **the feature must wait**: a gate is open, a question has neither an answer nor a working assumption, or a document the row is planned from has an open finding that blocks approval (`npx collab-swarm reviews`);
+The loop stops, and says what a person must do, only when:
+
+- **all workable tasks are done and critical findings remain**: every consulted specialist agreed a critical finding needs human attention (`Needs human` in `resolutions.md`), and no workable tickets remain;
+- **an explicitly configured `ask` gate is reached**: when a project sets `run.approve.plan: ask`, `pullRequest: ask`, `replies: ask`, or `merge: ask`, the loop pauses and `--approved` continues past that gate;
 - **no ticket can start**, because the ones left are blocked;
 - **no agent could check a criterion**: a person checks it and writes `Accepted by <name>`;
-- **the feature is complete** and nothing is pushed yet. `--approved` pushes the branch and opens the pull request; `run.approve.pullRequest: auto` removes this stop;
-- **a reviewer's comment waits for an answer**. `--approved` has an agent answer it under your name; `run.approve.replies: auto` removes this stop;
 - **a comment waits for you**: it comes from outside the repository's team, or an agent read it and left it for a person. No agent is given it;
-- **the pull request's checks have not finished**: run again when they have;
+- **the pull request's checks timed out** (after `run.ciTimeoutSeconds`, 900 seconds by default, or immediately when `--no-wait` is passed);
 - **the review is not settled**: a reviewer asks for changes, an answered comment is not resolved, or the repository needs an approving review. The loop resolves no comment and dismisses no review;
-- **the pull request is ready to merge**. `--approved` merges it; `run.approve.merge: auto` removes this stop;
 - **a round limit is reached**: review, verification or a failing build sent the work back `run.maxRounds` times (3 unless set);
 - **a step changed nothing**, left a plan that does not validate, or the agent ended with an error.
 
@@ -105,17 +114,19 @@ run:
     maker: claude --model sonnet -p {prompt}
     checker: claude --model haiku -p {prompt}
   approve:
-    plan: ask
-    pullRequest: ask
-    replies: ask
-    merge: ask
+    plan: auto          # default; set to ask to require approval before building
+    pullRequest: auto   # default; set to ask to require approval before pushing
+    replies: auto       # default; set to ask to require approval before replying
+    merge: auto         # default; set to ask to require approval before merging
   mergeMethod: merge-commit
   maxRounds: 3
+  ciPollSeconds: 30
+  ciTimeoutSeconds: 900
 ```
 
 `mergeMethod` is `merge-commit`, `squash` or `rebase`. Without it, a pull request is merged the way the default branch's history shows, and with a merge commit where the history shows none.
 
-One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next. Unless a project sets a gate to `auto`, nothing is built, pushed, answered or merged without a person's yes.
+One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next configured `ask` gate.
 
 The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged, and what reviewers wrote on it.
 
@@ -136,7 +147,7 @@ Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](rule-se
 
 ## Escalation
 
-Stop and ask the user when progress requires new product behaviour, conflicting source resolution, a destructive migration, a new secret or external permission, an unresolved security or privacy decision, or meaningful scope expansion. Make reversible local implementation choices autonomously.
+Consult the responsible specialist sub-agents (`domain-expert`, `user-advocate`, `consistency-checker`, `security-review`) first for open questions and blocking findings. For **non-critical** items where specialists provide a clear, reversible resolution, adopt their answer, record it in `resolutions.md`, proceed without stopping, and record the resolution in the respective project documents before completion. For **critical** findings (destructive migrations, new secrets or external permissions, unresolved security or privacy trade-offs, conflicting product scope) where all consulted specialists agree human attention is required, isolate only the affected tickets, finish all other workable tasks first, and then present the completed work alongside the critical findings and specialist options for human confirmation. Make reversible local implementation choices autonomously.
 
 ## Validation
 

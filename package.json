@@ -1,6 +1,6 @@
 {
   "name": "collab-swarm",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "description": "Spec-driven delivery workflow for humans and coding agents working as a swarm. Language and framework agnostic.",
   "keywords": [
     "agents",

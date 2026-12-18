@@ -174,18 +174,22 @@ export interface RunConfig {
   command: string | null;
   /** Optional per-role command overrides so maker and checker steps can use different models. */
   commands?: RunCommandsConfig;
-  /** Whether a finished plan waits for a person before any code is written. */
+  /** Whether a finished plan waits for a person before any code is written (`auto` by default). */
   approvePlan: 'ask' | 'auto';
-  /** Whether a complete feature waits for a person before its branch is pushed and a pull request is opened. */
+  /** Whether a complete feature waits for a person before its branch is pushed and a pull request is opened (`auto` by default). */
   approvePullRequest: 'ask' | 'auto';
-  /** Whether review comments on the pull request wait for a person before an agent answers them under the user's name. */
+  /** Whether review comments on the pull request wait for a person before an agent answers them under the user's name (`auto` by default). */
   approveReplies: 'ask' | 'auto';
-  /** Whether a pull request whose checks pass waits for a person before it is merged. */
+  /** Whether a pull request whose checks pass waits for a person before it is merged (`auto` by default). */
   approveMerge: 'ask' | 'auto';
   /** How a pull request is merged here; null leaves it to what the repository's history shows. */
   mergeMethod: MergeMethod | null;
   /** How many times a review or a verification may send work back before a person is asked. */
   maxRounds: number;
+  /** Seconds between continuous integration (CI) status polls while checks are pending; 0 disables waiting. */
+  ciPollSeconds: number;
+  /** Maximum seconds to wait for continuous integration (CI) checks before stopping; 0 disables waiting. */
+  ciTimeoutSeconds: number;
 }
 
 export interface Config {
@@ -253,7 +257,17 @@ export const DEFAULT_CONFIG: Config = {
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
   mockups: null,
   models: { reader: null, checker: null, judge: null, targets: {} },
-  run: { command: null, approvePlan: 'ask', approvePullRequest: 'ask', approveReplies: 'ask', approveMerge: 'ask', mergeMethod: null, maxRounds: 3 },
+  run: {
+    command: null,
+    approvePlan: 'auto',
+    approvePullRequest: 'auto',
+    approveReplies: 'auto',
+    approveMerge: 'auto',
+    mergeMethod: null,
+    maxRounds: 3,
+    ciPollSeconds: 30,
+    ciTimeoutSeconds: 900,
+  },
   upkeep: [],
 };
 
@@ -395,15 +409,25 @@ function parseRun(raw: unknown): RunConfig {
   const checker = asString(commands.checker);
   const approve = asDict(run.approve) ?? {};
   const rounds = typeof run.maxRounds === 'number' && run.maxRounds >= 1 ? Math.floor(run.maxRounds) : DEFAULT_CONFIG.run.maxRounds;
+  const ciPollSeconds =
+    typeof run.ciPollSeconds === 'number' && Number.isFinite(run.ciPollSeconds) && run.ciPollSeconds >= 0
+      ? run.ciPollSeconds
+      : DEFAULT_CONFIG.run.ciPollSeconds;
+  const ciTimeoutSeconds =
+    typeof run.ciTimeoutSeconds === 'number' && Number.isFinite(run.ciTimeoutSeconds) && run.ciTimeoutSeconds >= 0
+      ? run.ciTimeoutSeconds
+      : DEFAULT_CONFIG.run.ciTimeoutSeconds;
   return {
     command: asString(run.command),
     ...(maker !== null || checker !== null ? { commands: { maker, checker } } : {}),
-    approvePlan: asString(approve.plan) === 'auto' ? 'auto' : 'ask',
-    approvePullRequest: asString(approve.pullRequest) === 'auto' ? 'auto' : 'ask',
-    approveReplies: asString(approve.replies) === 'auto' ? 'auto' : 'ask',
-    approveMerge: asString(approve.merge) === 'auto' ? 'auto' : 'ask',
+    approvePlan: asString(approve.plan) === 'ask' ? 'ask' : 'auto',
+    approvePullRequest: asString(approve.pullRequest) === 'ask' ? 'ask' : 'auto',
+    approveReplies: asString(approve.replies) === 'ask' ? 'ask' : 'auto',
+    approveMerge: asString(approve.merge) === 'ask' ? 'ask' : 'auto',
     mergeMethod: MERGE_METHODS.find((method) => method === asString(run.mergeMethod)) ?? null,
     maxRounds: rounds,
+    ciPollSeconds,
+    ciTimeoutSeconds,
   };
 }
 
@@ -573,17 +597,19 @@ export function serializeConfig(config: Config): string {
     ...(run.commands?.checker ? { checker: run.commands.checker } : {}),
   };
   const approve = {
-    ...(run.approvePlan !== 'ask' ? { plan: run.approvePlan } : {}),
-    ...(run.approvePullRequest !== 'ask' ? { pullRequest: run.approvePullRequest } : {}),
-    ...(run.approveReplies !== 'ask' ? { replies: run.approveReplies } : {}),
-    ...(run.approveMerge !== 'ask' ? { merge: run.approveMerge } : {}),
+    ...(run.approvePlan !== DEFAULT_CONFIG.run.approvePlan ? { plan: run.approvePlan } : {}),
+    ...(run.approvePullRequest !== DEFAULT_CONFIG.run.approvePullRequest ? { pullRequest: run.approvePullRequest } : {}),
+    ...(run.approveReplies !== DEFAULT_CONFIG.run.approveReplies ? { replies: run.approveReplies } : {}),
+    ...(run.approveMerge !== DEFAULT_CONFIG.run.approveMerge ? { merge: run.approveMerge } : {}),
   };
   if (
     run.command !== null ||
     Object.keys(runCommands).length > 0 ||
     Object.keys(approve).length > 0 ||
     run.mergeMethod !== null ||
-    run.maxRounds !== DEFAULT_CONFIG.run.maxRounds
+    run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ||
+    run.ciPollSeconds !== DEFAULT_CONFIG.run.ciPollSeconds ||
+    run.ciTimeoutSeconds !== DEFAULT_CONFIG.run.ciTimeoutSeconds
   ) {
     body.run = {
       ...(run.command !== null ? { command: run.command } : {}),
@@ -591,6 +617,8 @@ export function serializeConfig(config: Config): string {
       ...(Object.keys(approve).length > 0 ? { approve } : {}),
       ...(run.mergeMethod !== null ? { mergeMethod: run.mergeMethod } : {}),
       ...(run.maxRounds !== DEFAULT_CONFIG.run.maxRounds ? { maxRounds: run.maxRounds } : {}),
+      ...(run.ciPollSeconds !== DEFAULT_CONFIG.run.ciPollSeconds ? { ciPollSeconds: run.ciPollSeconds } : {}),
+      ...(run.ciTimeoutSeconds !== DEFAULT_CONFIG.run.ciTimeoutSeconds ? { ciTimeoutSeconds: run.ciTimeoutSeconds } : {}),
     };
   }
 

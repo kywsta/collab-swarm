@@ -20,6 +20,7 @@ import { SEPARATOR_ROW, cells, normalizeHeader } from './register.js';
 
 export const REVIEW_FILE = 'review.md';
 export const VERIFICATION_FILE = 'verification.md';
+export const RESOLUTIONS_FILE = 'resolutions.md';
 
 const plain = (cell: string) =>
   cell
@@ -115,6 +116,46 @@ export function parseVerificationFile(text: string): VerificationFile | null {
 }
 
 // ---------------------------------------------------------------------------
+// resolutions.md
+
+export interface ResolutionsFile {
+  /** Whether agent-resolved findings still need to be written into their respective project documents. */
+  documentSync: 'pending' | 'done';
+  /** Non-critical findings resolved with specialists, waiting to be recorded in project documents. */
+  resolved: string[];
+  /** Findings already recorded in project documents or confirmed by a human. */
+  recorded: string[];
+  /** Critical findings where all consulted specialists agreed human attention is required. */
+  needsHuman: string[];
+  /** Rows whose status is none of the known words. */
+  unknown: string[];
+}
+
+export function parseResolutionsFile(text: string): ResolutionsFile | null {
+  const rows = tableRows(text, ['topic', 'severity', 'status']);
+  if (rows === null) return null;
+  const syncRow = tableRows(text, ['item', 'value'])?.find((entry) => entry.item!.toLowerCase() === 'document sync');
+  const syncValue = (syncRow?.value ?? '').trim().toLowerCase();
+  const file: ResolutionsFile = {
+    documentSync: syncValue === 'done' ? 'done' : 'pending',
+    resolved: [],
+    recorded: [],
+    needsHuman: [],
+    unknown: [],
+  };
+  for (const row of rows) {
+    const name = row.topic || '(unnamed)';
+    const status = (row.status ?? '').trim().toLowerCase();
+    if (status.startsWith('resolved')) file.resolved.push(name);
+    else if (status.startsWith('recorded') || status.startsWith('confirmed')) file.recorded.push(name);
+    else if (status.startsWith('needs human')) file.needsHuman.push(name);
+    else file.unknown.push(name);
+  }
+  if (!syncRow && file.resolved.length === 0) file.documentSync = 'done';
+  return file;
+}
+
+// ---------------------------------------------------------------------------
 // The state of one feature
 
 export interface DeliveryState {
@@ -125,6 +166,7 @@ export interface DeliveryState {
   tickets: Ticket[];
   review: ReviewFile | null;
   verification: VerificationFile | null;
+  resolutions?: ResolutionsFile | null;
   /** Files that are there and hold no table the loop can read. */
   unreadable: string[];
   /** Reasons the feature must wait for a person, from the board and from open document reviews. */
@@ -204,8 +246,10 @@ export function readDeliveryState(root: string, plansDir: string, slug: string, 
   const absolute = join(root, dir);
   const review = readTextOrNull(join(absolute, REVIEW_FILE));
   const verification = readTextOrNull(join(absolute, VERIFICATION_FILE));
+  const resolutions = readTextOrNull(join(absolute, RESOLUTIONS_FILE));
   const parsedReview = review === null ? null : parseReviewFile(review);
   const parsedVerification = verification === null ? null : parseVerificationFile(verification);
+  const parsedResolutions = resolutions === null ? null : parseResolutionsFile(resolutions);
   return {
     slug,
     dir,
@@ -213,9 +257,11 @@ export function readDeliveryState(root: string, plansDir: string, slug: string, 
     tickets: readTickets(absolute),
     review: parsedReview,
     verification: parsedVerification,
+    resolutions: parsedResolutions,
     unreadable: [
       ...(review !== null && parsedReview === null ? [REVIEW_FILE] : []),
       ...(verification !== null && parsedVerification === null ? [VERIFICATION_FILE] : []),
+      ...(resolutions !== null && parsedResolutions === null ? [RESOLUTIONS_FILE] : []),
     ],
     blockers,
     release: null,
@@ -231,12 +277,24 @@ export const fingerprint = (state: DeliveryState): string =>
     state.tickets.map((ticket) => `${ticket.slug}:${ticket.status}`),
     state.review && [state.review.round, state.review.open, state.review.repaired],
     state.verification && [state.verification.round, state.verification.criteria, state.verification.failed, state.verification.repaired, state.verification.unchecked],
+    state.resolutions && [state.resolutions.documentSync, state.resolutions.resolved, state.resolutions.recorded, state.resolutions.needsHuman],
   ]);
 
 // ---------------------------------------------------------------------------
 // The next step
 
-export type StepKind = 'plan' | 'implement' | 'review' | 'repair' | 'verify' | 'checks' | 'pull-request' | 'answer' | 'merge';
+export type StepKind =
+  | 'consult'
+  | 'plan'
+  | 'implement'
+  | 'review'
+  | 'repair'
+  | 'verify'
+  | 'record-resolutions'
+  | 'checks'
+  | 'pull-request'
+  | 'answer'
+  | 'merge';
 
 /** A point where a person says yes before the loop goes on. */
 export type Gate = 'plan' | 'pull-request' | 'replies' | 'merge';
@@ -311,8 +369,8 @@ export interface NextOptions {
 }
 
 export function nextStep(state: DeliveryState, options: NextOptions): Next {
-  const { plan, tickets, review, verification, slug, dir } = state;
-  const { settings } = options;
+  const { plan, slug, dir } = state;
+  const resolutions = state.resolutions ?? null;
 
   if (plan === null) {
     return stop('no-plan', `No plan at ${dir}/plan.yml.`, `Claim the row first: npx collab-swarm claim ${slug}`);
@@ -320,8 +378,34 @@ export function nextStep(state: DeliveryState, options: NextOptions): Next {
   if (plan.stage === 'complete') {
     return afterComplete(state, options);
   }
+  if (state.unreadable.length > 0) {
+    return stop('unreadable', `${state.unreadable.map((file) => `${dir}/${file}`).join(' and ')} ${state.unreadable.length === 1 ? 'has' : 'have'} no table the loop can read.`, 'Repair the file, or delete it so that step runs again.');
+  }
+  if (resolutions !== null && resolutions.unknown.length > 0) {
+    return stop('unreadable', `${dir}/${RESOLUTIONS_FILE} has a status the loop cannot read for ${list(resolutions.unknown)}.`, 'Use Resolved, Recorded, Needs human, or Confirmed by <name>.');
+  }
   if (state.blockers.length > 0) {
-    return stop('blocked', `"${plan.title}" must wait: ${state.blockers.join('; ')}.`, 'Close the gate, answer the question, or settle the finding. Then run again.');
+    const triaged = resolutions !== null && resolutions.needsHuman.length > 0;
+    if (!triaged) {
+      return step('consult', 'maker', 'Consult specialists on open questions and blocking findings', [
+        `The feature \`${slug}\` in \`${dir}/\` has open blockers: ${state.blockers.join('; ')}.`,
+        'Consult the respective responsible specialist sub-agents (`domain-expert`, `user-advocate`, `consistency-checker`, `security-review`) for each blocker.',
+        `For **non-critical** open questions and blocking findings where specialists provide a clear, reversible resolution: adopt their answer, record it in \`${dir}/${RESOLUTIONS_FILE}\` (in the resolutions file format of \`ARTIFACTS.md\`) with status \`Resolved\`, and record the working assumption or repair so the blocker clears.`,
+        `For **critical** findings where all consulted specialists agree human attention is required: record the finding, each specialist's view, and proposed options in \`${dir}/${RESOLUTIONS_FILE}\` with severity \`Critical\` and status \`Needs human\`. Mark only the affected tickets \`blocked\` so all other workable tasks proceed first.`,
+      ]);
+    }
+    const canContinue =
+      plan.stage === 'requirements' ||
+      plan.stage === 'specification' ||
+      (plan.stage === 'tickets' && plan.status !== 'ready') ||
+      readyTickets(state.tickets).length > 0;
+    if (!canContinue) {
+      return stop(
+        'blocked',
+        `"${plan.title}" finished all workable tasks and now needs human review for critical blockers: ${state.blockers.join('; ')}.`,
+        `Review ${dir}/${RESOLUTIONS_FILE}, confirm the decision for each critical finding, close any remaining blocker, and run again.`,
+      );
+    }
   }
   // A plan an agent marked blocked, with nothing in the delivery plan blocking it any more: the
   // questions were probably answered. The step is offered again, and told to check that first.
@@ -338,15 +422,16 @@ const RESUME =
 
 function stepFor(state: DeliveryState, options: NextOptions): Next {
   const { tickets, review, verification, slug, dir } = state;
+  const resolutions = state.resolutions ?? null;
   const plan = state.plan!;
   const { settings } = options;
 
-  // Planning: one pass, by one agent, up to a plan a person can read.
+  // Planning: one pass, by one agent, up to a plan ready to build.
   if (plan.stage === 'requirements' || plan.stage === 'specification' || (plan.stage === 'tickets' && plan.status !== 'ready')) {
     return step('plan', 'maker', `Write the plan: requirements, specification and tickets`, [
       `Run the \`deliver-change\` skill for the feature \`${slug}\`, whose plan is in \`${dir}/\`.`,
       'Make the plan only: `to-requirements`, then `to-spec`, then `to-tickets`. Set the plan to `stage: tickets` and `status: ready`, run `npx collab-swarm validate`, and stop. Write no feature code.',
-      'A question the sources do not answer is recorded with `to-decision-table`. Plan on a working assumption when the decision table has one; otherwise set `status: blocked`.',
+      `For any non-critical open question or blocking finding, consult the responsible specialist sub-agents (\`domain-expert\`, \`user-advocate\`, \`consistency-checker\`, \`security-review\`), adopt their answer, record it in \`${dir}/${RESOLUTIONS_FILE}\` with status \`Resolved\`, and continue. Only when all consulted specialists agree a critical finding needs human attention, record it in \`${dir}/${RESOLUTIONS_FILE}\` with status \`Needs human\` and mark only the affected tickets \`blocked\` so all other workable tickets proceed.`,
     ]);
   }
   if (plan.stage === 'tickets') {
@@ -363,13 +448,23 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
         `Resume the \`${slug}\` plan in \`${dir}/\` with the \`deliver-change\` skill, for one ticket only: \`${ticket.slug}\` ("${ticket.title}").`,
         'When the plan is still at `stage: tickets`, set `stage: implementation`, `status: in-progress` and `implementation_base_sha` first.',
         'Build the ticket with the `implement` skill, test-first. Run the project checks for it. Mark the ticket `done` only when its behaviour and its checks pass, and commit the work the way this repository commits.',
+        `If a non-critical question or finding arises, consult the responsible specialist sub-agents, record the resolution in \`${dir}/${RESOLUTIONS_FILE}\` (\`Status: Resolved\`), and proceed. If a critical finding needs human attention (confirmed by consulted specialists), record it in \`${dir}/${RESOLUTIONS_FILE}\` (\`Status: Needs human\`), mark only this ticket \`blocked\`, and stop so other workable tickets can continue.`,
         'Do not start another ticket, and do not review your own work.',
       ]);
       return plan.stage === 'tickets' && settings.approvePlan === 'ask' ? { ...built, gate: 'plan' } : built;
     }
     const waiting = tickets.filter((ticket) => !isSettled(ticket.status));
     if (waiting.length > 0) {
-      return stop('needs-person', `No ticket of "${plan.title}" can start: ${list(waiting.map((ticket) => ticket.title))} ${waiting.length === 1 ? 'is' : 'are'} blocked or waiting on a blocked ticket.`, 'Unblock or defer the tickets, then run again.');
+      const critical = resolutions?.needsHuman.length
+        ? ` Critical findings waiting for human confirmation in ${dir}/${RESOLUTIONS_FILE}: ${list(resolutions.needsHuman)}.`
+        : '';
+      return stop(
+        'needs-person',
+        `No workable ticket of "${plan.title}" remains: ${list(waiting.map((ticket) => ticket.title))} ${waiting.length === 1 ? 'is' : 'are'} blocked or waiting on a blocked ticket.${critical}`,
+        resolutions?.needsHuman.length
+          ? `Review ${dir}/${RESOLUTIONS_FILE}, confirm the direction, unblock or defer the tickets, then run again.`
+          : 'Unblock or defer the tickets, then run again.',
+      );
     }
   }
 
@@ -434,6 +529,22 @@ function stepFor(state: DeliveryState, options: NextOptions): Next {
     return stop('needs-person', `No agent could check ${verification.unchecked.length} acceptance criteri${verification.unchecked.length === 1 ? 'on' : 'a'}: ${list(verification.unchecked)}.`, `Check ${verification.unchecked.length === 1 ? 'it' : 'them'} yourself, and write "Accepted by <name>" as the result in ${dir}/${VERIFICATION_FILE}. Then run again.`);
   }
 
+  // Record agent-resolved findings and specialist answers into their respective project documents before completion.
+  if (resolutions !== null && (resolutions.resolved.length > 0 || resolutions.documentSync === 'pending')) {
+    return step('record-resolutions', 'maker', 'Record findings and resolutions in project documents', [
+      `All workable tickets for \`${slug}\` in \`${dir}/\` are reviewed and verified, and \`${dir}/${RESOLUTIONS_FILE}\` holds specialist findings and resolutions that must be recorded in their respective project documents before completion.`,
+      'For each row with status `Resolved`, write the finding and resolution into its target documents (such as the decision table via `to-decision-table`, review records in `.collab-swarm/reviews/`, and affected product, business, API, or design documents).',
+      `Set each recorded row's status to \`Recorded\` and set \`Document sync\` to \`Done\` in \`${dir}/${RESOLUTIONS_FILE}\`. Run \`npx collab-swarm validate\` and commit the updated documents.`,
+    ]);
+  }
+  if (resolutions !== null && resolutions.needsHuman.length > 0) {
+    return stop(
+      'needs-person',
+      `All workable tasks for "${plan.title}" are complete, reviewed, and verified. ${resolutions.needsHuman.length} critical finding${resolutions.needsHuman.length === 1 ? '' : 's'} need human confirmation: ${list(resolutions.needsHuman)}.`,
+      `Review ${dir}/${RESOLUTIONS_FILE}, confirm the decision for each critical finding ("Confirmed by <name>"), and run again to finish.`,
+    );
+  }
+
   return step('checks', 'program', 'Run the full project checks, then mark the plan complete', null);
 }
 
@@ -463,7 +574,7 @@ function afterComplete(state: DeliveryState, options: NextOptions): Next {
     }
     const opened = step('pull-request', 'maker', `Push the branch and open the pull request`, [
       `Run the \`open-pull-request\` skill for the \`${slug}\` plan in \`${dir}/\`: steps 1 to 3.`,
-      `Commit what is not committed and belongs to the feature, push the branch \`${release.branch}\`, and open one pull request, written from the plan, the review file and the verification file.`,
+      `Commit what is not committed and belongs to the feature, push the branch \`${release.branch}\`, and open one pull request, written from the plan, the review file, the verification file, and \`${RESOLUTIONS_FILE}\` when present.`,
       'Do not merge it, and do not wait for its checks: the program reads them next.',
     ], RELEASE_SHARED);
     return settings.approvePullRequest === 'ask' ? { ...opened, gate: 'pull-request' } : opened;

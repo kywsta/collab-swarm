@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0
+
+- **Non-stop autonomous delivery loop with specialist consultation and continuous integration (CI) polling.**
+  - Changed all four delivery loop approval gates (`plan`, `pullRequest`, `replies`, `merge`) to default to `auto`, allowing end-to-end delivery from claim to merged pull request without human pauses; any gate can still be set to `ask` in `collab-swarm.yml`.
+  - Added automatic CI polling in `npx collab-swarm run` (`run.ciPollSeconds`, default `30`, and `run.ciTimeoutSeconds`, default `900`, plus `--no-wait`) so pending pull request checks are polled until they settle, then repaired or merged automatically.
+  - Added specialist consultation (`consult` step) and `<plans>/<slug>/resolutions.md` tracking: non-critical open questions and blocking findings are resolved by specialist sub-agents (`domain-expert`, `user-advocate`, `consistency-checker`, `security-review`) and proceed automatically; critical findings where all consulted specialists agree human attention is required are isolated to affected tickets so all other workable tasks complete first before requesting human confirmation.
+  - Added a `record-resolutions` step before final checks and completion to write specialist findings and resolutions into their target project documents (`to-decision-table`, review records, and affected docs) and validate `Document sync: Done` before marking a plan complete.
+  - Updated `run-delivery`, `deliver-change`, `open-pull-request`, `ARTIFACTS.md`, and `delivery-loop.md` for non-stop team-lead delivery and resolution reporting.
+- **Forward-thinking initiative and heading cleanup in `AGENTS.md`.**
+  - Added concise forward-thinking initiative guidance to `## Golden rules` in generated `AGENTS.md` / `CLAUDE.md` files (`src/targets/memory.ts`) and this repository's `AGENTS.md`.
+  - Promoted `## Problem solving` (and `## Problem solving and next steps` in this repository's `AGENTS.md`) to heading level 2, matching `## Readability and visuals`. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.18.1
 
 - **Promoted the next-step rule to Golden rules.**
