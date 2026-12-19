@@ -12,11 +12,14 @@ import {
   type PullRequest,
   type PullRequestReview,
   type ReleaseState,
+  type RepositoryDeliveryStatus,
+  type RepositoryRelease,
   type ReviewComment,
   type Step,
 } from '../core/delivery.js';
 import { Git } from '../core/git.js';
-import { planFile, readPlan, stamp, writePlan } from '../core/plan.js';
+import { planFile, readPlan, stamp, writePlan, type Plan } from '../core/plan.js';
+import { Repository } from '../core/repositories.js';
 import { readReviews } from '../core/reviews.js';
 import { Findings, validatePlan } from '../core/validate.js';
 import { loadWorkspace } from '../workspace.js';
@@ -241,28 +244,257 @@ export function parsePullRequestReview(json: string): PullRequestReview | null {
   };
 }
 
-export function readRelease(root: string, config: Config): ReleaseState | null {
+interface PullRequestLookup {
+  pullRequest: PullRequest | 'none' | null;
+  /** True when `gh` itself is missing or not authenticated, so no repository can be queried. */
+  fatal: boolean;
+  detail?: string;
+}
+
+const AUTH_ERROR = /not logged into|gh auth login|authentication|bad credentials|unauthorized/i;
+
+function inspectPullRequest(cwd: string, branch: string): PullRequestLookup {
+  const result = spawnSync('gh', ['pr', 'view', branch, '--json', 'url,state,mergeable,statusCheckRollup'], { cwd, encoding: 'utf8' });
+  if (result.error) {
+    return { pullRequest: null, fatal: true, detail: `gh could not be run: ${result.error.message}` };
+  }
+  if (result.status !== 0) {
+    const stderr = (result.stderr ?? '').trim();
+    if (/no pull requests? found/i.test(stderr)) return { pullRequest: 'none', fatal: false };
+    if (AUTH_ERROR.test(stderr)) return { pullRequest: null, fatal: true, detail: 'gh is not signed in' };
+    return { pullRequest: null, fatal: false, detail: stderr || 'gh pr view failed' };
+  }
+  const request = parsePullRequest(result.stdout ?? '');
+  if (request === null || request.state !== 'open') return { pullRequest: request, fatal: false };
+  // What reviewers wrote is a second question to the host. When it cannot be answered, that is said, not guessed.
+  const asked = spawnSync('gh', ['api', 'graphql', '-f', `query=${REVIEW_QUERY}`, '-f', `url=${request.url}`], { cwd, encoding: 'utf8' });
+  const review = asked.error || asked.status !== 0 ? null : parsePullRequestReview(asked.stdout ?? '');
+  return { pullRequest: { ...request, review }, fatal: false };
+}
+
+function deriveRepositoryStatus(params: {
+  unavailable: boolean;
+  pullRequest: PullRequest | 'none' | null;
+  onDefaultBranch: boolean;
+  gitMerged: boolean;
+  unpushed: boolean;
+}): RepositoryDeliveryStatus {
+  const { unavailable, pullRequest, onDefaultBranch, gitMerged, unpushed } = params;
+  if (unavailable) return 'unavailable';
+  if (pullRequest !== null && pullRequest !== 'none') {
+    if (pullRequest.state === 'merged') return 'merged';
+    if (pullRequest.state === 'closed') return 'closed';
+    if (pullRequest.checks === 'failing') return 'ci-failed';
+    if (pullRequest.mergeable === 'no') return 'conflict';
+    const review = pullRequest.review ?? null;
+    if (review !== null && review.waiting.length > 0) return 'review-waiting';
+    if (pullRequest.checks === 'pending' || pullRequest.mergeable === 'unknown') return 'ci-pending';
+    if (review !== null && (review.decision === 'changes-requested' || review.answered > 0 || review.decision === 'review-required')) {
+      return 'review-waiting';
+    }
+    return 'ready-to-merge';
+  }
+  if (onDefaultBranch || gitMerged) return 'merged';
+  if (pullRequest === 'none') return unpushed ? 'unpushed' : 'no-pr';
+  return unpushed ? 'unpushed' : 'no-pr';
+}
+
+function hasUnpushedCommits(git: Git, remote: string, defaultBranch: string, branch: string): { head: string | null; unpushed: boolean } {
+  const localHead = git.maybe(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`])?.trim() ?? null;
+  if (localHead === null) {
+    const current = git.maybe(['rev-parse', 'HEAD'])?.trim() ?? null;
+    return { head: current, unpushed: false };
+  }
+  const remoteHead = git.maybe(['rev-parse', '--verify', '--quiet', `refs/remotes/${remote}/${branch}^{commit}`])?.trim() ?? null;
+  if (remoteHead === null) {
+    const aheadDefault = git.maybe(['rev-list', '--count', `${remote}/${defaultBranch}..${localHead}`]);
+    return { head: localHead, unpushed: aheadDefault === null ? true : (Number.parseInt(aheadDefault.trim(), 10) || 0) > 0 };
+  }
+  const aheadRemote = Number.parseInt(git.text(['rev-list', '--count', `${remoteHead}..${localHead}`]).trim(), 10) || 0;
+  return { head: localHead, unpushed: aheadRemote > 0 };
+}
+
+function readRepositoryRelease(params: {
+  root: string;
+  name: string;
+  path: string;
+  isHub: boolean;
+  remote: string;
+  defaultBranch: string;
+  branch: string;
+  baseSha: string | null;
+  handle: Repository | null;
+  skipGh: boolean;
+}): { release: RepositoryRelease; fatalGh: boolean } {
+  const { root, name, path, isHub, remote, defaultBranch, branch, baseSha, handle, skipGh } = params;
+  const dir = isHub ? root : handle?.dir ?? join(root, path);
+  const git = isHub ? new Git(root) : handle?.git ?? new Git(dir);
+
+  if (!isHub && (handle === null || !handle.checkedOut)) {
+    const detail = handle === null ? `"${name}" is not under repositories: in ${CONFIG_FILE}` : handle.checkoutHint;
+    return {
+      release: {
+        name,
+        path,
+        isHub,
+        remote,
+        defaultBranch,
+        branch,
+        baseSha,
+        head: null,
+        dirty: false,
+        unpushed: false,
+        onDefaultBranch: false,
+        state: 'unavailable',
+        pullRequest: null,
+        detail,
+      },
+      fatalGh: false,
+    };
+  }
+
+  const dirty = isHub
+    ? git.text(['status', '--porcelain', '--ignore-submodules=all']).trim() !== ''
+    : git.text(['status', '--porcelain']).trim() !== '';
+  const onDefaultBranch = git.currentBranch === defaultBranch;
+  const { head, unpushed } = hasUnpushedCommits(git, remote, defaultBranch, branch);
+
+  if (!git.hasRemote(remote)) {
+    return {
+      release: {
+        name,
+        path,
+        isHub,
+        remote,
+        defaultBranch,
+        branch,
+        baseSha,
+        head,
+        dirty,
+        unpushed,
+        onDefaultBranch,
+        state: deriveRepositoryStatus({ unavailable: false, pullRequest: null, onDefaultBranch, gitMerged: false, unpushed }),
+        pullRequest: null,
+        detail: `${path} has no "${remote}" remote`,
+      },
+      fatalGh: false,
+    };
+  }
+
+  if (skipGh) {
+    return {
+      release: {
+        name,
+        path,
+        isHub,
+        remote,
+        defaultBranch,
+        branch,
+        baseSha,
+        head,
+        dirty,
+        unpushed,
+        onDefaultBranch,
+        state: deriveRepositoryStatus({ unavailable: false, pullRequest: null, onDefaultBranch, gitMerged: false, unpushed }),
+        pullRequest: null,
+        detail: 'gh is unavailable or not signed in',
+      },
+      fatalGh: true,
+    };
+  }
+
+  const lookup = inspectPullRequest(dir, branch);
+  const gitMerged =
+    !isHub &&
+    handle !== null &&
+    (lookup.pullRequest === 'none' || lookup.pullRequest === null) &&
+    !onDefaultBranch &&
+    handle.progress(branch, baseSha).state === 'merged';
+
+  return {
+    release: {
+      name,
+      path,
+      isHub,
+      remote,
+      defaultBranch,
+      branch,
+      baseSha,
+      head,
+      dirty,
+      unpushed,
+      onDefaultBranch,
+      state: deriveRepositoryStatus({
+        unavailable: false,
+        pullRequest: lookup.pullRequest,
+        onDefaultBranch,
+        gitMerged,
+        unpushed,
+      }),
+      pullRequest: lookup.pullRequest,
+      ...(lookup.detail ? { detail: lookup.detail } : {}),
+    },
+    fatalGh: lookup.fatal,
+  };
+}
+
+export function readRelease(root: string, config: Config, slug?: string, plan?: Plan | null): ReleaseState | null {
   const git = new Git(root);
   if (!git.available) return null;
   const branch = git.currentBranch;
+  const isHub = Object.keys(config.repositories).length > 0;
   const base = {
     branch,
     head: git.text(['rev-parse', 'HEAD']).trim(),
-    dirty: git.text(['status', '--porcelain']).trim() !== '',
+    dirty: git.text(['status', '--porcelain', ...(isHub ? ['--ignore-submodules=all'] : [])]).trim() !== '',
     onDefaultBranch: branch === config.git.defaultBranch,
   };
-  if (Object.keys(config.repositories).length > 0 || !git.hasRemote(config.git.remote)) return { ...base, pullRequest: null };
-  const result = spawnSync('gh', ['pr', 'view', branch, '--json', 'url,state,mergeable,statusCheckRollup'], { cwd: root, encoding: 'utf8' });
-  if (result.error) return { ...base, pullRequest: null };
-  if (result.status !== 0) {
-    return { ...base, pullRequest: /no pull requests? found/i.test(result.stderr ?? '') ? 'none' : null };
+
+  if (isHub) {
+    const featureBranch = slug ? `${config.git.branchPrefix}${slug}` : branch;
+    let skipGh = false;
+    const repositories: RepositoryRelease[] = [];
+
+    for (const planRepo of plan?.repositories ?? []) {
+      const repoConfig = config.repositories[planRepo.name] ?? null;
+      const handle = repoConfig ? new Repository(root, repoConfig) : null;
+      const { release, fatalGh } = readRepositoryRelease({
+        root,
+        name: planRepo.name,
+        path: repoConfig?.path ?? planRepo.name,
+        isHub: false,
+        remote: repoConfig?.remote ?? config.git.remote,
+        defaultBranch: repoConfig?.defaultBranch ?? config.git.defaultBranch,
+        branch: featureBranch,
+        baseSha: planRepo.baseSha,
+        handle,
+        skipGh,
+      });
+      if (fatalGh) skipGh = true;
+      repositories.push(release);
+    }
+
+    const { release: hubRelease } = readRepositoryRelease({
+      root,
+      name: 'hub',
+      path: '.',
+      isHub: true,
+      remote: config.git.remote,
+      defaultBranch: config.git.defaultBranch,
+      branch: featureBranch,
+      baseSha: plan?.implementationBaseSha ?? null,
+      handle: null,
+      skipGh,
+    });
+    repositories.push(hubRelease);
+
+    const pullRequest = repositories.every((repo) => repo.pullRequest === null) ? null : hubRelease.pullRequest;
+    return { ...base, pullRequest, repositories };
   }
-  const request = parsePullRequest(result.stdout ?? '');
-  if (request === null || request.state !== 'open') return { ...base, pullRequest: request };
-  // What reviewers wrote is a second question to the host. When it cannot be answered, that is said, not guessed.
-  const asked = spawnSync('gh', ['api', 'graphql', '-f', `query=${REVIEW_QUERY}`, '-f', `url=${request.url}`], { cwd: root, encoding: 'utf8' });
-  const review = asked.error || asked.status !== 0 ? null : parsePullRequestReview(asked.stdout ?? '');
-  return { ...base, pullRequest: { ...request, review } };
+
+  if (!git.hasRemote(config.git.remote)) return { ...base, pullRequest: null };
+  const lookup = inspectPullRequest(root, branch);
+  return { ...base, pullRequest: lookup.pullRequest };
 }
 
 /** Splits a command template into arguments, keeping quoted parts whole; no shell is involved. */
@@ -363,7 +595,7 @@ export async function run(args: Args): Promise<number> {
   const read = (): DeliveryState => {
     const state = readDeliveryState(root, config.plans, slug, deliveryBlockers(root, config, slug));
     // The pull request is looked at only once there is finished work to send.
-    return state.plan?.stage === 'complete' ? { ...state, release: readRelease(root, config) } : state;
+    return state.plan?.stage === 'complete' ? { ...state, release: readRelease(root, config, slug, state.plan) } : state;
   };
   // One `--approved` lets the loop through one gate: the one it last stopped at.
   const options = { settings: config.run, approved: flagBool(args, 'approved') };
@@ -374,7 +606,15 @@ export async function run(args: Args): Promise<number> {
   let state = read();
   if (flagBool(args, 'json')) {
     const next = nextStep(state, options);
-    out(JSON.stringify({ feature: slug, plan: state.dir, stage: state.plan?.stage ?? null, status: state.plan?.status ?? null, next: describe(next) }, null, 2));
+    const payload = {
+      feature: slug,
+      plan: state.dir,
+      stage: state.plan?.stage ?? null,
+      status: state.plan?.status ?? null,
+      ...(state.release?.repositories ? { repositories: state.release.repositories } : {}),
+      next: describe(next),
+    };
+    out(JSON.stringify(payload, null, 2));
     return next.kind === 'stop' ? exitCode(next) : 0;
   }
 

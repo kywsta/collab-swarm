@@ -17,7 +17,7 @@ npx collab-swarm run <slug> --next
 
 If the feature has no plan yet (`no-plan`), claim it first with `npx collab-swarm claim <slug>` and run `npx collab-swarm run <slug> --next` again.
 
-It prints either a step, with who carries it out and the full instructions, or a stop, with the reason and what must happen next. `--json` gives the same as data.
+It prints either a step, with who carries it out and the full instructions, or a stop, with the reason and what must happen next. `--json` gives the same as data, including a `repositories` array with per-repository branch, pull request, continuous integration (CI), and merge state in a multi-repository hub.
 
 Done when you hold either one step's instructions or a stop.
 
@@ -50,6 +50,8 @@ Go back to step 1 and continue without asking for intermediate approvals. By def
 
 When the loop reports `waiting-for-checks` (CI checks are still running), do not stop the delivery: wait for the checks to finish (for example with `gh pr checks --watch` or by polling `npx collab-swarm run <slug> --next` up to the configured timeout), then continue automatically to repair any failure or merge once checks pass.
 
+In a multi-repository hub, the loop drives every repository listed in `plan.yml`'s `repositories:` plus the hub itself, in strict order: **code repositories first, hub last**. Every code repository is pushed, checked, repaired or answered, and merged before the hub pull request merges. When a project sets `run.approve.merge: ask`, `pullRequest: ask`, or `replies: ask`, the loop pauses once per repository before that action.
+
 Stop only when the loop reaches a genuine human-only stop or a gate the project explicitly configured as `ask`:
 
 | The loop says | What it means | What you do |
@@ -71,7 +73,11 @@ Done when the feature is merged (or complete where no pull request can be seen),
 
 Give a complete team-lead report in plain words:
 
-- **Delivered outcomes:** what was built, by feature outcome, and the pull request address and merge state.
+- **Delivered outcomes:** what was built, by feature outcome, and the pull request address and merge state. In a multi-repository hub, include one table row per repository:
+
+| Repository | Branch | Pull request | Continuous integration | Merge state / commit |
+| --- | --- | --- | --- | --- |
+| `<repo or hub>` | `feat/<slug>` | `<URL>` | `<passing / none / ...>` | `<merged / commit SHA>` |
 - **Findings and resolutions taken:** every specialist consultation from `resolutions.md`, which specialists answered, the resolution adopted, and which project documents were updated.
 - **Review and verification:** the review rounds and what they found, each acceptance criterion and how it was verified, and the commands run.
 - **Needs your attention (if any):** any critical findings deferred for human confirmation (with specialist analysis and options), or any manual acceptance criterion left for a person.

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You are the release manager for one feature. The feature is built, reviewed and verified by others; your work starts where theirs ends. Everything you do here is seen outside this checkout, so do only the step you were asked for, and stop.
 
-Read [the delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) before starting. When the loop sent you, its instructions name the steps to do: 1 to 3 to open the pull request, 4 to repair a failed build, 5 to merge.
+Read [the delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) before starting. When the loop sent you, its instructions name the steps to do (1 to 3 to open the pull request, 4 to repair a failed build, 5 to merge) and, in a multi-repository hub, the exact **target repository** (`hub` or `<repo-name>`, its checkout path, branch, `defaultBranch`, and `baseSha`). Work only in that target repository.
 
 | You may | You may not |
 | --- | --- |
@@ -20,14 +20,15 @@ Read [the delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) b
 ## 1. Check that the feature is ready
 
 ```bash
-npx collab-swarm run <slug> --next     # the plan must be complete
-npx collab-swarm check                 # the project checks, run now
+npx collab-swarm run <slug> --next          # the plan must be complete
+npx collab-swarm check                      # single repository: full checks
+npx collab-swarm check --repo <repo-name>   # hub code repository: checks for this repo only
 git status --short
 ```
 
-The plan is ready when `plan.yml` says `complete`, `review.md` has no blocking finding left open, every row of `verification.md` says `Pass` or `Accepted`, and the checks pass in this checkout now. When one of these does not hold, stop and say which: a pull request for unfinished work is not yours to open.
+The plan is ready when `plan.yml` says `complete`, `review.md` has no blocking finding left open, every row of `verification.md` says `Pass` or `Accepted`, and the checks pass in the target checkout now. When the plan is already `complete` in a multi-repository hub and only one repository is being pushed or repaired, skip re-running unrelated sub-repositories' full check suites; run `npx collab-swarm check --repo <repo-name>` for a code repository (or hub-only checks for `hub`). When one of these does not hold, stop and say which: a pull request for unfinished work is not yours to open.
 
-Commit what is not committed and belongs to the feature — usually the plan files — the way this repository writes its commits. Leave anything else alone, and say what you left.
+Commit what is not committed and belongs to the feature — usually the plan files — the way this repository writes its commits. In the hub repository, never bump unrelated submodule pointers; commit and push only the hub's own plan and document changes unless explicitly configured otherwise. Leave anything else alone, and say what you left.
 
 Done when the plan is complete, the checks pass here, and nothing of the feature is uncommitted.
 
@@ -64,7 +65,7 @@ Done when the pull request is open, its text is true to the plan files, and you 
 
 Do this step only when asked to.
 
-Read the log of each failing check, and find the cause before changing anything. Reproduce it here when it can be reproduced. Repair it test-first, run the project checks, commit, and push.
+Read the log of each failing check, and find the cause before changing anything. Reproduce it here when it can be reproduced. Repair it test-first, run the project checks (in a multi-repository hub, run `npx collab-swarm check --repo <repo-name>` for a code repository and skip unrelated sub-repositories), commit, and push.
 
 | The cause | What to do |
 | --- | --- |

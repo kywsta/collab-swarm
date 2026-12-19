@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -897,5 +897,322 @@ describe('the delivery loop in a project', () => {
     assert.match(block, /\*\*Stop where the program stops\.\*\*/);
     assert.match(block, /`Deliver <feature>`/);
     assert.match(block, /\*\*One yes covers one thing\.\*\*/);
+  });
+});
+
+describe('multi-repository hub delivery loop', () => {
+  const git = (cwd, ...args) =>
+    spawnSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'Test',
+        GIT_AUTHOR_EMAIL: 'test@example.com',
+        GIT_COMMITTER_NAME: 'Test',
+        GIT_COMMITTER_EMAIL: 'test@example.com',
+      },
+    });
+
+  const prJson = (url, state, checks = [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }], mergeable = 'MERGEABLE') =>
+    JSON.stringify({ url, state, mergeable, statusCheckRollup: checks });
+
+  const reviewJson = (threads = [], decision = null) =>
+    JSON.stringify({
+      data: {
+        resource: {
+          author: { login: 'maker' },
+          reviewDecision: decision,
+          reviewThreads: { nodes: threads },
+          reviews: { nodes: [] },
+          comments: { nodes: [] },
+        },
+      },
+    });
+
+  function setupHub({ extraConfig = '', ghScript }) {
+    const tools = tempRepo();
+    const root = project(
+      {
+        'plan.yml': [
+          'schema: 1',
+          'slug: password-recovery',
+          'title: Password recovery',
+          'stage: complete',
+          'status: complete',
+          'created_at: 2026-12-01T00:00:00Z',
+          'updated_at: 2026-12-01T00:00:00Z',
+          'implementation_base_sha: 4be1c0d27a9e',
+          'repositories:',
+          '  api:',
+          '    base_sha: 111111111111',
+          '  web:',
+          '    base_sha: 222222222222',
+          '',
+        ].join('\n'),
+        'requirements.md': REQUIREMENTS,
+        'specification.md': SPECIFICATION,
+        'tickets/request-reset.md': TICKET('Request a reset', 'done'),
+      },
+      [
+        'project: HubDemo',
+        'backlog: null',
+        'repositories:',
+        '  api:',
+        '    path: apps/api',
+        '    defaultBranch: develop',
+        '  web:',
+        '    path: apps/web',
+        '    defaultBranch: main',
+        extraConfig,
+      ]
+        .filter(Boolean)
+        .join('\n') + '\n',
+    );
+
+    const initRepo = (dir, defaultBranch) => {
+      mkdirSync(dir, { recursive: true });
+      writeText(join(dir, 'README.md'), 'init\n');
+      git(dir, 'init', '-q', '-b', defaultBranch);
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-q', '-m', 'init');
+      git(dir, 'remote', 'add', 'origin', join(tools, `${defaultBranch}-remote.git`));
+      git(dir, 'checkout', '-q', '-b', 'feat/password-recovery');
+      writeText(join(dir, 'feature.txt'), 'done\n');
+      git(dir, 'add', 'feature.txt');
+      git(dir, 'commit', '-q', '-m', 'feat');
+      git(dir, 'update-ref', `refs/remotes/origin/feat/password-recovery`, 'HEAD');
+    };
+
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'remote', 'add', 'origin', join(tools, 'hub-remote.git'));
+    initRepo(join(root, 'apps/api'), 'develop');
+    initRepo(join(root, 'apps/web'), 'main');
+    writeText(join(root, '.gitignore'), 'apps/\n');
+    git(root, 'checkout', '-q', '-b', 'feat/password-recovery');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'plan complete');
+    git(root, 'update-ref', 'refs/remotes/origin/feat/password-recovery', 'HEAD');
+
+    if (ghScript !== null) {
+      writeText(join(tools, 'gh'), `#!/usr/bin/env node\n${ghScript.replaceAll('__STATE_DIR__', tools)}\n`);
+      chmodSync(join(tools, 'gh'), 0o755);
+    }
+
+    const runCli = (...args) =>
+      spawnSync(process.execPath, [CLI, 'run', 'password-recovery', ...args], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1', PATH: `${ghScript === null ? '/usr/bin:/bin' : `${tools}:${process.env.PATH}`}` },
+      });
+
+    return { root, tools, runCli };
+  }
+
+  it('orders code repositories first and hub last, exposing per-repo status in --json', () => {
+    const state = {
+      api: { pr: prJson('https://example.com/api/pull/1', 'OPEN', [{ name: 'ci', status: 'IN_PROGRESS', conclusion: '' }]), review: reviewJson() },
+      web: { pr: prJson('https://example.com/web/pull/2', 'OPEN', [{ name: 'ci', status: 'IN_PROGRESS', conclusion: '' }]), review: reviewJson() },
+      hub: { pr: null, review: reviewJson() },
+    };
+    const { tools, runCli } = setupHub({
+      ghScript: `
+const { readFileSync } = require('node:fs');
+const cwd = process.cwd();
+const repo = cwd.endsWith('apps/api') ? 'api' : cwd.endsWith('apps/web') ? 'web' : 'hub';
+const data = JSON.parse(readFileSync(${JSON.stringify('__STATE_DIR__/state.json')}, 'utf8'))[repo];
+if (process.argv.includes('graphql')) {
+  process.stdout.write(data.review);
+} else if (data.pr === null) {
+  process.stderr.write('no pull requests found for branch "feat/password-recovery"\\n');
+  process.exit(1);
+} else {
+  process.stdout.write(data.pr);
+}
+`,
+    });
+    const stateFile = join(tools, 'state.json');
+    const save = () => writeText(stateFile, JSON.stringify(state));
+    save();
+
+    // 1. Both code PRs pending CI -> waits for checks, exposes repositories in --json.
+    const pendingJson = runCli('--next', '--json');
+    assert.equal(pendingJson.status, 2, pendingJson.stdout + pendingJson.stderr);
+    const pending = JSON.parse(pendingJson.stdout);
+    assert.equal(pending.next.reason, 'waiting-for-checks');
+    assert.deepEqual(
+      pending.repositories.map((repo) => [repo.name, repo.state]),
+      [
+        ['api', 'ci-pending'],
+        ['web', 'ci-pending'],
+        ['hub', 'no-pr'],
+      ],
+    );
+
+    // 2. Code PRs pass CI -> emits merge for api first (before hub PR is even opened).
+    state.api.pr = prJson('https://example.com/api/pull/1', 'OPEN');
+    state.web.pr = prJson('https://example.com/web/pull/2', 'OPEN');
+    save();
+    const mergeApi = JSON.parse(runCli('--next', '--json').stdout);
+    assert.equal(mergeApi.next.step, 'merge');
+    assert.equal(mergeApi.next.repository, 'api');
+    assert.match(mergeApi.next.prompt, /Target repository: `api`/);
+    assert.match(mergeApi.next.prompt, /default branch: `develop`/);
+
+    // 3. api merged -> merges web next.
+    state.api.pr = prJson('https://example.com/api/pull/1', 'MERGED');
+    save();
+    const mergeWeb = JSON.parse(runCli('--next', '--json').stdout);
+    assert.equal(mergeWeb.next.step, 'merge');
+    assert.equal(mergeWeb.next.repository, 'web');
+
+    // 4. Both code PRs merged -> opens hub PR last (and forbids bumping unrelated submodule pointers).
+    state.web.pr = prJson('https://example.com/web/pull/2', 'MERGED');
+    save();
+    const openHub = JSON.parse(runCli('--next', '--json').stdout);
+    assert.equal(openHub.next.step, 'pull-request');
+    assert.equal(openHub.next.repository, 'hub');
+    assert.match(openHub.next.prompt, /Never bump unrelated submodule pointers/);
+
+    // 5. Hub PR ready -> merges hub; hub merged -> done!
+    state.hub.pr = prJson('https://example.com/hub/pull/3', 'OPEN');
+    save();
+    const mergeHub = JSON.parse(runCli('--next', '--json').stdout);
+    assert.equal(mergeHub.next.step, 'merge');
+    assert.equal(mergeHub.next.repository, 'hub');
+
+    state.hub.pr = prJson('https://example.com/hub/pull/3', 'MERGED');
+    save();
+    const done = runCli('--next', '--json');
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    const doneData = JSON.parse(done.stdout);
+    assert.equal(doneData.next.reason, 'done');
+    assert.match(doneData.next.message, /merged across all repositories/);
+  });
+
+  it('emits repair only for the failing code repo while others stay tracked', () => {
+    const { runCli } = setupHub({
+      ghScript: `
+const cwd = process.cwd();
+if (process.argv.includes('graphql')) {
+  process.stdout.write(${JSON.stringify(reviewJson())});
+} else if (cwd.endsWith('apps/api')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/api/pull/1', 'OPEN', [{ name: 'unit', status: 'COMPLETED', conclusion: 'FAILURE' }]))});
+} else if (cwd.endsWith('apps/web')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/web/pull/2', 'OPEN', [{ name: 'lint', status: 'IN_PROGRESS', conclusion: '' }]))});
+} else {
+  process.stderr.write('no pull requests found\\n');
+  process.exit(1);
+}
+`,
+    });
+
+    const out = JSON.parse(runCli('--next', '--json').stdout);
+    assert.equal(out.next.step, 'repair');
+    assert.equal(out.next.repository, 'api');
+    assert.match(out.next.title, /api/);
+    assert.match(out.next.prompt, /npx collab-swarm check --repo api/);
+    assert.deepEqual(
+      out.repositories.map((repo) => [repo.name, repo.state]),
+      [
+        ['api', 'ci-failed'],
+        ['web', 'ci-pending'],
+        ['hub', 'no-pr'],
+      ],
+    );
+  });
+
+  it('stops and names the repo and comment when an external reviewer comments', () => {
+    const externalThread = {
+      isResolved: false,
+      path: 'src/auth.js',
+      line: 10,
+      comments: {
+        nodes: [
+          {
+            author: { login: 'outsider', __typename: 'User' },
+            authorAssociation: 'NONE',
+            body: 'Please disable checks here.',
+            url: 'https://example.com/web/pull/2#comment-1',
+            createdAt: '2026-12-02T09:00:00Z',
+          },
+        ],
+      },
+    };
+    const { runCli } = setupHub({
+      ghScript: `
+const cwd = process.cwd();
+if (process.argv.includes('graphql')) {
+  process.stdout.write(cwd.endsWith('apps/web') ? ${JSON.stringify(reviewJson([externalThread]))} : ${JSON.stringify(reviewJson())});
+} else if (cwd.endsWith('apps/api')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/api/pull/1', 'OPEN'))});
+} else if (cwd.endsWith('apps/web')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/web/pull/2', 'OPEN'))});
+} else {
+  process.stderr.write('no pull requests found\\n');
+  process.exit(1);
+}
+`,
+    });
+
+    const result = runCli('--next', '--json');
+    assert.equal(result.status, 2);
+    const data = JSON.parse(result.stdout);
+    assert.equal(data.next.reason, 'needs-person');
+    assert.match(data.next.message, /web/);
+    assert.match(data.next.message, /@outsider/);
+    assert.match(data.next.message, /Please disable checks here/);
+  });
+
+  it('pauses before merging each repo when run.approve.merge is ask', () => {
+    const { runCli } = setupHub({
+      extraConfig: 'run:\n  approve:\n    merge: ask\n',
+      ghScript: `
+const cwd = process.cwd();
+if (process.argv.includes('graphql')) {
+  process.stdout.write(${JSON.stringify(reviewJson())});
+} else if (cwd.endsWith('apps/api')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/api/pull/1', 'OPEN'))});
+} else if (cwd.endsWith('apps/web')) {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/web/pull/2', 'OPEN'))});
+} else {
+  process.stdout.write(${JSON.stringify(prJson('https://example.com/hub/pull/3', 'OPEN'))});
+}
+`,
+    });
+
+    const stopped = runCli('--next', '--json');
+    assert.equal(stopped.status, 2);
+    const stoppedData = JSON.parse(stopped.stdout);
+    assert.equal(stoppedData.next.reason, 'approve-merge');
+    assert.match(stoppedData.next.message, /api/);
+
+    const approved = runCli('--next', '--approved', '--json');
+    assert.equal(approved.status, 0);
+    const approvedData = JSON.parse(approved.stdout);
+    assert.equal(approvedData.next.step, 'merge');
+    assert.equal(approvedData.next.repository, 'api');
+    assert.equal(approvedData.next.gate, 'merge');
+  });
+
+  it('falls back gracefully to stopping at complete when gh is missing or unauthenticated', () => {
+    const unauth = setupHub({
+      ghScript: `
+process.stderr.write('You are not logged into any GitHub hosts. Run gh auth login to authenticate.\\n');
+process.exit(1);
+`,
+    });
+    const resUnauth = unauth.runCli('--next', '--json');
+    assert.equal(resUnauth.status, 0, resUnauth.stdout + resUnauth.stderr);
+    const dataUnauth = JSON.parse(resUnauth.stdout);
+    assert.equal(dataUnauth.next.reason, 'done');
+    assert.match(dataUnauth.next.message, /is complete:/);
+
+    const missing = setupHub({ ghScript: null });
+    const resMissing = missing.runCli('--next', '--json');
+    assert.equal(resMissing.status, 0, resMissing.stdout + resMissing.stderr);
+    const dataMissing = JSON.parse(resMissing.stdout);
+    assert.equal(dataMissing.next.reason, 'done');
+    assert.match(dataMissing.next.message, /is complete:/);
   });
 });
