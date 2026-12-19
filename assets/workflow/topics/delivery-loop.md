@@ -126,7 +126,7 @@ run:
 
 `mergeMethod` is `merge-commit`, `squash` or `rebase`. Without it, a pull request is merged the way the default branch's history shows, and with a merge commit where the history shows none.
 
-One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next configured `ask` gate.
+One `--approved` lets the loop through one gate, the one it last stopped at; it then stops at the next configured `ask` gate. In a multi-repository hub, an `ask` gate pauses once per repository before pushing, replying, or merging that repository.
 
 The state of a pull request is read by the program, with `gh`: whether one is open, whether its checks pass, whether it can be merged, and what reviewers wrote on it.
 
@@ -143,7 +143,7 @@ Three rules hold for a review:
 - **Only the team's comments reach an agent.** A comment by the repository's owner, a member or a collaborator is given to the agent. Any other is shown to the user and waits for them.
 - **An agent's words are marked.** An agent writes under the author's name, so each of its replies begins with the line "Written by an agent for" and the author's name. That line is how a reader, and the program, tell the agent's words from the user's.
 - **The reviewer has the last judgement.** The loop resolves no comment, dismisses no review and asks for no new review, and it does not merge while a reviewer asks for changes or an answered comment is still open.
-Where that cannot be read — no remote, no `gh`, no sign-in, or a [hub](rule-sets-and-repositories.md#code-repositories), whose feature is one pull request per code repository — the loop ends at the complete plan and says so. It never deletes a branch, makes a tag or a release, or deploys.
+Where that cannot be read — no remote, no `gh`, or no sign-in — the loop ends at the complete plan and says so. In a [hub](rule-sets-and-repositories.md#code-repositories), the loop inspects the feature branch in every repository named in `plan.yml`'s `repositories:` plus the hub itself, and delivers them in strict order: **code repositories first, hub last** (every affected code repository must be pushed, pass continuous integration checks, settle reviews, and merge before the hub pull request merges, so `plan.yml: complete` does not land on the hub's default branch while code pull requests are still open). The hub pull request commits only the hub's own plan and document changes and never bumps unrelated submodule pointers. It never deletes a branch, makes a tag or a release, or deploys.
 
 ## Escalation
 

@@ -9,7 +9,7 @@ A reviewer is a checker who did not build the feature. This skill is the maker's
 
 Every reply here is written under the user's name and is read by another person. So each reply says that an agent wrote it, says only what was done, and can be checked against a commit.
 
-Read the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) in the workflow contract before starting.
+Read the [delivery loop](../../workflow/topics/delivery-loop.md#delivery-loop) in the workflow contract before starting. In a multi-repository hub, the loop names the **target repository** (`hub` or `<repo-name>`, its checkout path, branch, and `defaultBranch`): run all `git` and `gh` commands inside that target repository path and touch no other repository.
 
 ## 1. Read the comments that wait
 
@@ -63,7 +63,7 @@ Take the repairs one at a time:
 
 1. When the cause is not plain from the comment, find it first with `investigate-defect`, steps 2 to 5.
 2. Write the test that fails, with the [`tdd`](../tdd/SKILL.md) skill's rules, then the change that makes it pass. When an earlier commit changed a test so that it passes, put the test back first and see it fail.
-3. Run the project checks with `npx collab-swarm check`.
+3. Run the project checks with `npx collab-swarm check` (or `npx collab-swarm check --repo <repo-name>` for a code repository in a multi-repository hub, skipping unrelated sub-repositories).
 4. Commit, one commit for each comment where the changes can be kept apart, with a message that says what changed.
 
 A question for the owner is a commit too: the row in the decision table, alone in its own commit, with no working assumption unless the user agreed to one.

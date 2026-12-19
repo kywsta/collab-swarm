@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0
+
+- **Multi-repository hub delivery loop orchestration.**
+  - Extended `npx collab-swarm run <slug>` to continue past `stage: complete` in multi-repository hubs (`repositories:` configured in `collab-swarm.yml`), inspecting the feature branch in every repository listed in `plan.yml` plus the hub itself.
+  - Added per-repository lifecycle tracking (`unpushed`, `no-pr`, `ci-pending`, `ci-failed`, `conflict`, `review-waiting`, `ready-to-merge`, `merged`, `closed`, `unavailable`) and exposed `repositories` in `run <slug> --next --json`.
+  - Ordered delivery strictly **code repositories first, hub last**: every code repository is pushed, checked, repaired or answered, and merged before the hub pull request merges.
+  - Kept safety boundaries: hub status ignores submodule pointer changes (`--ignore-submodules=all`) and forbids bumping unrelated submodule pointers; targeted steps run `npx collab-swarm check --repo <name>` instead of unrelated sub-repositories; external review comments stop and name the repository and comment; `run.approve.<gate>: ask` pauses once per repository; missing or unauthenticated `gh` falls back gracefully to stopping at `complete`.
+  - Updated `delivery-loop.md`, `run-delivery`, `open-pull-request`, and `answer-review` skills, and added multi-repository hub integration tests in `test/delivery-loop.test.js`.
+
 ## 0.19.1
 
 - **Aligned `## Problem solving and next steps` in generated `AGENTS.md` / `CLAUDE.md` files.**
