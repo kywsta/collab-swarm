@@ -428,15 +428,17 @@ export const codex: Target = {
 export const antigravity: Target = {
   id: 'antigravity',
   label: 'Google Antigravity',
-  hint: 'AGENTS.md + .agents/rules, .agents/skills, .agents/workflows and .agents/plugins/collab-swarm',
+  hint: 'AGENTS.md + .agents/rules, .agents/skills and .agents/plugins/collab-swarm',
   skillRoot: `${SHARED_ROOT}/skills`,
   ruleRoot: `${SHARED_ROOT}/rules`,
   memoryFile: 'AGENTS.md',
   emit(context) {
+    // Antigravity invokes `.agents/skills/<name>/SKILL.md` directly as `/<name>`
+    // slash commands; legacy `.agents/workflows/*.md` wrappers are deprecated
+    // and would duplicate every skill in the context budget and `/` menu.
     return [
       ...agents.emit(context),
       ...antigravityPluginFiles(context, `${SHARED_ROOT}/skills`),
-      ...commandFiles(context, `${SHARED_ROOT}/workflows`, 'md'),
     ];
   },
 };
@@ -478,6 +480,9 @@ export const cursor: Target = {
   },
 };
 
+/** Skill roles exposed as user-facing slash commands (`/<name>`). */
+export const SLASH_COMMAND_ROLES = new Set(['coordinator', 'stage', 'review']);
+
 /**
  * A slash command per skill a user may start themselves, for the tools that
  * expose saved prompts. Each one hands straight to the skill so there is a
@@ -486,7 +491,7 @@ export const cursor: Target = {
  */
 function commandFiles(context: EmitContext, dir: string, extension: string): Emission[] {
   return context.skills
-    .filter((skill) => ['coordinator', 'stage', 'review'].includes(skill.role))
+    .filter((skill) => SLASH_COMMAND_ROLES.has(skill.role))
     .map((skill) =>
       managed(
         `${dir}/${skill.name}.${extension}`,

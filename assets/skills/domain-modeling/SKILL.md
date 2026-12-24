@@ -2,6 +2,7 @@
 name: domain-modeling
 description: Build and sharpen the project domain vocabulary.
 disable-model-invocation: true
+disable-slash-command: true
 ---
 
 # Domain Modeling

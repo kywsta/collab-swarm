@@ -2,6 +2,7 @@
 name: codebase-design
 description: Reference guide for designing deep modules and clean boundaries.
 disable-model-invocation: true
+disable-slash-command: true
 ---
 
 # Codebase Design

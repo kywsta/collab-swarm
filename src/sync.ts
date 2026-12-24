@@ -21,7 +21,8 @@ import {
   writeText,
 } from './util/fs.js';
 import { mergeBlock, renderMemoryBlock } from './targets/memory.js';
-import { resolveTargets, type EmitContext, type Emission, type Target } from './targets/index.js';
+import { resolveTargets, SLASH_COMMAND_ROLES, type EmitContext, type Emission, type Target } from './targets/index.js';
+import { readFrontMatter } from './util/yaml.js';
 
 export const MANIFEST_PATH = '.collab-swarm/manifest.json';
 export type Action = 'create' | 'update' | 'unchanged' | 'kept' | 'drift';
@@ -78,6 +79,21 @@ function workflowDocuments(packs: PackSet): Map<string, string> {
 }
 
 /**
+ * Adds `disable-slash-command: true` to non-command skills (`ticket`, `router`,
+ * `reference`) when not already declared in frontmatter, so tools that expose
+ * skills as `/<name>` slash commands (such as Google Antigravity) keep internal
+ * and reference skills out of the `/` menu while leaving them agent-discoverable.
+ */
+function applySlashCommandVisibility(content: string, role: string): string {
+  if (SLASH_COMMAND_ROLES.has(role)) return content;
+  const front = readFrontMatter(content);
+  if (!front || Object.prototype.hasOwnProperty.call(front.data, 'disable-slash-command')) {
+    return content;
+  }
+  return content.replace(/^(---\r?\n[\s\S]*?)(\r?\n---)/, '$1\ndisable-slash-command: true$2');
+}
+
+/**
  * Every file of every skill, as emissions under one skill root.
  *
  * Bodies are read through the pack's answers, so a project that chose one push
@@ -87,8 +103,9 @@ function skillPayload(packs: PackSet, skillRoot: string): Emission[] {
   const emissions: Emission[] = [];
   for (const skill of packs.skills) {
     for (const file of listFiles(skill.dir)) {
-      const content = readPackFile(skill, join(skill.dir, file));
-      if (content === null) continue;
+      const raw = readPackFile(skill, join(skill.dir, file));
+      if (raw === null) continue;
+      const content = file === 'SKILL.md' ? applySlashCommandVisibility(raw, skill.role) : raw;
       emissions.push({ path: `${skillRoot}/${skill.name}/${file}`, content, mode: 'managed' });
     }
   }

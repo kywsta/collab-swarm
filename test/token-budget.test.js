@@ -131,6 +131,36 @@ describe('always-loaded token budgets', () => {
       `Active skill descriptions total ${activeDescriptionCharacters} characters (~${Math.round(activeDescriptionCharacters / 4)} tokens), exceeding 3,200 characters`,
     );
   });
+
+  it('keeps every core SKILL.md body under Antigravity 24,000-byte preloaded body limit and hides non-command skills from the slash menu', () => {
+    const packs = loadPacks(process.cwd(), []);
+    const commandRoles = new Set(['coordinator', 'stage', 'review']);
+
+    for (const skill of packs.skills) {
+      const text = readFileSync(join(skill.dir, 'SKILL.md'), 'utf8');
+      const front = readFrontMatter(text);
+      assert.ok(front, `${skill.name} must have YAML frontmatter`);
+      const bodyBytes = Buffer.byteLength(front.body, 'utf8');
+      assert.ok(
+        bodyBytes <= 24000,
+        `${skill.name}/SKILL.md body is ${bodyBytes} bytes, exceeding Antigravity's 24,000-byte limit`,
+      );
+
+      if (commandRoles.has(skill.role)) {
+        assert.notEqual(
+          front.data['disable-slash-command'],
+          true,
+          `${skill.name} (${skill.role}) should remain invocable as a slash command`,
+        );
+      } else {
+        assert.equal(
+          front.data['disable-slash-command'],
+          true,
+          `${skill.name} (${skill.role}) should set disable-slash-command: true`,
+        );
+      }
+    }
+  });
 });
 
 describe('workflow and document topic split', () => {
@@ -485,6 +515,12 @@ describe('CLI model configuration (init --models and models command)', () => {
     const pluginManifest = JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8'));
     assert.equal(pluginManifest.name, 'collab-swarm');
     assert.equal(pluginManifest.displayName, 'collab-swarm');
+
+    // Antigravity invokes `.agents/skills/<name>/SKILL.md` natively as `/<name>` and must not emit deprecated `.agents/workflows/` duplicates
+    assert.equal(existsSync(join(root, '.agents/workflows')), false);
+    assert.equal(existsSync(join(root, '.agents/skills/run-delivery/SKILL.md')), true);
+    assert.match(readFileSync(join(root, '.agents/skills/tdd/SKILL.md'), 'utf8'), /^disable-slash-command: true$/m);
+    assert.doesNotMatch(readFileSync(join(root, '.agents/skills/run-delivery/SKILL.md'), 'utf8'), /^disable-slash-command:/m);
 
     const agReader = readFileSync(join(pluginRoot, 'agents/source-reader.md'), 'utf8');
     assert.match(agReader, /^subagent: true$/m);

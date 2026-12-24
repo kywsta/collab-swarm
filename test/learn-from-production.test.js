@@ -17,6 +17,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(HERE, '..', 'assets');
 const asset = (...parts) => readFileSync(join(ASSETS, ...parts), 'utf8');
 const SKILL = asset('skills', 'learn-from-production', 'SKILL.md');
+const REFERENCE = asset('skills', 'learn-from-production', 'references', 'REPORTING-AND-HANDOVER.md');
+const FULL_SKILL = `${SKILL}\n\n${REFERENCE}`;
 const FORMAT = asset('skills', 'learn-from-production', 'FEEDBACK-RECORD-FORMAT.md');
 const TEMPLATE = asset('workflow', 'templates', 'feedback-record.md');
 const DOCUMENTS = asset('workflow', 'DOCUMENTS.md');
@@ -162,63 +164,65 @@ describe('the learn-from-production skill', () => {
   });
 
   it('lets only the owner answer, and stops when only the reading was asked for', () => {
-    for (const answer of ['Act', 'Watch', 'Leave']) assert.match(SKILL, new RegExp(`\\| \`${answer}\` \\|`), answer);
-    assert.match(SKILL, /\*\*An answer is the owner's\.\*\* You never fill one in/);
-    assert.match(SKILL, /\*\*No answer is not a yes\.\*\* A finding nobody answered stays `New`, and nothing follows from it/);
-    assert.match(SKILL, /\*\*A finding that was left is not proposed again\.\*\*/);
+    for (const answer of ['Act', 'Watch', 'Leave']) assert.match(FULL_SKILL, new RegExp(`\\| \`${answer}\` \\|`), answer);
+    assert.match(FULL_SKILL, /\*\*An answer is the owner's\.\*\* You never fill one in/);
+    assert.match(FULL_SKILL, /\*\*No answer is not a yes\.\*\* A finding nobody answered stays `New`, and nothing follows from it/);
+    assert.match(FULL_SKILL, /\*\*A finding that was left is not proposed again\.\*\*/);
     assert.match(SKILL, /A request that only asks to read the feedback ends with this message\. Stop there/);
     assert.match(SKILL, /Writing a finding needs no yes, because it changes the meaning of no document/);
-    assert.match(SKILL, /\*\*A goal has no answer\.\*\*/);
+    assert.match(FULL_SKILL, /\*\*A goal has no answer\.\*\*/);
     assert.match(SKILL, /What `Works` is counted in a table of its own, with no identifier and no answer/);
-    assert.match(SKILL, /The way of a security finding is said here, in the conversation, and written into no file/);
-    for (const part of ['First', 'What was read', 'The goals', 'Findings', 'What works', 'Earlier findings', 'How to answer', 'Next reading']) assert.match(SKILL, new RegExp(`\\| \\*\\*${part}\\*\\* \\|`), part);
-    assert.match(SKILL, /\| The links hold \| `npx collab-swarm audit` reports nothing broken in the record \|/);
+    assert.match(FULL_SKILL, /The way of a security finding is said here, in the conversation, and written into no file/);
+    for (const part of ['First', 'What was read', 'The goals', 'Findings', 'What works', 'Earlier findings', 'How to answer', 'Next reading']) assert.match(FULL_SKILL, new RegExp(`\\| \\*\\*${part}\\*\\* \\|`), part);
+    assert.match(FULL_SKILL, /\| The links hold \| `npx collab-swarm audit` reports nothing broken in the record \|/);
     assert.match(SKILL, /passes the six checks, the owner has the message, and, for a first record, `sync` has run/);
-    assert.match(SKILL, /On a later reading, only the findings that are new in it/);
-    assert.match(SKILL, /A later reading adds its new count to the `Count` cell, and one line under \*\*Earlier findings\*\*/);
+    assert.match(FULL_SKILL, /On a later reading, only the findings that are new in it/);
+    assert.match(FULL_SKILL, /A later reading adds its new count to the `Count` cell, and one line under \*\*Earlier findings\*\*/);
     for (const check of ['Every line is counted', 'No person is in it', 'No finding explains', 'Nothing that feedback asked was done', 'A security finding holds little', 'The links hold']) {
-      assert.match(SKILL, new RegExp(`\\| ${check} \\|`), check);
+      assert.match(FULL_SKILL, new RegExp(`\\| ${check} \\|`), check);
     }
   });
 
   it('hands each finding to the skill that owns the work, and confirms a repair by the next period', () => {
-    assert.match(SKILL, /This skill writes none of the documents below/);
+    assert.match(FULL_SKILL, /This skill writes none of the documents below/);
     for (const skill of ['investigate-defect', 'to-decision-table', 'new-feature', 'to-backlog', 'small-change', 'to-design-brief', 'review-documents', 'security-review']) {
-      assert.match(SKILL, new RegExp(`\`${skill}\``), skill);
+      assert.match(FULL_SKILL, new RegExp(`\`${skill}\``), skill);
       assert.ok(loadPacks(process.cwd(), []).skills.some((entry) => entry.name === skill), `${skill} is installed`);
     }
-    assert.match(SKILL, /To hand over is to name the skill and what it gets, in the record and in the report\. Run only what the user asked for in this session/);
+    assert.match(FULL_SKILL, /To hand over is to name the skill and what it gets, in the record and in the report\. Run only what the user asked for in this session/);
     for (const row of ['`Outside the product` | The owner. No skill takes it', '`Not delivered` | `to-backlog`, or the owner where the row waits for a gate or a question']) {
-      assert.ok(SKILL.includes(`| ${row} |`), row);
+      assert.ok(FULL_SKILL.includes(`| ${row} |`), row);
     }
-    assert.match(SKILL, /It became a new row of the decision table \| At once/);
-    assert.match(SKILL, /\| \*\*Still open\*\* \|/);
+    assert.match(FULL_SKILL, /It became a new row of the decision table \| At once/);
+    assert.match(FULL_SKILL, /\| \*\*Still open\*\* \|/);
   });
 
   it('writes the owner\'s words down, and asks where they fit no answer', () => {
-    assert.match(SKILL, /then a colon and their words, then where the finding goes: `Act: "yes, fix this now"\. Next: investigate-defect`/);
-    assert.match(SKILL, /\| Words that fit no value: "ok", "I know", "hmm, I don't know" \| `New: "ok"`, and one question to the owner\. Nothing follows until they answer it \|/);
-    assert.match(SKILL, /\| A no with a limit in time: "not this year" \| `Watch`, with the date \|/);
-    assert.match(SKILL, /\| A yes to a finding that is proposed for the owner \| `Act`, and `Next: the owner`\. No skill is named \|/);
-    assert.match(SKILL, /It joins no findings and changes no kind until `investigate-defect` has shown it/);
-    assert.match(SKILL, /\| A person's name \| The role in square brackets, in place of the name \|/);
-    assert.match(SKILL, /`Leave`\. It confirms the decision, and the finding stays\. The decision table changes only when the owner asks for that/);
+    assert.match(FULL_SKILL, /then a colon and their words, then where the finding goes: `Act: "yes, fix this now"\. Next: investigate-defect`/);
+    assert.match(FULL_SKILL, /\| Words that fit no value: "ok", "I know", "hmm, I don't know" \| `New: "ok"`, and one question to the owner\. Nothing follows until they answer it \|/);
+    assert.match(FULL_SKILL, /\| A no with a limit in time: "not this year" \| `Watch`, with the date \|/);
+    assert.match(FULL_SKILL, /\| A yes to a finding that is proposed for the owner \| `Act`, and `Next: the owner`\. No skill is named \|/);
+    assert.match(FULL_SKILL, /It joins no findings and changes no kind until `investigate-defect` has shown it/);
+    assert.match(FULL_SKILL, /\| A person's name \| The role in square brackets, in place of the name \|/);
+    assert.match(FULL_SKILL, /`Leave`\. It confirms the decision, and the finding stays\. The decision table changes only when the owner asks for that/);
     assert.match(asset('skills', 'to-decision-table', 'SKILL.md'), /write no new row and replace nothing: add the count, the finding and the date to the `Why` cell of the row in force/);
   });
 
   it('holds each earlier finding against the new period before the message is written', () => {
     const step = /## 4\. Hold each finding against the documents\n([\s\S]*?)\n## 5\. /.exec(SKILL)[1];
-    assert.match(step, /\*\*A repair is confirmed by the next period, not by a merge\.\*\* On every reading after the first/);
-    assert.match(step, /`Came back`, with the count\. It goes to `investigate-defect`, as a fix that did not hold/);
-    assert.match(step, /\| Answered `Act`, and a release since the last reading names its work \| Anything \| `Delivered in <version>`, from the change log \|/);
-    assert.match(step, /The row is deleted in this reading, and the message names it with its last count/);
-    assert.match(step, /`Delivered in <version>\. No report in <period>\. Waits for the owner's word`/);
-    assert.match(step, /\| Answered `Watch` \| The count, the date or the event that the owner named \| `Reached in <period>`, after the owner's words\. The message asks for a new answer \|/);
-    assert.match(step, /\*\*A report on an earlier version does not count against a repair\.\*\*/);
-    assert.match(step, /\*\*Each finding is judged by its own reports\*\*, also when two were delivered together/);
-    assert.match(step, /\*\*`Delivered`, `Came back` and `Reached` are states, not answers\.\*\*[^\n]*it is started only when the user asks/);
-    assert.match(step, /\*\*A `Security` finding is not confirmed by silence\*\*: it stays until the owner says it can go/);
-    assert.match(step, /\*\*A removed row is deleted\. Git keeps it\.\*\* Its identifier is cited nowhere after that/);
+    assert.match(step, /references\/REPORTING-AND-HANDOVER\.md#later-readings-confirming-repairs/);
+    const later = /## Later readings: confirming repairs\n([\s\S]*?)\n## Checks and owner message/.exec(REFERENCE)[1];
+    assert.match(later, /\*\*A repair is confirmed by the next period, not by a merge\.\*\* On every reading after the first/);
+    assert.match(later, /`Came back`, with the count\. It goes to `investigate-defect`, as a fix that did not hold/);
+    assert.match(later, /\| Answered `Act`, and a release since the last reading names its work \| Anything \| `Delivered in <version>`, from the change log \|/);
+    assert.match(later, /The row is deleted in this reading, and the message names it with its last count/);
+    assert.match(later, /`Delivered in <version>\. No report in <period>\. Waits for the owner's word`/);
+    assert.match(later, /\| Answered `Watch` \| The count, the date or the event that the owner named \| `Reached in <period>`, after the owner's words\. The message asks for a new answer \|/);
+    assert.match(later, /\*\*A report on an earlier version does not count against a repair\.\*\*/);
+    assert.match(later, /\*\*Each finding is judged by its own reports\*\*, also when two were delivered together/);
+    assert.match(later, /\*\*`Delivered`, `Came back` and `Reached` are states, not answers\.\*\*[^\n]*it is started only when the user asks/);
+    assert.match(later, /\*\*A `Security` finding is not confirmed by silence\*\*: it stays until the owner says it can go/);
+    assert.match(later, /\*\*A removed row is deleted\. Git keeps it\.\*\* Its identifier is cited nowhere after that/);
   });
 
   it('links only to places that exist', () => {
