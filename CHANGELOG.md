@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0
+
+- **Automatic local Graphify code-graph updates for single repositories and multi-repository hubs.**
+  - Added `refreshCodeGraph` (`src/core/code-graph.ts`) and wired it directly into `npx collab-swarm pull` (called automatically by `whats-next` and the worktree `post-checkout` hook) so every pull builds missing maps (`graphify extract . --code-only`) and incrementally refreshes existing maps (`graphify update .`) using local tree-sitter only (0 AI tokens) across the root repository or every checked-out code repository in a hub. Pass `--no-graph` to skip for one run.
+  - Fixed `git check-ignore` directory detection (`graphify-out/`) so directory-only `.gitignore` rules match even before `graphify-out/` has been created on disk (such as in a fresh Git worktree), while still skipping any repository where `graphify-out/` is unignored or Git-tracked.
+  - Extended `npx collab-swarm hooks install`, `hooks status`, `hooks remove`, and `upkeep` for `codeGraph: graphify`: installs non-blocking `post-commit` and `post-checkout` refresh hooks automatically in single repositories (chaining cleanly with `--worktree` in one `post-checkout` script) and inside every checked-out code repository of a multi-repository hub, never overwriting foreign hooks.
+  - Updated `assets/workflow/topics/code-graph.md`, `assets/skills/whats-next/SKILL.md`, and seeded `.claude/settings.json` (`Bash(graphify update:*)` added only when `codeGraph: graphify` is set) so agents auto-refresh stale maps mid-session instead of asking for manual updates.
+  - Updated `README.md`, `docs/guide/01-set-up.md`, `docs/guide/07-smaller-work.md`, `docs/guide/11-keep-it-healthy.md`, and expanded `test/code-graph.test.js` with end-to-end single-repository and hub submodule tests. Run `npx collab-swarm sync` and `npx collab-swarm hooks install --worktree` to activate in existing projects.
+
 ## 0.21.0
 
 - **Local Graphify code graph support across all exploration skills and coding tools.**

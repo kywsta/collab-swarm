@@ -101,6 +101,7 @@ const claudeSettings = (context: EmitContext) =>
           'Bash(graphify query:*)',
           'Bash(graphify path:*)',
           'Bash(graphify explain:*)',
+          ...(context.config.codeGraph === 'graphify' ? ['Bash(graphify update:*)'] : []),
           ...context.config.checks.map((check) => `Bash(${check.run.split(' ').slice(0, 2).join(' ')}:*)`),
         ].filter((value, index, all) => all.indexOf(value) === index),
       },

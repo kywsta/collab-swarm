@@ -8,7 +8,7 @@ A local code graph is a **map**: it tells you *where* to look, never *what* is t
 
 - **Always optional.** If `graphify-out/graph.json` does not exist in the target repository, or `graphify` is not installed on `PATH`, skip it silently and use normal code search.
 - **Read every file you cite, plan against, or edit.** Never answer a question, write a specification, or report a defect from graph output alone. A graph records how code connects, not exact config values, runtime conditions, or current line contents.
-- **Never build, update, or install the graph yourself** unless the user explicitly asks you to.
+- **Updates stay local and zero-token.** Never install `graphify` or run model-based extraction yourself. When `codeGraph: graphify` is set in `collab-swarm.yml`, `npx collab-swarm pull` (called by `whats-next` and the worktree `post-checkout` hook) and the Git hooks installed by `npx collab-swarm hooks install` keep each repository's graph fresh automatically with tree-sitter only (`graphify update .` or `graphify extract . --code-only`), in both single repositories and multi-repository hubs.
 
 ## Commands (single repository and hub)
 
@@ -33,7 +33,7 @@ Drop `--graph ...` when running inside the owning repository's own directory. Ad
 | --- | --- | --- |
 | Exit code `3` | The symbol name is ambiguous | Retry with a fuller qualified name from the command's output |
 | Exit code `4` | No matching node in the graph | Fall back to normal code search |
-| Cited file moved or deleted | The local graph is behind the checkout | Fall back to normal code search, and mention once at the end that running `graphify update .` (in that repository) refreshes it |
+| Cited file moved or deleted | The local graph is behind the checkout | Run `graphify update .` once in that repository (when `graphify-out/` is ignored by Git) and retry the query; if it still misses or fails, fall back to normal code search |
 
 ## Read-only sub-agents
 
@@ -47,4 +47,4 @@ Read-only sub-agents (`source-reader` and review checkers) have no shell command
 - **`implement` and `code-review`** always read the exact source files and Git diffs directly. Never substitute graph output for reading edited code or review hunks.
 - **Exact values and configuration** (lifetimes, limits, flags, defaults, environment overrides) live in code and config files, not in the graph.
 - **Do not install Graphify's own agent hooks** (`graphify claude install`, `graphify amp install`, and similar). They steer every search toward the graph—including `implement` and `code-review`—and add always-loaded text to `AGENTS.md` or `CLAUDE.md`.
-- **Keep `graphify-out/` out of Git.** Add `graphify-out/` to `.gitignore` in each repository that builds a graph so working trees stay clean for `collab-swarm pull` and `refactor`. If you also use `npx collab-swarm hooks install --worktree`, chain `graphify update .` inside `post-checkout` instead of letting another tool overwrite the hook.
+- **Keep `graphify-out/` out of Git.** Add `graphify-out/` to `.gitignore` in each repository that builds a graph so working trees stay clean for `collab-swarm pull` and `refactor`. When `codeGraph: graphify` is configured, `npx collab-swarm hooks install` (including `--worktree`) installs and chains the `post-commit` and `post-checkout` refresh hooks automatically in single repositories and every checked-out hub code repository — do not run `graphify hook install` alongside it.

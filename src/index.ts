@@ -33,8 +33,13 @@ export {
   GRAPHIFY_GRAPH_PATH,
   inspectCodeGraph,
   isGraphifyCliAvailable,
+  refreshCodeGraph,
   type CodeGraphInspection,
+  type CodeGraphRefreshOutcome,
+  type CodeGraphRefreshState,
   type CodeGraphRepositoryStatus,
+  type GraphifyRunner,
+  type RefreshCodeGraphOptions,
 } from './core/code-graph.js';
 export { Claims, isComplete, unmerged, type Claim, type ClaimOutcome } from './core/claims.js';
 export {

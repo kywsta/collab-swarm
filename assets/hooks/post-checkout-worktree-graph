@@ -1,0 +1,31 @@
+#!/bin/sh
+# collab-swarm:hook
+# Written by `npx collab-swarm hooks install --worktree`. Remove it with `npx collab-swarm hooks remove`.
+# Initializes submodules, syncs a newly created worktree, and refreshes the local Graphify code graph.
+prev_head="$1"
+new_head="$2"
+branch_flag="$3"
+if [ "$branch_flag" != "1" ]; then
+  exit 0
+fi
+if [ "$prev_head" = "0000000000000000000000000000000000000000" ]; then
+  if ! npx --no-install collab-swarm --version >/dev/null 2>&1; then
+    echo "collab-swarm is not installed in this checkout, so worktree setup did not run." >&2
+    exit 0
+  fi
+  exec npx --no-install collab-swarm pull --fresh
+fi
+if [ "$prev_head" = "$new_head" ]; then
+  exit 0
+fi
+if ! command -v graphify >/dev/null 2>&1; then
+  exit 0
+fi
+if ! git check-ignore -q graphify-out/ 2>/dev/null || [ -n "$(git ls-files -- graphify-out 2>/dev/null)" ]; then
+  exit 0
+fi
+if [ -f "graphify-out/graph.json" ]; then
+  graphify update . >/dev/null 2>&1 || true
+else
+  graphify extract . --code-only >/dev/null 2>&1 || true
+fi

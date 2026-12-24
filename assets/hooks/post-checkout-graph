@@ -1,0 +1,21 @@
+#!/bin/sh
+# collab-swarm:hook
+# Written by `npx collab-swarm hooks install`. Remove it with `npx collab-swarm hooks remove`.
+# Refreshes the local Graphify code graph after branch switches (tree-sitter only, 0 AI tokens).
+prev_head="$1"
+new_head="$2"
+branch_flag="$3"
+if [ "$branch_flag" != "1" ] || [ "$prev_head" = "$new_head" ]; then
+  exit 0
+fi
+if ! command -v graphify >/dev/null 2>&1; then
+  exit 0
+fi
+if ! git check-ignore -q graphify-out/ 2>/dev/null || [ -n "$(git ls-files -- graphify-out 2>/dev/null)" ]; then
+  exit 0
+fi
+if [ -f "graphify-out/graph.json" ]; then
+  graphify update . >/dev/null 2>&1 || true
+else
+  graphify extract . --code-only >/dev/null 2>&1 || true
+fi

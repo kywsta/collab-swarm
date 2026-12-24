@@ -14,7 +14,7 @@ import { exists } from '../util/fs.js';
 import { fail, heading, ok, out, style } from '../util/log.js';
 import { INVOCATION } from '../util/program.js';
 import { guardParts } from './guard.js';
-import { HOOKS, hookState, hooksDir } from './hooks.js';
+import { HOOKS, hookState, hooksDir, missingCodeGraphHooks } from './hooks.js';
 
 /** One thing that needs looking after, whether or not it needs attention today. */
 export interface UpkeepItem {
@@ -156,12 +156,24 @@ export function upkeepItems(root: string, config: Config): UpkeepItem[] {
 
   const dir = hooksDir(root);
   if (dir !== null) {
-    const missing = HOOKS.filter((hook) => hookState(dir, hook.name) !== 'installed').map((hook) => hook.name);
+    const missingGuard = HOOKS.filter((hook) => hookState(dir, hook.name) !== 'installed').map((hook) => hook.name);
+    const missingGraph = missingCodeGraphHooks(root, config);
+    const details: string[] = [];
+    if (missingGraph.length > 0) {
+      details.push(`missing Graphify refresh hook(s): ${missingGraph.join(', ')}`);
+    }
     items.push({
       name: 'Git hooks',
-      state: missing.length > 0 ? 'attention' : 'clear',
-      summary: missing.length > 0 ? `${missing.join(' and ')} ${missing.length === 1 ? 'does' : 'do'} not run the guard in this checkout` : 'the guard runs before every commit and push',
-      detail: [],
+      state: missingGuard.length > 0 || missingGraph.length > 0 ? 'attention' : 'clear',
+      summary:
+        missingGuard.length > 0
+          ? `${missingGuard.join(' and ')} ${missingGuard.length === 1 ? 'does' : 'do'} not run the guard in this checkout`
+          : missingGraph.length > 0
+            ? 'guard hooks installed, but Graphify refresh hooks are missing'
+            : config.codeGraph === 'graphify'
+              ? 'the guard runs before every commit and push, and Graphify refreshes automatically'
+              : 'the guard runs before every commit and push',
+      detail: details,
       next: `${INVOCATION} hooks install`,
     });
   }

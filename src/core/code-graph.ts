@@ -76,7 +76,9 @@ function inspectDirectory(
   const hasGraph = exists(join(absolute, GRAPHIFY_GRAPH_PATH));
   const git = new Git(absolute);
   const tracked = git.available ? git.text(['ls-files', '--', GRAPHIFY_DIR]).trim() !== '' : false;
-  const ignored = git.available ? git.run(['check-ignore', '-q', GRAPHIFY_DIR]).ok : null;
+  // Pass a trailing slash so directory-only `.gitignore` rules (`graphify-out/`)
+  // still match before the folder has been created on disk.
+  const ignored = git.available ? git.run(['check-ignore', '-q', `${GRAPHIFY_DIR}/`]).ok : null;
 
   let state: CodeGraphRepoState;
   if (tracked) {
@@ -144,4 +146,123 @@ export function inspectCodeGraph(
   });
 
   return { configured, cliAvailable, repositories, relevant, issues };
+}
+
+export type CodeGraphRefreshState = 'built' | 'updated' | 'skipped' | 'failed';
+
+export interface CodeGraphRefreshOutcome {
+  /** The code repository name, or null for the root repository. */
+  repository: string | null;
+  path: string;
+  state: CodeGraphRefreshState;
+  detail: string;
+}
+
+export type GraphifyRunner = (cwd: string, args: string[]) => { ok: boolean; stderr: string };
+
+export interface RefreshCodeGraphOptions extends InspectCodeGraphOptions {
+  /** Override Graphify execution in tests without spawning the real CLI. */
+  runGraphify?: GraphifyRunner;
+}
+
+function defaultGraphifyRunner(cwd: string, args: string[]): { ok: boolean; stderr: string } {
+  const result = spawnSync('graphify', args, {
+    cwd,
+    encoding: 'utf8',
+    timeout: 120_000,
+    shell: process.platform === 'win32',
+  });
+  if (result.error) {
+    return { ok: false, stderr: result.error.message };
+  }
+  return {
+    ok: result.status === 0,
+    stderr: (result.stderr || result.stdout || '').trim(),
+  };
+}
+
+/**
+ * Builds or incrementally refreshes local Graphify code maps using tree-sitter
+ * only (0 AI tokens) when `codeGraph: graphify` is configured.
+ *
+ * Skips silently when `codeGraph` is unset, skips safely when `graphify` is not
+ * installed or `graphify-out/` is not ignored by Git, and never throws on a
+ * failed refresh so Git pulls and worktree setup stay non-blocking.
+ */
+export function refreshCodeGraph(
+  root: string,
+  config: Config,
+  options: RefreshCodeGraphOptions = {},
+): CodeGraphRefreshOutcome[] {
+  if (config.codeGraph !== 'graphify') return [];
+
+  const inspection = inspectCodeGraph(root, config, { cliAvailable: options.cliAvailable });
+  if (!inspection.cliAvailable) {
+    return [
+      {
+        repository: null,
+        path: '.',
+        state: 'skipped',
+        detail: '`graphify` CLI is not installed on PATH; skipped',
+      },
+    ];
+  }
+
+  const runner = options.runGraphify ?? defaultGraphifyRunner;
+  const outcomes: CodeGraphRefreshOutcome[] = [];
+
+  for (const repo of inspection.repositories) {
+    if (!repo.expected) continue;
+    const repository = repo.name === 'root' ? null : repo.name;
+
+    if (repo.state === 'not-checked-out') {
+      outcomes.push({
+        repository,
+        path: repo.path,
+        state: 'skipped',
+        detail: 'not checked out',
+      });
+      continue;
+    }
+    if (repo.tracked) {
+      outcomes.push({
+        repository,
+        path: repo.path,
+        state: 'skipped',
+        detail: `\`${GRAPHIFY_DIR}/\` is tracked in Git; skipped`,
+      });
+      continue;
+    }
+    if (repo.ignored === false) {
+      outcomes.push({
+        repository,
+        path: repo.path,
+        state: 'skipped',
+        detail: `\`${GRAPHIFY_DIR}/\` is not in .gitignore; skipped so the working tree stays clean`,
+      });
+      continue;
+    }
+
+    const absDir = repo.path === '.' ? root : join(root, repo.path);
+    const args = repo.hasGraph ? ['update', '.'] : ['extract', '.', '--code-only'];
+    const result = runner(absDir, args);
+    if (result.ok) {
+      outcomes.push({
+        repository,
+        path: repo.path,
+        state: repo.hasGraph ? 'updated' : 'built',
+        detail: repo.hasGraph ? 'updated local Graphify map' : 'built local Graphify map (code-only)',
+      });
+    } else {
+      const firstLine = result.stderr.split('\n').find((line) => line.trim() !== '')?.trim() ?? 'unknown error';
+      outcomes.push({
+        repository,
+        path: repo.path,
+        state: 'failed',
+        detail: `\`graphify ${args.join(' ')}\` failed: ${firstLine}`,
+      });
+    }
+  }
+
+  return outcomes;
 }

@@ -51,16 +51,24 @@ graphify extract . --code-only   # tree-sitter only: no model, nothing leaves th
 echo "graphify-out/" >> .gitignore
 ```
 
-To have `npx collab-swarm doctor` and `npx collab-swarm upkeep` check local Graphify readiness and `.gitignore` hygiene for every developer on the project (without breaking Node-only continuous integration pipelines), opt in inside `collab-swarm.yml` and run `npx collab-swarm sync`:
+To enable automatic local graph updates and readiness checks in `npx collab-swarm doctor` and `npx collab-swarm upkeep` (without breaking Node-only continuous integration pipelines), opt in inside `collab-swarm.yml`, run `npx collab-swarm sync`, and install the hooks once per checkout:
 
 ```yaml
 codeGraph: graphify
 ```
 
-- **Keep `graphify-out/` out of Git**, so each checkout builds the graph for its own branch and `collab-swarm pull` and `refactor` see a clean tree. Run `graphify update .` after a pull.
-- **Do not install Graphify's own agent hooks** (`graphify claude install` and similar). They steer every skill's searches toward the graph — including `implement` and `code-review`, which must read the code and diffs directly — and add always-loaded text to `AGENTS.md` or `CLAUDE.md`.
-- **In a hub**, build one graph inside each code repository. Skills pass `--graph <repository-path>/graphify-out/graph.json` and `--budget 1500` so queries target the right repository and stay within the context budget.
-- **With `collab-swarm hooks install --worktree`**, both Graphify's `graphify hook install` and `--worktree` touch `.git/hooks/post-checkout`. Chain `graphify update .` inside the existing `post-checkout` script instead of overwriting it.
+```bash
+npx collab-swarm sync
+npx collab-swarm hooks install --worktree
+```
+
+- **Automatic updates everywhere (single repositories and hubs, 0 AI tokens):**
+  - `npx collab-swarm pull` (called by `whats-next` and new Git worktrees) builds missing maps (`graphify extract . --code-only`) and updates existing maps (`graphify update .`) in the root repository or every checked-out code repository in a hub. Pass `--no-graph` to skip for one run.
+  - `npx collab-swarm hooks install` installs non-blocking `post-commit` and `post-checkout` refresh hooks in a single repository or in every checked-out hub code repository (chaining cleanly with `--worktree`).
+  - If an agent ever hits a moved or deleted file from a stale map mid-session, it runs `graphify update .` once automatically and retries.
+- **Keep `graphify-out/` out of Git**, so each checkout builds the graph for its own branch and `collab-swarm pull` and `refactor` see a clean tree. Automatic updates skip any repository where `graphify-out/` is not in `.gitignore`.
+- **Do not install Graphify's own agent or Git hooks** (`graphify claude install`, `graphify hook install`). They steer every skill's searches toward the graph — including `implement` and `code-review`, which must read the code and diffs directly — and conflict with `collab-swarm` hooks.
+- **In a hub**, each code repository owns its own `graphify-out/graph.json`. Skills pass `--graph <repository-path>/graphify-out/graph.json` and `--budget 1500` so queries target the right repository and stay within the context budget.
 
 ## Make a small change
 
