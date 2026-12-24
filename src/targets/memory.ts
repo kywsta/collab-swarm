@@ -314,6 +314,15 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('');
   }
 
+  if (config.codeGraph === 'graphify') {
+    lines.push('## Code graph');
+    lines.push('');
+    lines.push(
+      `Local Graphify map (\`graphify-out/graph.json\`, kept out of Git): follow [\`${workflowRoot}/topics/code-graph.md\`](${workflowRoot}/topics/code-graph.md) to locate code first, then read every file you cite or edit.`,
+    );
+    lines.push('');
+  }
+
   if (installed.has('handing-over')) {
     lines.push('## Handing work over');
     lines.push('');

@@ -73,7 +73,7 @@ Done when a numbered list of steps shows the problem in this session, or you sto
 
 ## 3. Narrow it down
 
-Find the place where a right value becomes a wrong one.
+Find the place where a right value becomes a wrong one. When the repository has a local [code graph](../../workflow/topics/code-graph.md), use `graphify path` and `graphify explain` as a map to trace call chains and locate other callers with the same mistake in step 4, then read every file on the path directly.
 
 First run `git status`. When a file you may need to change has uncommitted work that is not yours, stop and ask: a probe, or the removal of one, must never destroy it. Keep no copy of a file outside the repository.
 

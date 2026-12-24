@@ -45,7 +45,7 @@ Look after the repository.
 What has gone stale?
 ```
 
-`npx collab-swarm upkeep` lists what has gone stale: the guard's parts, document warnings, open review findings, handover notes and draft comparisons that still wait, rule sets behind their code, plans to compact, missing hooks, the workflow's files in a published package, and your own commands. The `upkeep` skill runs the report and sorts what it finds:
+`npx collab-swarm upkeep` lists what has gone stale: the guard's parts, document warnings, open review findings, handover notes and draft comparisons that still wait, rule sets behind their code, plans to compact, missing hooks, local Graphify code-graph readiness and `.gitignore` hygiene (when `codeGraph: graphify` is set or `graphify-out/` exists), the workflow's files in a published package, and your own commands. The `upkeep` skill runs the report and sorts what it finds:
 
 | What it finds | What happens |
 | --- | --- |

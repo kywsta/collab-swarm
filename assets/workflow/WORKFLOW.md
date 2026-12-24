@@ -21,6 +21,7 @@ Read only the topic file that applies to your current task:
 | [Delivery loop, review, checks, and validation](topics/delivery-loop.md) | Project checks, two-axis review and completion, autonomous delivery loop, escalation, and plan validation |
 | [Releases and post-release feedback](topics/releases-and-feedback.md) | Cutting releases from records and learning from production feedback |
 | [Rule sets, repositories, guard, hooks, and upkeep](topics/rule-sets-and-repositories.md) | Multi-repository hubs, repository rule sets and seams, guard, Git hooks, and upkeep |
+| [Local code graph (Graphify)](topics/code-graph.md) | Optional local Graphify map for code exploration, hub-safe queries, read-only sub-agent narrowing, and Git hygiene |
 | [Plain names and session naming](topics/plain-names.md) | Speaking to humans in plain names and naming sessions after claiming a feature |
 | [Artifact formats](ARTIFACTS.md) | Exact file shapes for plans, tickets, small changes, history, review, and verification |
 | [Project documents](DOCUMENTS.md) | How business, product, data, decision, API, and design documents connect |

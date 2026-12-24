@@ -7,6 +7,7 @@
 
 export { VERSION, main, parseArgs } from './cli.js';
 export {
+  CODE_GRAPH_KINDS,
   CONFIG_FILE,
   CONFIG_VERSION,
   DEFAULT_CONFIG,
@@ -17,6 +18,7 @@ export {
   parseConfig,
   serializeConfig,
   type CheckConfig,
+  type CodeGraphKind,
   type Config,
   type GitConfig,
   type LoadedConfig,
@@ -26,6 +28,14 @@ export {
   type SourceConfig,
 } from './config.js';
 export { Board, normalizeLane, type BoardRow, type RowState } from './core/board.js';
+export {
+  GRAPHIFY_DIR,
+  GRAPHIFY_GRAPH_PATH,
+  inspectCodeGraph,
+  isGraphifyCliAvailable,
+  type CodeGraphInspection,
+  type CodeGraphRepositoryStatus,
+} from './core/code-graph.js';
 export { Claims, isComplete, unmerged, type Claim, type ClaimOutcome } from './core/claims.js';
 export {
   Repository,

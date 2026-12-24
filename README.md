@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.20.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.21.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.20.0
+npm install -D github:kywsta/collab-swarm#v0.21.0
 npx collab-swarm init
 ```
 
@@ -190,6 +190,7 @@ packs: []
 | `models` | Optional per-tool model routing (`reader`, `checker`, `judge`) emitted into native sub-agent files (`.claude/agents/`, `.cursor/agents/`, `.codex/agents/`, `.opencode/agents/`) and Antigravity's workspace plugin hook (`.agents/plugins/collab-swarm/`) | [1](docs/guide/01-set-up.md) |
 | `team` | What the document checkers are told: the field, its evidence, and where the users are described | [4](docs/guide/04-review-the-documents.md#tell-the-checkers-about-your-project) |
 | `mockups` | Optional UI mockup configuration (`kind: html` for local HTML/CSS/JS files agents may update after alignment and approval, or `kind: figma` for read-only Figma designs; `paths`, optional `url` and `check` command) | [4](docs/guide/04-review-the-documents.md#align-ui-mockups) |
+| `codeGraph` | Optional local code graph opt-in (`graphify`) for `doctor` and `upkeep` readiness and `.gitignore` hygiene checks; exploration skills also use any existing `graphify-out/graph.json` automatically across all targets | [7](docs/guide/07-smaller-work.md#optional-local-code-graph-graphify) |
 | `upkeep` | Your stack's own commands for what goes stale, such as outdated dependencies | [11](docs/guide/11-keep-it-healthy.md#upkeep) |
 | `packs` | Optional baselines and the answers to their questions | [9](docs/guide/09-rule-sets-and-packs.md#packs-an-optional-starting-point) |
 

@@ -22,7 +22,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.17.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.21.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -39,7 +39,7 @@ Change the version tag to the newest release. The rest of this page explains eac
 ## Install it
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.17.0
+npm install -D github:kywsta/collab-swarm#v0.21.0
 ```
 
 collab-swarm is not on npm yet. You install a release tag from GitHub, and the package builds itself on install. To upgrade later, install a newer tag the same way: see [Upgrade](#upgrade).
@@ -136,6 +136,24 @@ mockups:
 ```
 
 `init` automatically detects local HTML/CSS/JS files in `mockups/` (or accepts `--mockups html` / `--mockups figma`). Agents check mockup alignment only for changes and reviews that impact the UI.
+
+## Configure a local code graph (optional)
+
+In a large codebase, you can add an optional local [Graphify](https://github.com/Graphify-Labs/graphify) code graph so exploration skills locate files and callers with fewer tokens across all coding tools:
+
+```bash
+uv tool install graphifyy
+graphify extract . --code-only   # run inside each code repository
+echo "graphify-out/" >> .gitignore
+```
+
+To enable readiness and `.gitignore` hygiene checks in `npx collab-swarm doctor` and `npx collab-swarm upkeep`, add one line to `collab-swarm.yml` (or pass `--code-graph graphify` to `init`) and run `npx collab-swarm sync`:
+
+```yaml
+codeGraph: graphify
+```
+
+`init` also detects an existing `graphify-out/graph.json` automatically. Do not install Graphify's own agent hooks (`graphify claude install`), so `implement` and `code-review` continue reading exact code and diffs directly. See [Optional local code graph (Graphify)](./07-smaller-work.md#optional-local-code-graph-graphify) for hub and Git hook notes.
 
 ## Check the installation and commit
 

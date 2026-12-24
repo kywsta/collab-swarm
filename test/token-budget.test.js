@@ -54,6 +54,7 @@ const EXPECTED_TOPICS = [
   'topics/delivery-loop.md',
   'topics/releases-and-feedback.md',
   'topics/rule-sets-and-repositories.md',
+  'topics/code-graph.md',
   'topics/plain-names.md',
   'topics/document-contracts.md',
   'topics/document-review.md',

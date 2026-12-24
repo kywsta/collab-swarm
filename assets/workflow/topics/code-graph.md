@@ -1,0 +1,50 @@
+# Local Code Graph (Graphify)
+
+Part of the [workflow contract](../WORKFLOW.md). Explains how exploration skills use an optional local [Graphify](https://github.com/Graphify-Labs/graphify) code graph to find the right files with fewer tokens while keeping direct code reads mandatory.
+
+## Map, never truth
+
+A local code graph is a **map**: it tells you *where* to look, never *what* is true.
+
+- **Always optional.** If `graphify-out/graph.json` does not exist in the target repository, or `graphify` is not installed on `PATH`, skip it silently and use normal code search.
+- **Read every file you cite, plan against, or edit.** Never answer a question, write a specification, or report a defect from graph output alone. A graph records how code connects, not exact config values, runtime conditions, or current line contents.
+- **Never build, update, or install the graph yourself** unless the user explicitly asks you to.
+
+## Commands (single repository and hub)
+
+In a single repository, run from the repository root (the default graph path is `graphify-out/graph.json`). In a [hub](rule-sets-and-repositories.md#code-repositories), each code repository holds its own `graphify-out/graph.json`, so pass `--graph <repository-path>/graphify-out/graph.json` or run inside that repository's directory:
+
+```bash
+# Find the relevant subgraph for a flow, module, or concept (bounded for context budget)
+graphify query "<question in the project's words>" --graph <repository-path>/graphify-out/graph.json --budget 1500
+
+# Trace how one symbol or entry point reaches another
+graphify path "<from>" "<to>" --graph <repository-path>/graphify-out/graph.json
+
+# Inspect a symbol or module and everything that calls or depends on it
+graphify explain "<symbol or concept>" --graph <repository-path>/graphify-out/graph.json
+```
+
+Drop `--graph ...` when running inside the owning repository's own directory. Adjust `--budget` only when a query truncates a path you still need.
+
+## Handling misses and stale graphs
+
+| Signal | What it means | What to do |
+| --- | --- | --- |
+| Exit code `3` | The symbol name is ambiguous | Retry with a fuller qualified name from the command's output |
+| Exit code `4` | No matching node in the graph | Fall back to normal code search |
+| Cited file moved or deleted | The local graph is behind the checkout | Fall back to normal code search, and mention once at the end that running `graphify update .` (in that repository) refreshes it |
+
+## Read-only sub-agents
+
+Read-only sub-agents (`source-reader` and review checkers) have no shell command tool on several coding tools (Claude Code, Google Antigravity, OpenCode, Cursor).
+
+- **Lead agent narrows first.** Before sending a `source-reader` sub-agent over a large code area, run `graphify query`, `path`, or `explain` in the lead session to collect the relevant file paths, then pass that narrow path list in the reader brief.
+- **Static report fallback.** When `graphify-out/GRAPH_REPORT.md` exists, a read-only sub-agent may read it directly with file-reading tools for high-level module orientation, then open the source files it cites.
+
+## Where direct code reading still comes first
+
+- **`implement` and `code-review`** always read the exact source files and Git diffs directly. Never substitute graph output for reading edited code or review hunks.
+- **Exact values and configuration** (lifetimes, limits, flags, defaults, environment overrides) live in code and config files, not in the graph.
+- **Do not install Graphify's own agent hooks** (`graphify claude install`, `graphify amp install`, and similar). They steer every search toward the graph—including `implement` and `code-review`—and add always-loaded text to `AGENTS.md` or `CLAUDE.md`.
+- **Keep `graphify-out/` out of Git.** Add `graphify-out/` to `.gitignore` in each repository that builds a graph so working trees stay clean for `collab-swarm pull` and `refactor`. If you also use `npx collab-swarm hooks install --worktree`, chain `graphify update .` inside `post-checkout` instead of letting another tool overwrite the hook.

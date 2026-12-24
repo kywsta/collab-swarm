@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { flagBool, type Args } from '../cli.js';
 import { loadConfig, type Config } from '../config.js';
 import { auditDocuments } from '../core/audit.js';
+import { GRAPHIFY_DIR, GRAPHIFY_GRAPH_PATH, inspectCodeGraph } from '../core/code-graph.js';
 import { survey } from '../core/history.js';
 import { PUBLISHED_FIX, groupPublished, publishedPackages, summarizePublished } from '../core/published.js';
 import { DRAFTS_DIR, draftComparisons } from '../core/drafts.js';
@@ -162,6 +163,41 @@ export function upkeepItems(root: string, config: Config): UpkeepItem[] {
       summary: missing.length > 0 ? `${missing.join(' and ')} ${missing.length === 1 ? 'does' : 'do'} not run the guard in this checkout` : 'the guard runs before every commit and push',
       detail: [],
       next: `${INVOCATION} hooks install`,
+    });
+  }
+
+  const codeGraph = inspectCodeGraph(root, config);
+  if (codeGraph.relevant) {
+    const details: string[] = [];
+    if (!codeGraph.cliAvailable) {
+      details.push('`graphify` CLI is not installed on PATH (`uv tool install graphifyy`)');
+    }
+    for (const repo of codeGraph.issues) {
+      const label = repo.name === 'root' ? 'this repository' : `${repo.name} (${repo.path})`;
+      if (repo.state === 'tracked') {
+        details.push(`${label}: \`${GRAPHIFY_DIR}/\` is tracked in Git`);
+      } else if (repo.state === 'unignored') {
+        details.push(`${label}: \`${GRAPHIFY_DIR}/\` is not in .gitignore`);
+      } else if (repo.state === 'missing') {
+        details.push(`${label}: missing \`${GRAPHIFY_GRAPH_PATH}\``);
+      }
+    }
+    const needsAttention = details.length > 0;
+    const readyCount = codeGraph.repositories.filter((repo) => repo.state === 'ready').length;
+    items.push({
+      name: 'Code graph',
+      state: needsAttention ? 'attention' : 'clear',
+      summary: needsAttention
+        ? `${plural(details.length, 'Graphify issue')} in this checkout`
+        : readyCount > 1
+          ? `Graphify maps ready in ${readyCount} repositories (ignored by Git)`
+          : 'Graphify map ready and ignored by Git',
+      detail: details.slice(0, 5),
+      next: !codeGraph.cliAvailable
+        ? 'uv tool install graphifyy'
+        : codeGraph.issues.some((repo) => repo.state === 'tracked' || repo.state === 'unignored')
+          ? `echo "${GRAPHIFY_DIR}/" >> .gitignore (and \`git rm -r --cached ${GRAPHIFY_DIR}\` if tracked)`
+          : 'graphify extract . --code-only (in each code repository)',
     });
   }
 

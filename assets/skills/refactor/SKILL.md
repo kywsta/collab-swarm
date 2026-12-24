@@ -42,6 +42,8 @@ A candidate is a place where the structure has a cost. Two kinds of evidence cou
 - **A cost the records show**: commits, copies, a rule, a review finding, a backlog row. Give it with numbers.
 - **Code that nothing needs**: code nothing calls, or a layer with one case. Its cost is that every reader must still understand it. Say that, and give the proof that nothing needs it. Do not invent numbers.
 
+When the repository has a local [code graph](../../workflow/topics/code-graph.md), use `graphify explain` and `graphify query` as a map to spot tightly coupled modules, callers, and candidate dead code before verifying every file directly.
+
 | Evidence | How to find it | What it often means |
 | --- | --- | --- |
 | A file that changes in many commits, for unrelated reasons | `git log --name-only` over the scope, counting the commits that changed product code | Divergent Change: one module does several jobs |
