@@ -2,6 +2,7 @@
 name: competing-drafts
 description: Have independent agents draft an open design and an anonymous judge compare them.
 disable-model-invocation: true
+disable-slash-command: true
 ---
 
 # Competing Drafts

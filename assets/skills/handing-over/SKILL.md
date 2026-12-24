@@ -1,6 +1,7 @@
 ---
 name: handing-over
 description: Hand work to read-only readers, fresh writers, or the next session via handover notes. Use when reading over 10 files or writing documents.
+disable-slash-command: true
 ---
 
 # Hand Work Over

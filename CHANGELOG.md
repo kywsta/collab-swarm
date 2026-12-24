@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.1
+
+- **Google Antigravity skill migration and context-budget cleanup.**
+  - Removed deprecated `.agents/workflows/*.md` wrapper emission from the `antigravity` target (`src/targets/index.ts`), since Antigravity invokes `.agents/skills/<name>/SKILL.md` directly as `/<name>` slash commands. Running `npx collab-swarm sync` automatically prunes legacy `.agents/workflows/` files and removes the empty directory, eliminating duplicate slash commands, migration warnings, and redundant context-budget overhead.
+  - Added `disable-slash-command: true` to non-command skills (`ticket`, `router`, and `reference` roles — both in the 8 internal core `SKILL.md` files and automatically during `sync` for any pack or rule-set skill outside `coordinator`, `stage`, and `review`), keeping Antigravity's `/` menu focused on user-facing commands while preserving agent discovery.
+  - Moved detailed reporting and handover reference tables from `learn-from-production/SKILL.md` and `map-codebase/SKILL.md` into `references/` files (`REPORTING-AND-HANDOVER.md` and `HANDOVER-GUIDE.md`) so every core `SKILL.md` body stays under Antigravity's 24,000-byte preloaded body ceiling.
+  - Updated `README.md` and added test coverage in `test/token-budget.test.js`, `test/learn-from-production.test.js`, and `test/map-codebase.test.js`. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.20.0
 
 - **Multi-repository hub delivery loop orchestration.**

@@ -118,7 +118,7 @@ Two people and four agent sessions on one repository will, by default, plan the 
 | **OpenAI Codex** | `.agents/skills/`, `.agents/rules/`, `.codex/agents/*.toml` (sub-agents), `.codex/prompts/`, `AGENTS.md` |
 | **Cursor** | `.cursor/rules/*.mdc` (`globs` / `alwaysApply`), `.cursor/agents/*.md` (read-only sub-agents), `.cursor/commands/`, `AGENTS.md` |
 | **OpenCode** | `.opencode/agents/*.md` (read-only sub-agents), `.opencode/commands/`, `AGENTS.md` — skills are read from `.agents/skills/` |
-| **Google Antigravity** | `.agents/rules/`, `.agents/skills/`, `.agents/workflows/`, `.agents/plugins/collab-swarm/` (workspace plugin with read-only sub-agents and model routing hook), `AGENTS.md` |
+| **Google Antigravity** | `.agents/rules/`, `.agents/skills/` (invoked directly as `/<name>` slash commands), `.agents/plugins/collab-swarm/` (workspace plugin with read-only sub-agents and model routing hook), `AGENTS.md` |
 
 Targets that read the same directory share one copy of the payload, so picking five agents does not write five copies of every skill.
 

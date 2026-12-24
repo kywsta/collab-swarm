@@ -17,6 +17,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(HERE, '..', 'assets');
 const asset = (...parts) => readFileSync(join(ASSETS, ...parts), 'utf8');
 const SKILL = asset('skills', 'map-codebase', 'SKILL.md');
+const HANDOVER = asset('skills', 'map-codebase', 'references', 'HANDOVER-GUIDE.md');
+const FULL_SKILL = `${SKILL}\n\n${HANDOVER}`;
 const FORMAT = asset('skills', 'map-codebase', 'CODEBASE-MAP-FORMAT.md');
 const TEMPLATE = asset('workflow', 'templates', 'codebase-map.md');
 const DOCUMENTS = asset('workflow', 'DOCUMENTS.md');
@@ -130,21 +132,22 @@ describe('the map-codebase skill', () => {
   });
 
   it('hands each answered row to the skill that owns the next step, and writes no document itself', () => {
-    assert.match(SKILL, /This skill writes none of the documents below/);
+    assert.match(SKILL, /references\/HANDOVER-GUIDE\.md/);
+    assert.match(FULL_SKILL, /This skill writes none of the documents below/);
     for (const skill of ['small-change', 'investigate-defect', 'new-feature', 'to-decision-table', 'security-review', 'to-rules', 'to-business-requirements']) {
-      assert.match(SKILL, new RegExp(`\`${skill}\``), skill);
+      assert.match(FULL_SKILL, new RegExp(`\`${skill}\``), skill);
     }
-    assert.match(SKILL, /\| `Unused` \| `small-change` where removing it fits one ticket, and `new-feature` where it does not\. Removing code is a change like any other, and this skill removes nothing \|/);
-    assert.match(SKILL, /To hand over is to name the skill and the rows it gets, in the map and in the report\. Run only what the user asked for in this session, and `to-decision-table` for each `Open` row/);
-    assert.match(SKILL, /\| A question \| The reading the owner chose, in their words\. The five values are for rows, not for questions \|/);
-    assert.match(SKILL, /A row the reading does not settle stays `Seen`, and you say which/);
-    assert.match(SKILL, /no working assumption that the owner did not give/);
-    assert.match(SKILL, /\| A question the owner answered by choosing how the product behaves \| `to-decision-table`, as a decision in force with the owner's name and the date\. Who decided then outlives the map \|/);
-    assert.match(SKILL, /says so after its answer: "Next: `small-change`"/);
+    assert.match(FULL_SKILL, /\| `Unused` \| `small-change` where removing it fits one ticket, and `new-feature` where it does not\. Removing code is a change like any other, and this skill removes nothing \|/);
+    assert.match(FULL_SKILL, /To hand over is to name the skill and the rows it gets, in the map and in the report\. Run only what the user asked for in this session, and `to-decision-table` for each `Open` row/);
+    assert.match(FULL_SKILL, /\| A question \| The reading the owner chose, in their words\. The five values are for rows, not for questions \|/);
+    assert.match(FULL_SKILL, /A row the reading does not settle stays `Seen`, and you say which/);
+    assert.match(FULL_SKILL, /no working assumption that the owner did not give/);
+    assert.match(FULL_SKILL, /\| A question the owner answered by choosing how the product behaves \| `to-decision-table`, as a decision in force with the owner's name and the date\. Who decided then outlives the map \|/);
+    assert.match(FULL_SKILL, /says so after its answer: "Next: `small-change`"/);
     assert.match(SKILL, /A `Wanted, changed` row says after its link that the code does not do this yet, until the repair is delivered/);
     assert.match(SKILL, /\*\*A yes to the whole map is a thin yes\.\*\* A document skill still shows what it will write, and gets its own yes/);
-    assert.match(SKILL, /\| \*\*Worth a second look\*\* \|/);
-    assert.match(SKILL, /\| Decision table \| The choices the code already made, for `to-decision-table` to gather\. It shows the list first, and keeps only a choice that is hard to reverse \| The reason, who decided, and when\. A reason nobody knows is written as "Reason not recorded" \|/);
+    assert.match(FULL_SKILL, /\| \*\*Worth a second look\*\* \|/);
+    assert.match(FULL_SKILL, /\| Decision table \| The choices the code already made, for `to-decision-table` to gather\. It shows the list first, and keeps only a choice that is hard to reverse \| The reason, who decided, and when\. A reason nobody knows is written as "Reason not recorded" \|/);
     assert.match(asset('skills', 'to-decision-table', 'SKILL.md'), /A choice found only in the code has no recorded reason: write "Reason not recorded" and who confirmed the choice, never a reason that only sounds likely/);
     assert.match(SKILL, /\*\*A finished map is removed\.\*\*/);
     assert.match(SKILL, /\*\*A row that is `Written` is no longer evidence\.\*\* The document is/);

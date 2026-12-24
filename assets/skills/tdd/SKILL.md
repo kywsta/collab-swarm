@@ -2,6 +2,7 @@
 name: tdd
 description: Build behaviour changes in red-green-refactor slices.
 disable-model-invocation: true
+disable-slash-command: true
 ---
 
 # Test-Driven Development

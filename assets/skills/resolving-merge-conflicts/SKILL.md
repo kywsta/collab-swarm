@@ -1,6 +1,7 @@
 ---
 name: resolving-merge-conflicts
 description: Resolve an in-progress Git merge or rebase conflict safely. Use when a merge or rebase has conflicts.
+disable-slash-command: true
 ---
 
 1. **See the current state** of the merge/rebase. Check git history, and the conflicting files.

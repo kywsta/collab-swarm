@@ -2,6 +2,7 @@
 name: wizard
 description: Generate an interactive bash script for manual human-only steps.
 disable-model-invocation: true
+disable-slash-command: true
 ---
 
 # Wizard
