@@ -1,5 +1,6 @@
 import { flagBool, type Args } from '../cli.js';
 import { loadConfig } from '../config.js';
+import { refreshCodeGraph, type CodeGraphRefreshOutcome } from '../core/code-graph.js';
 import { Git } from '../core/git.js';
 import { pullRepository, pullRoot, type PullOutcome } from '../core/pull.js';
 import { out, style } from '../util/log.js';
@@ -10,6 +11,13 @@ const MARK: Record<PullOutcome['state'], string> = {
   current: style.green('✓'),
   kept: style.yellow('!'),
   unavailable: style.yellow('!'),
+  failed: style.red('✗'),
+};
+
+const GRAPH_MARK: Record<CodeGraphRefreshOutcome['state'], string> = {
+  built: style.green('✓'),
+  updated: style.green('✓'),
+  skipped: style.yellow('!'),
   failed: style.red('✗'),
 };
 
@@ -42,6 +50,7 @@ export async function run(args: Args): Promise<number> {
   const fetch = !flagBool(args, 'no-fetch');
   const fresh = flagBool(args, 'fresh');
   const init = fresh || flagBool(args, 'init');
+  const updateGraph = !flagBool(args, 'no-graph');
 
   const outcomes: PullOutcome[] = [
     pullRoot(root, local.git.remote, local.git.defaultBranch, {
@@ -63,9 +72,20 @@ export async function run(args: Args): Promise<number> {
     );
   }
   const pointers = unrecorded(root, outcomes);
+  const codeGraph = updateGraph ? refreshCodeGraph(root, config) : [];
 
   if (flagBool(args, 'json')) {
-    out(JSON.stringify({ checkouts: outcomes, unrecorded: pointers }, null, 2));
+    out(
+      JSON.stringify(
+        {
+          checkouts: outcomes,
+          unrecorded: pointers,
+          ...(codeGraph.length > 0 ? { codeGraph } : {}),
+        },
+        null,
+        2,
+      ),
+    );
     return 0;
   }
 
@@ -74,6 +94,14 @@ export async function run(args: Args): Promise<number> {
   for (const outcome of outcomes) {
     const name = outcome.repository ?? config.project ?? 'this repository';
     out(`  ${MARK[outcome.state]} ${name}: ${outcome.detail}`);
+  }
+  if (codeGraph.length > 0) {
+    out('');
+    out(style.bold('Code graph · Graphify'));
+    for (const outcome of codeGraph) {
+      const name = outcome.repository ?? config.project ?? 'this repository';
+      out(`  ${GRAPH_MARK[outcome.state]} ${name}: ${outcome.detail}`);
+    }
   }
   if (pointers.length > 0) {
     out('');

@@ -91,6 +91,7 @@ ${style.bold('Deliver')}
   pull [--fresh] [--init]  Fast-forward this checkout, and a hub's code repositories, to their default branches
         [--fresh]          ...also initialize missing submodules and update a clean worktree branch
         [--init]           ...initialize missing submodules in a hub before pulling
+        [--no-graph]       ...skip refreshing the local Graphify code graph after pulling
   status [--lane <lane>]   The delivery board: done, in progress, available, blocked
   next [--lane <lane>]     The best unclaimed rows, ranked
   claim <slug>             Claim a row by pushing its branch with a plan skeleton
@@ -104,7 +105,7 @@ ${style.bold('Deliver')}
   reviews [<scope>]        Open document reviews, and the findings that block approval
         [--check]          ...exit 1 while one does, so a script or a loop stops there
   guard [--checks]         Everything a program can hold a change to: the contract, the agent files, the documents
-  hooks [install|remove]   Git hooks in this checkout that run the guard before a commit and a push
+  hooks [install|remove]   Git hooks in this checkout (guard before commit/push, plus Graphify refresh when enabled)
         [--worktree]       ...also install a post-checkout hook for fresh Git worktrees
   upkeep [--check]         What has gone stale while nobody was looking: rule sets, documents, findings, dependencies
   history                  What has been delivered, and what can be compacted

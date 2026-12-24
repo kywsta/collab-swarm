@@ -30,6 +30,8 @@ npx collab-swarm hooks install
 | --- | --- |
 | `pre-commit` | The guard |
 | `pre-push` | The guard, with your project checks |
+| `post-commit` *(when `codeGraph: graphify` is set)* | Non-blocking local Graphify refresh (`graphify update .` or `extract . --code-only`) in this repository or every checked-out hub code repository |
+| `post-checkout` *(with `--worktree` and/or `codeGraph: graphify`)* | Initializes submodules and runs `collab-swarm pull --fresh` on new worktrees, and refreshes the local Graphify code graph on branch switches |
 
 - **A person installs them, in one checkout.** `init` and `sync` never do, because a hook lives outside what Git shares, and your project may already use that folder.
 - **A hook collab-swarm did not write is never changed.** You get the line to add to it instead. `hooks remove` deletes only its own.
