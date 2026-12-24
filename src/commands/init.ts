@@ -1,6 +1,7 @@
 import { dirname, join, relative } from 'node:path';
 import { VERSION, flagBool, flagString, type Args } from '../cli.js';
 import {
+  CODE_GRAPH_KINDS,
   CONFIG_FILE,
   DEFAULT_CONFIG,
   MOCKUP_KINDS,
@@ -8,12 +9,14 @@ import {
   parseConfig,
   serializeConfig,
   type CheckConfig,
+  type CodeGraphKind,
   type Config,
   type MockupsConfig,
   type RepositoryConfig,
   type SourceConfig,
 } from '../config.js';
 import { filesMatching } from '../core/audit.js';
+import { GRAPHIFY_GRAPH_PATH } from '../core/code-graph.js';
 import { Git } from '../core/git.js';
 import { Register } from '../core/register.js';
 import { askOptions, describePack, offerChecks, record } from '../attach.js';
@@ -239,6 +242,25 @@ function parseMockupsFlag(args: Args): MockupsConfig | null {
     paths: kind === 'html' ? ['mockups/**'] : [],
     ...(url ? { url } : {}),
   };
+}
+
+function detectCodeGraph(root: string, repositories: RepositoryConfig[]): CodeGraphKind | null {
+  const dirs = repositories.length > 0 ? repositories.map((repo) => join(root, repo.path)) : [root];
+  return dirs.some((dir) => exists(join(dir, GRAPHIFY_GRAPH_PATH))) ? 'graphify' : null;
+}
+
+function parseCodeGraphFlag(args: Args): CodeGraphKind | null {
+  if (!args.flags.has('code-graph')) return null;
+  const value = flagString(args, 'code-graph');
+  const kind = value ? CODE_GRAPH_KINDS.find((candidate) => candidate === value.trim().toLowerCase()) : undefined;
+  if (!kind) {
+    throw new CliError(
+      value ? `Unknown \`--code-graph\` kind "${value}".` : 'Missing value for `--code-graph`.',
+      64,
+      `Pass one of: ${CODE_GRAPH_KINDS.join(', ')} (for example: --code-graph graphify).`,
+    );
+  }
+  return kind;
 }
 
 function detectSources(root: string): Record<string, SourceConfig> {
@@ -476,6 +498,21 @@ export async function run(args: Args): Promise<number> {
     }
   }
 
+  let codeGraph: CodeGraphKind | null = parseCodeGraphFlag(args);
+  if (codeGraph === null) {
+    const detectedGraph = detectCodeGraph(root, repositories);
+    if (detectedGraph) {
+      out('');
+      const accept =
+        assumeYes ||
+        (await confirm('Detected a local Graphify code graph (graphify-out/graph.json). Enable codeGraph: graphify checks?', true));
+      if (accept) {
+        codeGraph = detectedGraph;
+        info('Enabled `codeGraph: graphify` for doctor and upkeep readiness checks.');
+      }
+    }
+  }
+
   if (checks.length === 0) {
     info('No checks configured yet. Add them under `checks:` in collab-swarm.yml — every agent will run them.');
   }
@@ -525,6 +562,7 @@ export async function run(args: Args): Promise<number> {
     },
     repositories: Object.fromEntries(repositories.map((repository) => [repository.name, repository])),
     mockups,
+    codeGraph,
     models,
   };
 

@@ -56,6 +56,7 @@ Send readers when the reading is more than you will cite. As a guide: more than 
 
 - **One reader for each kind of material**: the material the user points at, the code of the area, the project's own documents. A long data file or a long log gets a reader of its own. Start them in one message, and wait for all of them.
 - **Where the tool has named sub-agents, use `source-reader`.** Otherwise start a general sub-agent (on a fast, lower-cost model tier when the host lets you choose one), tell it to change no file, and give it [the reader's brief](SOURCE-READER.md) as its instructions.
+- **Narrow code paths with a local code graph first.** When a repository has a local [code graph](../../workflow/topics/code-graph.md), query it in the lead session before launching read-only `source-reader` sub-agents (which have no shell tool on several coding tools) so each reader receives only the relevant paths; readers may also read `graphify-out/GRAPH_REPORT.md` when present.
 - **The brief you write has four parts.** Before them stands only what a sub-agent needs to start: the folder of the project, and where the reader's brief is.
 
 | Part | What it holds | Example |

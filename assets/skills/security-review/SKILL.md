@@ -63,7 +63,7 @@ Done when the claims are a table of sentences with their sources, and each can b
 
 **Before you run the product or its tests, read its settings and what it writes to its log when it starts.** A product that prints its settings prints its secrets into your session. When it does, catch its output and never show it.
 
-For each claim, find where the code makes it true. Three things decide whether it holds:
+For each claim, find where the code makes it true. When the repository has a local [code graph](../../workflow/topics/code-graph.md), use `graphify path` and `graphify explain` as a map to locate every entry point and caller that reaches sensitive actions, then read every file on the path directly. Three things decide whether it holds:
 
 | Question | It holds when |
 | --- | --- |

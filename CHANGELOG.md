@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0
+
+- **Local Graphify code graph support across all exploration skills and coding tools.**
+  - Added a shared workflow topic (`assets/workflow/topics/code-graph.md`, indexed in `WORKFLOW.md`) documenting hub-safe `--graph <repository-path>/graphify-out/graph.json`, bounded `--budget 1500` queries, exit codes `3`/`4` and stale-graph fallback, lead-agent path narrowing before launching read-only `source-reader` sub-agents, and keeping `implement` and `code-review` on direct file and diff reads.
+  - Wired all nine exploration skills (`quick-question`, `to-spec`, `small-change`, `investigate-defect`, `map-codebase`, `refactor`, `security-review`, `to-rules`, and `handing-over`) to the shared code-graph topic so every coding tool target (Claude Code, Google Antigravity, OpenAI Codex, Cursor, OpenCode, and `AGENTS.md` tools) cuts exploration tokens whenever a local `graphify-out/graph.json` exists.
+  - Added optional `codeGraph: graphify` opt-in in `collab-swarm.yml` (also supported via `npx collab-swarm init --code-graph graphify` and auto-detected when `graphify-out/graph.json` exists). When set, generated agent guides include a compact 2-line `## Code graph` pointer; projects without it pay zero always-loaded token cost.
+  - Added Graphify readiness and `.gitignore` hygiene inspection (`src/core/code-graph.ts`) to `npx collab-swarm doctor` and `npx collab-swarm upkeep` for single repositories and multi-repository hubs, flagging missing CLI/graphs when opted in and flagging unignored or Git-tracked `graphify-out/` folders everywhere while never blocking `collab-swarm guard` in Node-only continuous integration pipelines.
+  - Added read-only `Bash(graphify query:*)`, `Bash(graphify path:*)`, and `Bash(graphify explain:*)` entries to seeded `.claude/settings.json` permissions.
+  - Updated `README.md`, `docs/guide/01-set-up.md`, `docs/guide/07-smaller-work.md`, and `docs/guide/11-keep-it-healthy.md`, and added `test/code-graph.test.js`. Run `npx collab-swarm sync` to update existing projects.
+
 ## 0.20.1
 
 - **Google Antigravity skill migration and context-budget cleanup.**

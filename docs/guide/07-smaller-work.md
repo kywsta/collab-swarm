@@ -37,7 +37,13 @@ How long does the reset token last, and what overrides it?
 
 `quick-question` answers from the project's own records first (the vocabulary, the decision table, the delivery history, the API contract) and then the code, and cites every claim to a line it read. The answer comes first, then a table for a value, numbered steps and a diagram for a flow, or a list of callers for "what calls this?". Where a record says one thing and the code does another, it says so. It changes nothing.
 
-It needs no index. In a large codebase, a [graphify](https://github.com/Graphify-Labs/graphify) code graph helps it find the right files for flow and impact questions. A value such as a token lifetime is still found in the code, because a graph records how code connects, not what it is set to. The graph is a map: no answer is taken from it unread. To add one:
+It needs no index. In a large codebase, an optional local [Graphify](https://github.com/Graphify-Labs/graphify) code graph cuts exploration tokens across all six coding tool targets (Claude Code, Google Antigravity, OpenAI Codex, Cursor, OpenCode, and `AGENTS.md` tools).
+
+### Optional local code graph (Graphify)
+
+Whenever `graphify-out/graph.json` exists and `graphify` is on `PATH`, every exploration skill — `quick-question`, `to-spec`, `small-change`, `investigate-defect`, `map-codebase`, `refactor`, `security-review`, `to-rules`, and the lead agent before launching read-only `source-reader` sub-agents in `handing-over` — uses it first as a map, then reads every file it cites or edits directly. A value such as a token lifetime is still verified in the code, because a graph records how code connects, not what it is set to.
+
+To add one in a code repository:
 
 ```bash
 uv tool install graphifyy
@@ -45,9 +51,16 @@ graphify extract . --code-only   # tree-sitter only: no model, nothing leaves th
 echo "graphify-out/" >> .gitignore
 ```
 
-- **Keep `graphify-out/` out of Git**, so each checkout builds the graph for its own branch. Run `graphify update .` after a pull.
-- **Do not install graphify's own hooks.** They steer every skill's searches toward the graph, and `implement` and `code-review` must read the code itself.
-- **In a hub**, build one graph in each code repository.
+To have `npx collab-swarm doctor` and `npx collab-swarm upkeep` check local Graphify readiness and `.gitignore` hygiene for every developer on the project (without breaking Node-only continuous integration pipelines), opt in inside `collab-swarm.yml` and run `npx collab-swarm sync`:
+
+```yaml
+codeGraph: graphify
+```
+
+- **Keep `graphify-out/` out of Git**, so each checkout builds the graph for its own branch and `collab-swarm pull` and `refactor` see a clean tree. Run `graphify update .` after a pull.
+- **Do not install Graphify's own agent hooks** (`graphify claude install` and similar). They steer every skill's searches toward the graph — including `implement` and `code-review`, which must read the code and diffs directly — and add always-loaded text to `AGENTS.md` or `CLAUDE.md`.
+- **In a hub**, build one graph inside each code repository. Skills pass `--graph <repository-path>/graphify-out/graph.json` and `--budget 1500` so queries target the right repository and stay within the context budget.
+- **With `collab-swarm hooks install --worktree`**, both Graphify's `graphify hook install` and `--worktree` touch `.git/hooks/post-checkout`. Chain `graphify update .` inside the existing `post-checkout` script instead of overwriting it.
 
 ## Make a small change
 

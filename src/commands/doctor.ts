@@ -4,6 +4,7 @@ import { PROGRAM } from '../util/program.js';
 import { CONFIG_FILE, inRoot, loadConfig, modelsConfigured, roleModelsConfigured } from '../config.js';
 import { filesMatching } from '../core/audit.js';
 import { HEALTHY_TOKEN_BUDGET, measureContextBudget } from '../core/budget.js';
+import { GRAPHIFY_DIR, GRAPHIFY_GRAPH_PATH, inspectCodeGraph } from '../core/code-graph.js';
 import { behindBy } from '../core/freshness.js';
 import { Git } from '../core/git.js';
 import { PUBLISHED_FIX, describePublished, groupPublished, publishedPackages } from '../core/published.js';
@@ -251,6 +252,42 @@ export async function run(_args: Args): Promise<number> {
         );
       } else {
         say('ok', `UI mockups: Figma (${where}, read-only)`);
+      }
+    }
+  }
+
+  const codeGraph = inspectCodeGraph(root, config);
+  if (codeGraph.relevant) {
+    if (!codeGraph.cliAvailable) {
+      say(
+        'warn',
+        'Code graph: `graphify` CLI is not installed on PATH',
+        'Install locally: uv tool install graphifyy (or pip install graphifyy)',
+      );
+    }
+    for (const repo of codeGraph.repositories) {
+      const label = repo.name === 'root' ? 'This repository' : `"${repo.name}" (${repo.path})`;
+      const cdPrefix = repo.path === '.' ? '' : `cd ${repo.path} && `;
+      if (repo.state === 'tracked') {
+        say(
+          'warn',
+          `Code graph (${label}): \`${GRAPHIFY_DIR}/\` is tracked in Git`,
+          `Keep generated graph files out of Git: ${cdPrefix}git rm -r --cached ${GRAPHIFY_DIR} && echo "${GRAPHIFY_DIR}/" >> .gitignore`,
+        );
+      } else if (repo.state === 'unignored') {
+        say(
+          'warn',
+          `Code graph (${label}): \`${GRAPHIFY_DIR}/\` is not ignored by Git`,
+          `Add it to .gitignore: ${cdPrefix}echo "${GRAPHIFY_DIR}/" >> .gitignore`,
+        );
+      } else if (repo.state === 'missing' && repo.expected) {
+        say(
+          'warn',
+          `Code graph (${label}): no local graph at \`${GRAPHIFY_GRAPH_PATH}\``,
+          `Build locally: ${cdPrefix}graphify extract . --code-only && echo "${GRAPHIFY_DIR}/" >> .gitignore`,
+        );
+      } else if (repo.state === 'ready') {
+        say('ok', `Code graph (${label}): Graphify map ready at \`${GRAPHIFY_GRAPH_PATH}\` (ignored by Git)`);
       }
     }
   }

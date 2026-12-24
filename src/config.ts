@@ -134,6 +134,15 @@ export interface MockupsConfig {
 }
 
 /**
+ * Optional local code graph tool used by exploration skills to locate code
+ * before reading files directly. Always optional globally: when unset, skills
+ * still use an existing graph automatically; setting `codeGraph: graphify`
+ * tells `doctor` and `upkeep` to check local readiness and `.gitignore` hygiene.
+ */
+export const CODE_GRAPH_KINDS = ['graphify'] as const;
+export type CodeGraphKind = (typeof CODE_GRAPH_KINDS)[number];
+
+/**
  * Optional model assignments for semantic sub-agent roles.
  *
  * Emitted into tool-specific sub-agent definitions (`.claude/agents/*.md`,
@@ -221,6 +230,8 @@ export interface Config {
   team: TeamConfig;
   /** Optional User Interface (UI) mockups configuration (`html` or `figma`). */
   mockups: MockupsConfig | null;
+  /** Optional local code graph opt-in (`graphify`) for `doctor` and `upkeep` readiness checks. */
+  codeGraph: CodeGraphKind | null;
   /** Optional semantic role model routing for emitted sub-agents. */
   models: ModelsConfig;
   /** The delivery loop's settings. */
@@ -256,6 +267,7 @@ export const DEFAULT_CONFIG: Config = {
   packOptions: {},
   team: { domainExpert: { field: null, evidence: [] }, userAdvocate: { users: [] } },
   mockups: null,
+  codeGraph: null,
   models: { reader: null, checker: null, judge: null, targets: {} },
   run: {
     command: null,
@@ -442,6 +454,18 @@ export const teamConfigured = (team: TeamConfig) =>
 /** True when UI mockups (`html` or `figma`) are configured. */
 export const mockupsConfigured = (mockups: MockupsConfig | null): mockups is MockupsConfig => mockups !== null;
 
+function parseCodeGraph(raw: unknown): CodeGraphKind | null {
+  if (raw === undefined || raw === null) return null;
+  const value = asString(raw);
+  const kind = CODE_GRAPH_KINDS.find((candidate) => candidate === value);
+  if (!kind) {
+    throw new CliError(
+      `\`codeGraph\` in ${CONFIG_FILE} must be one of ${CODE_GRAPH_KINDS.join(', ')}${value ? ` (got "${value}")` : ''}.`,
+    );
+  }
+  return kind;
+}
+
 function parseMockups(raw: unknown): MockupsConfig | null {
   if (raw === undefined || raw === null) return null;
   const dict = asDict(raw);
@@ -494,6 +518,7 @@ export function parseConfig(text: string): Config {
     packOptions: parsePackOptions(raw.packOptions),
     team: parseTeam(raw.team),
     mockups: parseMockups(raw.mockups),
+    codeGraph: parseCodeGraph(raw.codeGraph),
     models: parseModels(raw.models),
     run: parseRun(raw.run),
     upkeep: parseChecks(raw.upkeep),
@@ -571,6 +596,10 @@ export function serializeConfig(config: Config): string {
       ...(config.mockups.url ? { url: config.mockups.url } : {}),
       ...(config.mockups.check ? { check: config.mockups.check } : {}),
     };
+  }
+
+  if (config.codeGraph) {
+    body.codeGraph = config.codeGraph;
   }
 
   if (modelsConfigured(config.models)) {
