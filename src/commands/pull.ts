@@ -5,6 +5,7 @@ import { Git } from '../core/git.js';
 import { pullRepository, pullRoot, type PullOutcome } from '../core/pull.js';
 import { out, style } from '../util/log.js';
 import { boardConfig } from './board.js';
+import { ensureHubCodeGraphHooks } from './hooks.js';
 
 const MARK: Record<PullOutcome['state'], string> = {
   updated: style.green('✓'),
@@ -72,6 +73,7 @@ export async function run(args: Args): Promise<number> {
     );
   }
   const pointers = unrecorded(root, outcomes);
+  const codeGraphHooks = updateGraph ? ensureHubCodeGraphHooks(root, config) : [];
   const codeGraph = updateGraph ? refreshCodeGraph(root, config) : [];
 
   if (flagBool(args, 'json')) {
@@ -81,6 +83,7 @@ export async function run(args: Args): Promise<number> {
           checkouts: outcomes,
           unrecorded: pointers,
           ...(codeGraph.length > 0 ? { codeGraph } : {}),
+          ...(codeGraphHooks.length > 0 ? { codeGraphHooks } : {}),
         },
         null,
         2,
@@ -95,12 +98,15 @@ export async function run(args: Args): Promise<number> {
     const name = outcome.repository ?? config.project ?? 'this repository';
     out(`  ${MARK[outcome.state]} ${name}: ${outcome.detail}`);
   }
-  if (codeGraph.length > 0) {
+  if (codeGraph.length > 0 || codeGraphHooks.length > 0) {
     out('');
     out(style.bold('Code graph · Graphify'));
     for (const outcome of codeGraph) {
       const name = outcome.repository ?? config.project ?? 'this repository';
       out(`  ${GRAPH_MARK[outcome.state]} ${name}: ${outcome.detail}`);
+    }
+    if (codeGraphHooks.length > 0) {
+      out(`  ${style.green('✓')} Git hooks installed in checked-out repositories: ${codeGraphHooks.join(', ')}`);
     }
   }
   if (pointers.length > 0) {

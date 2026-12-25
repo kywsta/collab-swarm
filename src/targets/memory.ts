@@ -315,10 +315,21 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   }
 
   if (config.codeGraph === 'graphify') {
+    const graphFlag = repositories.length > 0 ? ' --graph <repository-path>/graphify-out/graph.json' : '';
     lines.push('## Code graph');
     lines.push('');
     lines.push(
-      `Local Graphify map (\`graphify-out/graph.json\`, kept out of Git): follow [\`${workflowRoot}/topics/code-graph.md\`](${workflowRoot}/topics/code-graph.md) to locate code first, then read every file you cite or edit.`,
+      `Local Graphify map (\`graphify-out/graph.json\`, kept out of Git; guide: [\`${workflowRoot}/topics/code-graph.md\`](${workflowRoot}/topics/code-graph.md)). Before broad searches in \`to-spec\`, \`small-change\`, \`security-review\`, \`investigate-defect\`, \`quick-question\`, \`refactor\`, \`map-codebase\`, or \`to-rules\`, trace symbols and call paths first, then read every file you cite or edit:`,
+    );
+    lines.push('');
+    lines.push('```bash');
+    lines.push(`graphify explain "<symbol>"${graphFlag}          # callers, dependents, and owning file`);
+    lines.push(`graphify path "<from>" "<to>"${graphFlag}        # call chain between entry point and target`);
+    lines.push(`graphify query "<terms>"${graphFlag} --budget 1500  # small subgraph for a focused concept`);
+    lines.push('```');
+    lines.push('');
+    lines.push(
+      '- Prefer `rg` (respects `.gitignore`) over `grep -r`; if using `grep`, pass `--exclude-dir=graphify-out` so large graph JSON files never flood output.',
     );
     lines.push('');
   }

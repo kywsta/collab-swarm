@@ -98,6 +98,60 @@ export function missingCodeGraphHooks(root: string, config: Config): string[] {
   return missing;
 }
 
+/**
+ * Whether the hub root already has at least one collab-swarm hook installed.
+ *
+ * Used by `pull` so newly initialized hub submodules (such as inside a linked
+ * Git worktree, where Git gives each submodule its own hooks directory under
+ * `.git/worktrees/<name>/modules/<path>/hooks`) automatically receive the
+ * Graphify refresh hooks only after the user has opted into hooks.
+ */
+function hasInstalledHubHook(rootDir: string): boolean {
+  return [...HOOKS.map((hook) => hook.name), WORKTREE_HOOK.name].some(
+    (name) => hookState(rootDir, name) === 'installed',
+  );
+}
+
+/**
+ * Installs missing Graphify `post-commit` and `post-checkout` refresh hooks
+ * into checked-out hub code repositories when `codeGraph: graphify` is enabled
+ * and the hub root already has collab-swarm hooks installed.
+ *
+ * Never overwrites foreign hooks, never installs hooks unless the user has
+ * opted in via `hooks install`, and never throws so `pull` stays non-blocking.
+ */
+export function ensureHubCodeGraphHooks(root: string, config: Config): string[] {
+  if (config.codeGraph !== 'graphify') return [];
+  const hubRepos = Object.values(config.repositories);
+  if (hubRepos.length === 0) return [];
+
+  const rootHooksDir = hooksDir(root);
+  if (rootHooksDir === null || !hasInstalledHubHook(rootHooksDir)) return [];
+
+  const installed: string[] = [];
+  for (const repo of hubRepos) {
+    const handle = new Repository(root, repo);
+    if (!handle.checkedOut) continue;
+    const repoHooksDir = hooksDir(handle.dir);
+    if (repoHooksDir === null) continue;
+
+    for (const hook of CODE_GRAPH_HOOKS) {
+      if (hookState(repoHooksDir, hook.name) !== 'missing') continue;
+      const body = template(hook.templateName);
+      if (body === '') continue;
+      try {
+        const file = join(repoHooksDir, hook.name);
+        writeText(file, body);
+        chmodSync(file, 0o755);
+        installed.push(`${repo.name}/${hook.name}`);
+      } catch {
+        // Non-blocking: leave pull green if a submodule hooks directory is read-only.
+      }
+    }
+  }
+  return installed;
+}
+
 function installInto(dir: string, targets: InstallTarget[], labelPrefix = ''): { installed: number; foreign: number } {
   let installed = 0;
   let foreign = 0;

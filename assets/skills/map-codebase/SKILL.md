@@ -79,7 +79,7 @@ Done when every way in is on a list with its place, the count is fixed, and the 
 
 ## 3. Follow each way in
 
-Read each way in from where it starts to what it changes. When the repository has a local [code graph](../../workflow/topics/code-graph.md), use it (and `graphify-out/GRAPH_REPORT.md` when present) as a map to orient modules, callers, and unreached code before reading each path directly. Write down what you find, not what you expect.
+Read each way in from where it starts to what it changes. When the repository has a local [code graph](../../workflow/topics/code-graph.md), use `graphify explain` and `graphify path` (and only the top summary section of `graphify-out/GRAPH_REPORT.md` when present) as a map to orient modules, callers, and unreached code before reading each path directly; use `rg` or `grep --exclude-dir=graphify-out` for text searches. Write down what you find, not what you expect.
 
 | What to find | Where the code says it | Part of the map |
 | --- | --- | --- |

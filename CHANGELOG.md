@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.1
+
+- **Actionable Graphify guidance, search hygiene, and linked Git worktree submodule hook fixes.**
+  - Fixed linked Git worktree submodule hooks in multi-repository hubs (`src/commands/hooks.ts`, `src/commands/pull.ts`): added `ensureHubCodeGraphHooks` during `npx collab-swarm pull` so newly initialized hub worktree submodules (which Git stores under `.git/worktrees/<name>/modules/<path>/hooks`) automatically receive `post-commit` and `post-checkout` Graphify refresh hooks whenever `codeGraph: graphify` is enabled and hub hooks are already installed, without touching foreign hooks.
+  - Upgraded the generated `## Code graph` section in `AGENTS.md` / `CLAUDE.md` (`src/targets/memory.ts`, emitted only when `codeGraph: graphify` is configured) to inline the 3-line `graphify explain`, `graphify path`, and `graphify query` commands — automatically including `--graph <repository-path>/graphify-out/graph.json` in hubs — so agents no longer need an extra read turn to use the graph.
+  - Reordered Graphify commands across `assets/workflow/topics/code-graph.md` and all exploration skills (`to-spec`, `small-change`, `security-review`, `investigate-defect`, `quick-question`, `refactor`, `map-codebase`, `to-rules`, `handing-over`) to prefer symbol-targeted `graphify explain` and `graphify path` over broad prose `graphify query` (avoiding aggressive truncation on large graphs), and capped `GRAPH_REPORT.md` fallback reads to the top summary section.
+  - Added explicit **Text search hygiene** guidance in `AGENTS.md`, `code-graph.md`, and exploration skills telling agents to prefer `rg` or `grep --exclude-dir=graphify-out` so large single-line `graphify-out/` JSON files never flood and truncate `grep -r` output.
+  - Updated `README.md`, `docs/guide/07-smaller-work.md`, `test/documents.test.js`, and `test/code-graph.test.js` (including an end-to-end linked Git worktree submodule hook installation and commit test). Run `npx collab-swarm sync` in existing projects to update agent files and skills.
+
 ## 0.22.0
 
 - **Automatic local Graphify code-graph updates for single repositories and multi-repository hubs.**

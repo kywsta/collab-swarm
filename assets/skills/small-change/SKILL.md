@@ -13,7 +13,10 @@ A fix needs a known cause. When the request is a defect and nobody knows yet why
 
 ## 1. Confirm it is small
 
-Read `collab-swarm.yml` for the plans directory, the sources, `mockups:`, and the check commands. Find the code the request touches before judging its size — when the repository has a local [code graph](../../workflow/topics/code-graph.md), use it first to locate the affected files and callers, then read those files directly.
+Read `collab-swarm.yml` for the plans directory, the sources, `mockups:`, and the check commands. Find the code the request touches before judging its size:
+
+- **With a local [code graph](../../workflow/topics/code-graph.md):** when `graphify-out/graph.json` exists, run `graphify explain "<symbol>"` or `graphify path "<from>" "<to>"` first (passing `--graph <repository-path>/graphify-out/graph.json` in a hub) to locate the affected files and callers, then read those files directly.
+- **For text searches:** prefer `rg` (respects `.gitignore`), or pass `--exclude-dir=graphify-out` to `grep` so generated graph JSON never floods search output.
 
 It is small only when every one of these holds:
 
