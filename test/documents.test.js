@@ -342,6 +342,19 @@ describe('the agent guide', () => {
   it('has no decision table section until the project has one', () => {
     assert.doesNotMatch(block('project: Demo'), /## Decision table/);
   });
+
+  it('inlines Graphify commands and search hygiene when codeGraph is enabled', () => {
+    const single = block('project: Demo\ncodeGraph: graphify\n');
+    assert.match(single, /^## Code graph$/m);
+    assert.match(single, /graphify explain "<symbol>"/);
+    assert.match(single, /--exclude-dir=graphify-out/);
+    assert.doesNotMatch(single, /--graph <repository-path>/);
+
+    const hub = block(
+      'project: HubDemo\ncodeGraph: graphify\nrepositories:\n  api:\n    path: apps/api\n    defaultBranch: main\n',
+    );
+    assert.match(hub, /graphify explain "<symbol>" --graph <repository-path>\/graphify-out\/graph\.json/);
+  });
 });
 
 describe('the document skills', () => {

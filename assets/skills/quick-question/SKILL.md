@@ -50,17 +50,17 @@ Done when the records that bear on the question are read, or none do.
 
 Locate first, then read only what the answer needs. **Reading** is opening a file or a range of it, which counts once however many ranges you open; a line a search or a diff prints is read and may be cited, and searches are free. The skill is **quick** by its budget: about a dozen files opened, records and code together, with a few more for a flow with several entry points. When the budget runs out, answer from what you have verified and name what you have not. A question with several entry points spends the budget across them before going deep in any one.
 
-**With a graph.** When `graphify-out/graph.json` exists in the owning repository and `graphify` is on the path, follow the [local code graph guide](../../workflow/topics/code-graph.md) to locate files first (passing `--graph <repository-path>/graphify-out/graph.json` in a hub, or omitting `--graph` inside that repository):
+**With a graph.** When `graphify-out/graph.json` exists in the owning repository and `graphify` is on the path, follow the [local code graph guide](../../workflow/topics/code-graph.md) to locate files first (passing `--graph <repository-path>/graphify-out/graph.json` in a hub, or omitting `--graph` inside that repository). Prefer `explain` and `path` on large graphs — broad prose queries truncate easily under `--budget 1500`:
 
 ```bash
-graphify query "<question in the project's words>" --graph <repository-path>/graphify-out/graph.json --budget 1500   # flow, term: the relevant subgraph
-graphify path "<from>" "<to>" --graph <repository-path>/graphify-out/graph.json                                      # flow: how one thing reaches another
-graphify explain "<symbol or concept>" --graph <repository-path>/graphify-out/graph.json                             # term, impact: what it is and what touches it
+graphify explain "<symbol>" --graph <repository-path>/graphify-out/graph.json                                    # term, impact: what it is and what touches it
+graphify path "<from>" "<to>" --graph <repository-path>/graphify-out/graph.json                                  # flow: how one thing reaches another
+graphify query "<focused terms>" --graph <repository-path>/graphify-out/graph.json --budget 1500                 # flow, term: small subgraph for specific terms
 ```
 
-The graph is a **map**: it says where to look, never what is true. Read every file you cite from it. Exit code 3 means the name is ambiguous — retry with a fuller name from its output; 4 means no match — search instead. A file the graph names that no longer exists means the graph is stale: search instead, and say once, at the end, that `graphify update .` refreshes it. Never build, update or install the graph yourself.
+The graph is a **map**: it says where to look, never what is true. Read every file you cite from it. Exit code 3 means the name is ambiguous — retry with a fuller name from its output; 4 means no match — search instead. A file the graph names that no longer exists means the graph is stale: run `graphify update .` once in that repository (when `graphify-out/` is ignored by Git) and retry, or fall back to text search. Never install `graphify` or run model-based extraction yourself.
 
-**Without one.** Search for the project's own words for the thing — the vocabulary's term, the contract's operation name, then the likely identifiers (`lifetime`, `expires`, `exp`, `ttl`, `maxAge`, `idle` for a lifetime) — and follow imports and calls from the best hit. For a fact, find where the value is *set* and every place that *overrides* it: environment variables, config per environment, defaults in code, and the infrastructure that sets those variables when `sources:` names it. Having looked and found none is a finding: say that nothing overrides it.
+**Without one.** Search with `rg` (or `grep --exclude-dir=graphify-out`) for the project's own words for the thing — the vocabulary's term, the contract's operation name, then the likely identifiers (`lifetime`, `expires`, `exp`, `ttl`, `maxAge`, `idle` for a lifetime) — and follow imports and calls from the best hit. For a fact, find where the value is *set* and every place that *overrides* it: environment variables, config per environment, defaults in code, and the infrastructure that sets those variables when `sources:` names it. Having looked and found none is a finding: say that nothing overrides it.
 
 Done when every claim the answer will make points at a line you have read.
 

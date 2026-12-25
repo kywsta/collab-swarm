@@ -8,24 +8,31 @@ A local code graph is a **map**: it tells you *where* to look, never *what* is t
 
 - **Always optional.** If `graphify-out/graph.json` does not exist in the target repository, or `graphify` is not installed on `PATH`, skip it silently and use normal code search.
 - **Read every file you cite, plan against, or edit.** Never answer a question, write a specification, or report a defect from graph output alone. A graph records how code connects, not exact config values, runtime conditions, or current line contents.
-- **Updates stay local and zero-token.** Never install `graphify` or run model-based extraction yourself. When `codeGraph: graphify` is set in `collab-swarm.yml`, `npx collab-swarm pull` (called by `whats-next` and the worktree `post-checkout` hook) and the Git hooks installed by `npx collab-swarm hooks install` keep each repository's graph fresh automatically with tree-sitter only (`graphify update .` or `graphify extract . --code-only`), in both single repositories and multi-repository hubs.
+- **Updates stay local and zero-token.** Never install `graphify` or run model-based extraction yourself. When `codeGraph: graphify` is set in `collab-swarm.yml`, `npx collab-swarm pull` (called by `whats-next` and the worktree `post-checkout` hook) and the Git hooks installed by `npx collab-swarm hooks install` keep each repository's graph fresh automatically with tree-sitter only (`graphify update .` or `graphify extract . --code-only`), in both single repositories and multi-repository hubs — including newly initialized hub worktree submodules when hub hooks are already installed.
 
 ## Commands (single repository and hub)
 
-In a single repository, run from the repository root (the default graph path is `graphify-out/graph.json`). In a [hub](rule-sets-and-repositories.md#code-repositories), each code repository holds its own `graphify-out/graph.json`, so pass `--graph <repository-path>/graphify-out/graph.json` or run inside that repository's directory:
+In a single repository, run from the repository root (the default graph path is `graphify-out/graph.json`). In a [hub](rule-sets-and-repositories.md#code-repositories), each code repository holds its own `graphify-out/graph.json`, so pass `--graph <repository-path>/graphify-out/graph.json` or run inside that repository's directory.
+
+**Prefer `explain` and `path` over broad prose `query` on large graphs.** On repositories with thousands of nodes, a broad sentence in `graphify query` can match hundreds of nodes and truncate aggressively under `--budget 1500`. Start with symbol-focused `explain` or `path`, and keep `query` to a few specific domain or symbol terms:
 
 ```bash
-# Find the relevant subgraph for a flow, module, or concept (bounded for context budget)
-graphify query "<question in the project's words>" --graph <repository-path>/graphify-out/graph.json --budget 1500
+# Inspect a symbol or module and everything that calls or depends on it (best first step)
+graphify explain "<symbol>" --graph <repository-path>/graphify-out/graph.json
 
 # Trace how one symbol or entry point reaches another
 graphify path "<from>" "<to>" --graph <repository-path>/graphify-out/graph.json
 
-# Inspect a symbol or module and everything that calls or depends on it
-graphify explain "<symbol or concept>" --graph <repository-path>/graphify-out/graph.json
+# Find a small subgraph for a focused concept or symbol terms (bounded for context budget)
+graphify query "<focused domain or symbol terms>" --graph <repository-path>/graphify-out/graph.json --budget 1500
 ```
 
-Drop `--graph ...` when running inside the owning repository's own directory. Adjust `--budget` only when a query truncates a path you still need.
+Drop `--graph ...` when running inside the owning repository's own directory. Adjust `--budget` only when a focused query truncates a path you still need; if a broad query still truncates heavily, switch to `graphify explain` / `graphify path` or `rg`.
+
+## Text search hygiene
+
+- **Never run unbounded `grep -r` over a repository that contains `graphify-out/`.** `graphify-out/graph.json` and `graphify-out/cache/` can hold tens of megabytes of single-line JSON that `.gitignore` hides from Git and `rg`, but not from `grep`.
+- **Use `rg` by default** (it respects `.gitignore` automatically). When falling back to `grep`, always pass `--exclude-dir=graphify-out` (for example, `grep -rn --exclude-dir=graphify-out "<pattern>" <path>`).
 
 ## Handling misses and stale graphs
 
@@ -40,7 +47,7 @@ Drop `--graph ...` when running inside the owning repository's own directory. Ad
 Read-only sub-agents (`source-reader` and review checkers) have no shell command tool on several coding tools (Claude Code, Google Antigravity, OpenCode, Cursor).
 
 - **Lead agent narrows first.** Before sending a `source-reader` sub-agent over a large code area, run `graphify query`, `path`, or `explain` in the lead session to collect the relevant file paths, then pass that narrow path list in the reader brief.
-- **Static report fallback.** When `graphify-out/GRAPH_REPORT.md` exists, a read-only sub-agent may read it directly with file-reading tools for high-level module orientation, then open the source files it cites.
+- **Static report fallback.** When `graphify-out/GRAPH_REPORT.md` exists, a read-only sub-agent may read its top summary and hub/god-node section (for example, the first ~150 lines — never the full file on large repositories) for high-level module orientation, then open the source files it cites.
 
 ## Where direct code reading still comes first
 

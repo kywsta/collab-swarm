@@ -108,10 +108,33 @@ describe('codeGraph configuration and memory block', () => {
     );
     assert.match(withGraph, /^## Code graph$/m);
     assert.match(withGraph, /\.agents\/workflow\/topics\/code-graph\.md/);
+    assert.match(withGraph, /graphify explain "<symbol>"/);
+    assert.match(withGraph, /graphify path "<from>" "<to>"/);
+    assert.match(withGraph, /graphify query "<terms>" --budget 1500/);
+    assert.match(withGraph, /--exclude-dir=graphify-out/);
+    assert.doesNotMatch(withGraph, /--graph <repository-path>\/graphify-out\/graph\.json/);
     assert.ok(
       withGraph.length <= 10500,
       `Generated guide with codeGraph is ${withGraph.length} chars (expected <= 10,500)`,
     );
+
+    const hubWithGraph = renderMemoryBlock(
+      {
+        config: parseConfig(
+          'project: HubDemo\ncodeGraph: graphify\nrepositories:\n  api:\n    path: apps/api\n    defaultBranch: main\n',
+        ),
+        packs,
+        root: '.',
+        workflow: new Map(),
+        skills: packs.skills,
+        rules: packs.rules,
+        version: '0',
+      },
+      '.agents/workflow',
+    );
+    assert.match(hubWithGraph, /graphify explain "<symbol>" --graph <repository-path>\/graphify-out\/graph\.json/);
+    assert.match(hubWithGraph, /graphify path "<from>" "<to>" --graph <repository-path>\/graphify-out\/graph\.json/);
+    assert.match(hubWithGraph, /--exclude-dir=graphify-out/);
   });
 
   it('allowlists read-only graphify subcommands by default and adds graphify update only when codeGraph: graphify is enabled', () => {
@@ -155,6 +178,12 @@ describe('code-graph workflow topic and exploration skill wiring', () => {
     assert.match(topic, /source-reader/);
     assert.match(topic, /Do not install Graphify's own agent hooks/);
     assert.match(topic, /Run `graphify update \.` once in that repository/);
+    assert.match(topic, /## Text search hygiene/);
+    assert.match(topic, /--exclude-dir=graphify-out/);
+    assert.ok(
+      topic.indexOf('graphify explain ') < topic.indexOf('graphify query '),
+      'code-graph.md should list graphify explain before graphify query',
+    );
 
     const whatsNext = readFileSync(join(ASSETS, 'skills', 'whats-next', 'SKILL.md'), 'utf8');
     assert.match(whatsNext, /codeGraph: graphify/);
@@ -166,6 +195,13 @@ describe('code-graph workflow topic and exploration skill wiring', () => {
     for (const skill of EXPLORATION_SKILLS) {
       const content = readFileSync(join(ASSETS, 'skills', skill, 'SKILL.md'), 'utf8');
       assert.match(content, /\.\.\/\.\.\/workflow\/topics\/code-graph\.md/, `${skill} should link to code-graph topic`);
+    }
+
+    for (const concreteSkill of ['to-spec', 'small-change', 'security-review', 'investigate-defect', 'quick-question']) {
+      const content = readFileSync(join(ASSETS, 'skills', concreteSkill, 'SKILL.md'), 'utf8');
+      assert.match(content, /graphify explain/, `${concreteSkill} should inline graphify explain`);
+      assert.match(content, /graphify path/, `${concreteSkill} should inline graphify path`);
+      assert.match(content, /--exclude-dir=graphify-out/, `${concreteSkill} should mention --exclude-dir=graphify-out`);
     }
 
     for (const directSkill of ['implement', 'code-review']) {
@@ -514,5 +550,82 @@ describe('automatic Graphify updates on pull and Git hooks (single repository an
     assert.equal(existsSync(join(hubHooks, 'post-checkout')), false);
     assert.equal(existsSync(join(apiHooks, 'post-commit')), false);
     assert.equal(existsSync(join(apiHooks, 'post-checkout')), false);
+  });
+
+  it('installs missing Graphify hooks into linked Git worktree submodules during pull only when hub hooks are already installed', () => {
+    const base = tempDir('collab-swarm-worktree-submodule-hooks-');
+    const apiOrigin = join(base, 'api.git');
+    git(base, 'init', '-q', '--bare', '-b', 'main', apiOrigin);
+
+    const seed = join(base, 'api-seed');
+    git(base, 'clone', '-q', apiOrigin, seed);
+    writeText(join(seed, '.gitignore'), 'graphify-out/\n');
+    writeText(join(seed, 'index.ts'), 'export const v = 1;\n');
+    git(seed, 'add', '-A');
+    git(seed, 'commit', '-q', '-m', 'seed');
+    git(seed, 'push', '-q', 'origin', 'main');
+
+    const hub = join(base, 'hub');
+    mkdirSync(hub);
+    git(hub, 'init', '-q', '-b', 'main');
+    execFileSync('git', ['-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', apiOrigin, 'repos/api'], {
+      cwd: hub,
+      env: baseEnv,
+    });
+    assert.equal(cli(hub, ['init', '--yes', '--target', 'agents', '--code-graph', 'graphify']).status, 0);
+    git(hub, 'add', '-A');
+    git(hub, 'commit', '-q', '-m', 'init hub');
+
+    const { bin, logFile } = fakeGraphifyBin();
+    const envWithFakeCli = {
+      ...baseEnv,
+      PATH: `${bin}${delimiter}${baseEnv.PATH ?? ''}`,
+      GIT_CONFIG_PARAMETERS: "'protocol.file.allow=always'",
+    };
+
+    // 1. Before hub hooks are installed, pull must NOT install hooks into submodules (respects opt-in)
+    const beforeOptIn = cli(hub, ['pull', '--no-fetch', '--json'], envWithFakeCli);
+    assert.equal(beforeOptIn.status, 0, beforeOptIn.stderr);
+    assert.equal(JSON.parse(beforeOptIn.stdout).codeGraphHooks, undefined);
+    assert.equal(existsSync(join(hooksDir(join(hub, 'repos', 'api')), 'post-commit')), false);
+
+    // 2. Install hooks in the main hub checkout, then create a linked Git worktree
+    assert.equal(cli(hub, ['hooks', 'install', '--worktree']).status, 0);
+    const worktree = join(base, 'hub-wt');
+    git(hub, 'worktree', 'add', '-q', '-b', 'wt-test', worktree, 'main');
+
+    // Initialize submodule in the linked worktree (simulating worktree setup)
+    execFileSync('git', ['-c', 'protocol.file.allow=always', 'submodule', 'update', '--init', '-q'], {
+      cwd: worktree,
+      env: baseEnv,
+    });
+    const mainApiHooks = hooksDir(join(hub, 'repos', 'api'));
+    const wtApiDir = join(worktree, 'repos', 'api');
+    const wtApiHooks = hooksDir(wtApiDir);
+    assert.notEqual(wtApiHooks, mainApiHooks, 'linked worktree submodule must have its own hooks directory');
+    assert.equal(existsSync(join(wtApiHooks, 'post-commit')), false);
+
+    // 3. Preserve foreign hooks: seed a custom post-checkout hook and verify pull installs only missing post-commit
+    writeText(join(wtApiHooks, 'post-checkout'), '#!/bin/sh\n# custom foreign hook\n');
+    chmodSync(join(wtApiHooks, 'post-checkout'), 0o755);
+
+    const wtPull = cli(worktree, ['pull', '--no-fetch', '--json'], envWithFakeCli);
+    assert.equal(wtPull.status, 0, wtPull.stderr);
+    const wtPullJson = JSON.parse(wtPull.stdout);
+    assert.deepEqual(wtPullJson.codeGraphHooks, ['api/post-commit']);
+    assert.match(readFileSync(join(wtApiHooks, 'post-commit'), 'utf8'), /graphify update \./);
+    assert.match(readFileSync(join(wtApiHooks, 'post-checkout'), 'utf8'), /custom foreign hook/);
+
+    // 4. Subsequent pull is idempotent and reports no newly installed hooks
+    const wtPullAgain = cli(worktree, ['pull', '--no-fetch', '--json'], envWithFakeCli);
+    assert.equal(wtPullAgain.status, 0, wtPullAgain.stderr);
+    assert.equal(JSON.parse(wtPullAgain.stdout).codeGraphHooks, undefined);
+
+    // 5. Committing inside the linked worktree submodule automatically triggers fake graphify
+    rmSync(logFile, { force: true });
+    writeText(join(wtApiDir, 'index.ts'), 'export const v = 2;\n');
+    execFileSync('git', ['add', 'index.ts'], { cwd: wtApiDir, env: envWithFakeCli });
+    execFileSync('git', ['commit', '-q', '-m', 'change in worktree submodule'], { cwd: wtApiDir, env: envWithFakeCli });
+    assert.match(readFileSync(logFile, 'utf8'), /\|update \./);
   });
 });
