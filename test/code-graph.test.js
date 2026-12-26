@@ -164,6 +164,7 @@ describe('code-graph workflow topic and exploration skill wiring', () => {
     'investigate-defect',
     'map-codebase',
     'refactor',
+    'review-implementation',
     'security-review',
     'to-rules',
     'handing-over',
@@ -197,7 +198,7 @@ describe('code-graph workflow topic and exploration skill wiring', () => {
       assert.match(content, /\.\.\/\.\.\/workflow\/topics\/code-graph\.md/, `${skill} should link to code-graph topic`);
     }
 
-    for (const concreteSkill of ['to-spec', 'small-change', 'security-review', 'investigate-defect', 'quick-question']) {
+    for (const concreteSkill of ['to-spec', 'small-change', 'review-implementation', 'security-review', 'investigate-defect', 'quick-question']) {
       const content = readFileSync(join(ASSETS, 'skills', concreteSkill, 'SKILL.md'), 'utf8');
       assert.match(content, /graphify explain/, `${concreteSkill} should inline graphify explain`);
       assert.match(content, /graphify path/, `${concreteSkill} should inline graphify path`);

@@ -155,9 +155,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   lines.push('## How work happens here');
   lines.push('');
   lines.push(
-    'One feature is one plan. Contract: ' +
-      `[\`${workflowRoot}/WORKFLOW.md\`](${workflowRoot}/WORKFLOW.md). ` +
-      'Follow the named skill (read `SKILL.md` if not auto-invoked).',
+    `One feature is one plan. Contract: [\`${workflowRoot}/WORKFLOW.md\`](${workflowRoot}/WORKFLOW.md). Follow the matching skill.`,
   );
   lines.push('');
   lines.push('```text');
@@ -185,6 +183,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
         ['`Record this decision` / `What is decided?`', '`to-decision-table`: update decision table and affected docs'],
         ['`Review the documents`', '`review-documents`: `audit` and three checkers'],
         ['`Check / align the mockups`', '`align-mockups`: align UI mockups with domain docs'],
+        ['`Review <area> implementation`', '`review-implementation`: audit code, live app, visuals vs docs/mockups'],
         ['`Review the security of <area>` / `Is <feature> safe?`', '`security-review`: concrete exploit paths only; no edits'],
         ['`Answer the review on <pull request>`', '`answer-review`: fix agreed items test-first, reply as agent'],
         ['`Release <version>` / `What would the next release contain?`', '`release`: propose from records; publish/deploy only on yes'],
@@ -202,9 +201,9 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     Object.keys(config.sources).length > 0
       ? '**Grounded, not invented.** Behaviour comes from the sources below; record and ask open questions, never guess.'
       : '**Grounded, not invented.** Behaviour comes from the request and existing code; ask open questions, never guess.',
-    '**Red before green.** Start behaviour changes with a failing test at a public boundary (skip generated output, docs, or mechanical config only when noted).',
+    '**Red before green.** Start behaviour changes with a failing boundary test (skip generated output, docs, or mechanical config only when noted).',
     '**One owner per concern.** Never duplicate state ownership; return failures as values and render loading, empty, failure, and content distinctly.',
-    '**Built for the requirements in hand.** Add an abstraction, layer, registry, or flag only for a second real case or rule-set pattern, named in the specification.',
+    '**Built for the requirements in hand.** Add an abstraction, layer, registry, or flag only for a second real case or rule-set pattern in the spec.',
     '**Machine-owned files stay generated.** Edit the source and regenerate; never hand-edit output.',
     '**Secrets stay out.** Keys, tokens, and hashes never enter Git or plan documents.',
     config.checks.length > 0 || repositories.some((repository) => repository.checks.length > 0)
@@ -223,7 +222,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Sources of truth');
     lines.push('');
     lines.push(
-      `Each document answers one question and links to the others (see [\`${workflowRoot}/DOCUMENTS.md\`](${workflowRoot}/DOCUMENTS.md)).`,
+      `Each document answers one question (see [\`${workflowRoot}/DOCUMENTS.md\`](${workflowRoot}/DOCUMENTS.md)).`,
     );
     lines.push('');
     lines.push(
@@ -262,7 +261,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     );
     lines.push('- Search it before planning or building; state working assumptions.');
     lines.push('- **An architecture decision that is hard to reverse** is a row too.');
-    lines.push('- Record open questions with `to-decision-table`, update affected documents, and cite the row.');
+    lines.push('- Record open questions via `to-decision-table`, update affected docs, and cite the row.');
     lines.push('');
   }
 
@@ -319,7 +318,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Code graph');
     lines.push('');
     lines.push(
-      `Local Graphify map (\`graphify-out/graph.json\`, kept out of Git; guide: [\`${workflowRoot}/topics/code-graph.md\`](${workflowRoot}/topics/code-graph.md)). Before broad searches in \`to-spec\`, \`small-change\`, \`security-review\`, \`investigate-defect\`, \`quick-question\`, \`refactor\`, \`map-codebase\`, or \`to-rules\`, trace symbols and call paths first, then read every file you cite or edit:`,
+      `Local Graphify map (\`graphify-out/graph.json\`, kept out of Git; guide: [\`${workflowRoot}/topics/code-graph.md\`](${workflowRoot}/topics/code-graph.md)). Before broad searches in \`to-spec\`, \`small-change\`, \`review-implementation\`, \`security-review\`, \`investigate-defect\`, \`quick-question\`, \`refactor\`, \`map-codebase\`, or \`to-rules\`, trace symbols and call paths first, then read every file you cite or edit:`,
     );
     lines.push('');
     lines.push('```bash');
@@ -337,7 +336,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
   if (installed.has('handing-over')) {
     lines.push('## Handing work over');
     lines.push('');
-    lines.push('Follow `handing-over` for heavy reading, writing, or handovers:');
+    lines.push('Using `handing-over`:');
     lines.push('');
     lines.push('- **Reading goes to readers.** >10 files or >2,000 lines go to a read-only sub-agent.');
     lines.push('- **A brief names the purpose and the paths.** No copied content or expected answer.');
@@ -363,7 +362,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     lines.push('## Working without a person');
     lines.push('');
     lines.push(
-      `\`${cli(context)} run <slug>\` delivers non-stop from claim to merge ([\`delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, specialist resolutions, checks, repairs, and PR/CI/merge proceed autonomously; critical findings (after workable tasks), manual checks, or \`ask\` gates stop and ask.`,
+      `\`${cli(context)} run <slug>\` runs non-stop ([\`delivery-loop.md\`](${workflowRoot}/topics/delivery-loop.md)). Reversible code choices, specialist resolutions, repairs, and PR/CI/merge proceed autonomously; critical findings, manual checks, or \`ask\` gates stop and ask.`,
     );
     lines.push('');
     lines.push('- **A maker never approves its own work.** Reviewers and verifiers run fresh and read-only.');
@@ -445,10 +444,9 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
       [`${cli(context)} status`, 'delivery board'],
       [`${cli(context)} run <slug> --next`, 'next delivery-loop step'],
     ];
-    const width = Math.max(...commands.map(([command]) => command.length));
     lines.push('```bash');
     for (const [command, comment] of commands) {
-      lines.push(`${command.padEnd(width)}  # ${comment}`);
+      lines.push(`${command}  # ${comment}`);
     }
     lines.push('```');
     lines.push('');
@@ -470,7 +468,7 @@ export function renderMemoryBlock(context: EmitContext, workflowRoot: string): s
     }
     lines.push('');
     lines.push(
-      'Only *implements a ticket* skills may appear in a ticket\'s `skills` list (enforced by validator).',
+      'Only *implements a ticket* skills may go in a ticket\'s `skills` list.',
     );
     lines.push('');
   }

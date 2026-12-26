@@ -17,7 +17,7 @@ Read only the topic file that applies to your current task:
 | Topic file | What it covers |
 | --- | --- |
 | [Feature planning and implementation](topics/feature-planning.md) | Backlog origins, plan layout, stage flow, sources of truth, source changes, specification, tickets, and ticket implementation |
-| [Small changes, defects, refactoring, and history](topics/small-and-maintenance.md) | Small changes, defect investigations, refactoring rules, and compacting finished delivery history |
+| [Small changes, defects, refactoring, implementation reviews, and history](topics/small-and-maintenance.md) | Small changes, defect investigations, refactoring rules, implementation reviews for alignment and slop, and compacting finished delivery history |
 | [Delivery loop, review, checks, and validation](topics/delivery-loop.md) | Project checks, two-axis review and completion, autonomous delivery loop, escalation, and plan validation |
 | [Releases and post-release feedback](topics/releases-and-feedback.md) | Cutting releases from records and learning from production feedback |
 | [Rule sets, repositories, guard, hooks, and upkeep](topics/rule-sets-and-repositories.md) | Multi-repository hubs, repository rule sets and seams, guard, Git hooks, and upkeep |

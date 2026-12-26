@@ -56,6 +56,18 @@ Four rules hold in every refactoring:
 
 A candidate that adds or removes a [seam](rule-sets-and-repositories.md#rule-sets), moves code between layers, or changes something other programs rely on is a design change: it goes to the [decision table](../DOCUMENTS.md) or to a plan. The work is committed on a branch of its own, and nothing is pushed or merged without the user.
 
+## Reviewing delivered implementations
+
+`code-review` checks one active Git diff and `verify-feature` checks one active plan's criteria. Once features are completed or merged, `review-implementation` audits a feature or application area end-to-end against the project's requirements, documentation, UI mockups, and the running product to expose broken behaviour, drift, or hollow slop.
+
+| Rule | What it means |
+| --- | --- |
+| **Read-only audit** | Changes no product code, seed data, mockup, or document during the review |
+| **Live and visual by default** | Verifies live APIs, data, and asset URLs locally, and runs visual assessment automatically whenever the scope touches user-visible UI or mockups |
+| **Evidence on both sides** | Every finding cites the expected requirement, doc, decision, or mockup alongside the actual code and live or visual proof, grouped by root cause |
+| **Neutral on source conflicts** | Contradictions between mockups and domain documentation are flagged for alignment rather than blamed solely on code |
+| **Routed solutions first** | Ends with ordered remediation work packages routed to `deliver-change`, `small-change`, `investigate-defect`, `align-mockups`, `to-decision-table`, or `security-review`, waiting for user approval |
+
 ## Compacting history
 
 Plans are written to be read while a feature is being built. Once it ships, its tickets are spent, its sequencing is spent, and its requirements describe the behaviour as it was on the day it merged. A year of them buries the plans still in flight, and an agent that searches `<plans>/` finds requirements the code has since outgrown — the worst of them belonging to features that were later replaced.

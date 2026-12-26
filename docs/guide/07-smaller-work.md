@@ -41,7 +41,7 @@ It needs no index. In a large codebase, an optional local [Graphify](https://git
 
 ### Optional local code graph (Graphify)
 
-Whenever `graphify-out/graph.json` exists and `graphify` is on `PATH`, every exploration skill — `quick-question`, `to-spec`, `small-change`, `investigate-defect`, `map-codebase`, `refactor`, `security-review`, `to-rules`, and the lead agent before launching read-only `source-reader` sub-agents in `handing-over` — uses it first as a map, then reads every file it cites or edits directly. A value such as a token lifetime is still verified in the code, because a graph records how code connects, not what it is set to.
+Whenever `graphify-out/graph.json` exists and `graphify` is on `PATH`, every exploration skill — `quick-question`, `to-spec`, `small-change`, `investigate-defect`, `map-codebase`, `refactor`, `review-implementation`, `security-review`, `to-rules`, and the lead agent before launching read-only `source-reader` sub-agents in `handing-over` — uses it first as a map, then reads every file it cites or edits directly. A value such as a token lifetime is still verified in the code, because a graph records how code connects, not what it is set to.
 
 To add one in a code repository:
 
@@ -133,6 +133,20 @@ Clean up the pricing code.
 | **A refactoring corrects nothing** | Behaviour that looks wrong is kept and reported, and goes to `investigate-defect` |
 
 The work is on its own branch, one move for each commit, and nothing is pushed or merged without you.
+
+## Review an implemented feature or area
+
+```text
+Review the courses and lesson management implementation against the requirements, docs, and mockups.
+```
+
+```text
+Check the checkout flow for anything broken or falling into slop, and propose fixes.
+```
+
+`review-implementation` audits already-built features or application areas end-to-end when you want to verify that finished work actually works and matches the project's requirements, documentation, and UI mockups. It delegates large code slices to read-only `implementation-auditor` sub-agents, checks live local APIs, data, and asset URLs, and runs visual assessment automatically whenever the scope touches user-visible UI.
+
+It hunts common "completed slop" failure modes — hollow screens missing required fields or actions, mockup drift, dead HTTP 404 assets or stub seeds, cross-layer schema mismatches that render blank screens, broken workflows, ignored decisions, and theatrical tests — groups findings by root cause, and proposes ordered fix packages routed to `deliver-change`, `small-change`, `investigate-defect`, `align-mockups`, `to-decision-table`, or `security-review`. It edits nothing until you approve a next step.
 
 ## Check that it is safe
 
