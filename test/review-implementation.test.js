@@ -6,10 +6,12 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseConfig } from '../dist/config.js';
+import { handoverNotes } from '../dist/core/handover.js';
 import { buildStepMap } from '../dist/core/steps.js';
 import { corePack, loadPacks } from '../dist/packs.js';
 import { buildContext, planSync } from '../dist/sync.js';
 import { renderMemoryBlock } from '../dist/targets/memory.js';
+import { writeText } from '../dist/util/fs.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(HERE, '..', 'assets');
@@ -43,7 +45,7 @@ describe('the review-implementation skill', () => {
 
     const agent = corePack().agents.find((entry) => entry.name === 'implementation-auditor');
     assert.ok(agent);
-    assert.equal(agent.kind, 'checker');
+    assert.equal(agent.kind, 'judge');
     assert.equal(agent.skill, 'review-implementation');
     assert.equal(agent.brief, 'IMPLEMENTATION-AUDITOR.md');
     assert.ok(existsSync(join(ASSETS, 'skills', 'review-implementation', agent.brief)));
@@ -60,6 +62,10 @@ describe('the review-implementation skill', () => {
     assert.match(skillText, /\*\*Copy no real personal data\.\*\*/);
     assert.match(skillText, /Check whether the sources disagree before blaming code/);
     assert.match(skillText, /Never start implementing or editing any file without user approval/);
+    assert.match(skillText, /Browser console and network health/);
+    assert.match(skillText, /Multi-role and persona views/);
+    assert.match(skillText, /local static HTTP server/);
+    assert.match(skillText, /\.collab-swarm\/handover\/review-<scope>\.md/);
 
     assert.match(auditorText, /\*\*Read only\.\*\* Change no file/);
     assert.match(auditorText, /\*\*Cite both sides precisely\.\*\*/);
@@ -82,6 +88,8 @@ describe('the review-implementation skill', () => {
 
     for (const visualCheck of [
       'Mockup parity',
+      'Browser console and network',
+      'Multi-role and persona views',
       'Content and field completeness',
       'Media and asset rendering',
       'Interactive controls and feedback',
@@ -120,19 +128,20 @@ describe('the review-implementation skill', () => {
     }
   });
 
-  it('emits read-only implementation-auditor sub-agents across all targets with checker model routing', () => {
+  it('emits read-only implementation-auditor sub-agents across all targets with strong judge model routing', () => {
     const root = tempRepo();
     const config = parseConfig(
-      'project: Demo\ntargets: [claude, cursor, codex, opencode, antigravity]\nmodels:\n  claude:\n    checker: sonnet\n  cursor:\n    checker: auto\n  codex:\n    checker: gpt-5.4-mini\n  opencode:\n    checker: openai/gpt-5.4-mini\n  antigravity:\n    checker: flash\n',
+      'project: Demo\ntargets: [claude, cursor, codex, opencode, antigravity]\nmodels:\n  claude:\n    checker: haiku\n    judge: opus\n  cursor:\n    checker: fast\n    judge: auto\n  codex:\n    checker: gpt-5.4-mini\n    judge: gpt-5.4\n  opencode:\n    checker: openai/gpt-5.4-mini\n    judge: openai/gpt-5.4\n  antigravity:\n    checker: flash_lite\n    judge: pro\n',
     );
     const files = new Map(planSync(root, config, '0.0.0').files.map((file) => [file.path, file.content]));
 
     const claudeAgent = files.get('.claude/agents/implementation-auditor.md');
     assert.ok(claudeAgent);
     assert.match(claudeAgent, /^tools: Read, Grep, Glob$/m);
-    assert.match(claudeAgent, /^model: sonnet$/m);
+    assert.match(claudeAgent, /^model: opus$/m);
     assert.match(claudeAgent, /review-implementation\/IMPLEMENTATION-AUDITOR\.md/);
     assert.match(claudeAgent, /audit built code, data, contracts, and tests/);
+    assert.doesNotMatch(claudeAgent, /you compare drafts that other agents wrote/);
 
     const cursorAgent = files.get('.cursor/agents/implementation-auditor.md');
     assert.ok(cursorAgent);
@@ -142,25 +151,47 @@ describe('the review-implementation skill', () => {
     const codexAgent = files.get('.codex/agents/implementation-auditor.toml');
     assert.ok(codexAgent);
     assert.match(codexAgent, /^name = "implementation-auditor"$/m);
-    assert.match(codexAgent, /^model = "gpt-5\.4-mini"$/m);
+    assert.match(codexAgent, /^model = "gpt-5\.4"$/m);
 
     const opencodeAgent = files.get('.opencode/agents/implementation-auditor.md');
     assert.ok(opencodeAgent);
     assert.match(opencodeAgent, /edit: deny/);
-    assert.match(opencodeAgent, /^model: openai\/gpt-5\.4-mini$/m);
+    assert.match(opencodeAgent, /^model: openai\/gpt-5\.4$/m);
 
     const agAgent = files.get('.agents/plugins/collab-swarm/agents/implementation-auditor.md');
     assert.ok(agAgent);
     assert.match(agAgent, /^subagent: true$/m);
     assert.match(agAgent, /- read_file/m);
     const routeScript = files.get('.agents/plugins/collab-swarm/route-model.mjs');
-    assert.match(routeScript, /"implementation-auditor": "flash"/);
+    assert.match(routeScript, /"implementation-auditor": "pro"/);
 
     // Companion files are synced alongside SKILL.md
     assert.ok(files.has('.agents/skills/review-implementation/SKILL.md'));
     assert.ok(files.has('.agents/skills/review-implementation/IMPLEMENTATION-AUDITOR.md'));
     assert.ok(files.has('.agents/skills/review-implementation/SLOP-CHECKLIST.md'));
     assert.ok(files.has('.cursor/commands/review-implementation.md'));
+  });
+
+  it('produces multi-session handover notes readable by upkeep and wires slop guardrails into delivery review and verification', () => {
+    const root = tempRepo();
+    const templateMatch = checklistText.match(/```markdown\n(# Handover:[\s\S]+?)\n```/);
+    assert.ok(templateMatch, 'SLOP-CHECKLIST.md must include a handover note template');
+    writeText(join(root, '.collab-swarm', 'handover', 'review-courses.md'), `${templateMatch[1]}\n`);
+    const notes = handoverNotes(root);
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0].file, 'review-courses.md');
+    assert.match(notes[0].title, /^Implementation review/);
+    assert.equal(notes[0].agreed, false);
+    assert.ok(notes[0].work);
+
+    const verifySkill = asset('skills', 'verify-feature', 'SKILL.md');
+    assert.match(verifySkill, /review-implementation\/SLOP-CHECKLIST\.md/);
+    assert.match(verifySkill, /Visual mockup parity/);
+    assert.match(verifySkill, /Browser console and network health/);
+
+    const codeReviewSkill = asset('skills', 'code-review', 'SKILL.md');
+    assert.match(codeReviewSkill, /review-implementation\/SLOP-CHECKLIST\.md#the-seven-slop-patterns/);
+    assert.match(codeReviewSkill, /theatrical tests/);
   });
 
   it('is integrated into generated agent guides, workflow contract, README, and user guides', () => {

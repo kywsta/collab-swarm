@@ -36,6 +36,12 @@ Start the product the way the repository documents it: its launch configuration,
 
 Check the states around the criterion too: what the user sees while it loads, when there is nothing to show, when it fails, and when the connection is cut. A criterion that passes only on the first try, or only with the data the builder used, fails.
 
+**Guard against completed slop** (see [the slop and visual assessment checklist](../review-implementation/SLOP-CHECKLIST.md)):
+
+- **Real assets and live responses:** Verify that images, audio, downloads, and referenced media URLs return HTTP 200 with real playable or viewable payloads — never accept broken image icons, silent 404 media paths, or zeroed counters.
+- **Browser console and network health:** Check for uncaught console errors and failed `4xx`/`5xx` network requests while exercising UI criteria across each relevant user role.
+- **Visual mockup parity:** When `mockups:` is configured and the feature touches UI, visually compare the running screens against the approved mockups (serving local HTML mockups over local HTTP if `file://` blocks scripts or assets) and fail any hollow or skeletal screen that omits required fields, tables, controls, or states.
+
 Done when every row that can be checked was checked against the running product in this session.
 
 ## 4. Write the verification file

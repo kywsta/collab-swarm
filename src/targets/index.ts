@@ -158,6 +158,17 @@ function agentBodyLines(
       '- Your reply is your report, in the form the brief asks for: the coverage, what the material states with the place of each statement, and the answers.',
     ];
   }
+  if (agent.skill === 'review-implementation') {
+    return [
+      `You are the ${agent.name.replace(/-/g, ' ')} of this project: you audit built code, data, contracts, and tests against requirements, documentation, and UI mockups to expose broken behaviour and slop.`,
+      '',
+      `Your brief is \`${brief}\`. Read it first, with the slop checklist beside it, and follow it exactly.`,
+      '',
+      '- You are given an expectation checklist and the narrowed paths to sources, mockups, code, and tests. You are not given the conversation that led here, and you do not need it.',
+      '- You read and report. You change no file, edit no mockup, and decide nothing about the product.',
+      '- Your reply is your report, in the form the brief asks for: coverage, candidate findings with exact citations, and recommended live or visual checks.',
+    ];
+  }
   if (agent.kind === 'judge') {
     return [
       `You are the ${agent.name.replace(/-/g, ' ')} of this project: you compare drafts that other agents wrote.`,
@@ -179,17 +190,6 @@ function agentBodyLines(
       '- You are given the mockup kind, the narrowed mockup paths or Figma references, and the domain documentation files in scope. You are not given the conversation that led here, and you do not need it.',
       '- You read and report. You change no file, edit no mockup, and decide nothing about the product.',
       '- Your reply is your report, in the form the brief asks for: a verdict, a coverage list, and the findings.',
-    ];
-  }
-  if (agent.skill === 'review-implementation') {
-    return [
-      `You are the ${agent.name.replace(/-/g, ' ')} of this project: you audit built code, data, contracts, and tests against requirements, documentation, and UI mockups to expose broken behaviour and slop.`,
-      '',
-      `Your brief is \`${brief}\`. Read it first, with the slop checklist beside it, and follow it exactly.`,
-      '',
-      '- You are given an expectation checklist and the narrowed paths to sources, mockups, code, and tests. You are not given the conversation that led here, and you do not need it.',
-      '- You read and report. You change no file, edit no mockup, and decide nothing about the product.',
-      '- Your reply is your report, in the form the brief asks for: coverage, candidate findings with exact citations, and recommended live or visual checks.',
     ];
   }
   return [

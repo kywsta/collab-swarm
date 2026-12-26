@@ -94,11 +94,12 @@ If the product or a service cannot be started locally (missing credentials, exte
 
 **Visual assessment (when UI is in scope or unambiguous)**
 
-Open the running application in a live browser, simulator, or visual inspection tool (for example, the host's browser sub-agent or visual UI runner) and compare every in-scope screen side-by-side against the configured mockups (`html` rendered or opened, or `figma` frames via connected design tools / exports) and the design brief, following [the visual assessment checklist](SLOP-CHECKLIST.md#visual-assessment-checklist):
+Open the running application in a live browser, simulator, or visual inspection tool (for example, the host's browser sub-agent or visual UI runner) and compare every in-scope screen side-by-side against the configured mockups (`html` or `figma`) and the design brief, following [the visual assessment checklist](SLOP-CHECKLIST.md#visual-assessment-checklist):
 
-- **Visual and structural parity:** Layout hierarchy, sections, tables, columns, forms, drawers, previews, and role-specific views compared directly against the approved mockup.
-- **Visible completeness and media:** Confirm images, icons, audio players, rich content, and populated rows actually render — flag blank panels, broken image icons, missing controls, and unrendered fields.
-- **Interactive states and resilience:** Inspect loading, empty, error, content (few and many items), edit/preview, and narrow/wide viewport or locale states where applicable.
+- **Visual and structural parity:** Layout hierarchy, sections, tables, columns, forms, drawers, previews, and role-specific views compared directly against the approved mockup. For `mockups.kind: html`, serve the mockup folder over a local static HTTP server if opening `file://` blocks scripts, modules, or assets, and capture screenshots when documenting non-obvious visual drift.
+- **Browser console and network health:** Check the browser console for uncaught errors or warnings and inspect network requests for failed calls (`4xx`/`5xx`), cross-origin or proxy errors, and broken image or audio loads.
+- **Multi-role and persona views:** Inspect every user role or access tier relevant to the scope (for example, signed-out visitor, free user, paid user, and admin) using synthetic or development accounts so role-specific regressions and hollow views are caught.
+- **Visible completeness and interactive states:** Confirm real content, media, and controls render cleanly across loading, empty, error, content (few and many items), edit/preview, and supported viewport or locale states.
 
 If the host has no browser or visual rendering tool, inspect the rendered component tree, templates, styles, and any existing screenshots or end-to-end UI tests, and explicitly list every screen under **Not visually verified** with what a person should open and check.
 
@@ -162,6 +163,6 @@ Present the report using [the report format](SLOP-CHECKLIST.md#report-format) wi
 6. **What was not verified** (services, screens, Figma frames, or external flows that could not be checked live or visually, and what a person should check).
 7. **Next concrete action** — ask the user which proposed solution to start first (or whether to adjust scope/priorities), using interactive pop-up questions when supported (else numbered options) with the recommended option first.
 
-Write the report to a file only if the user asks for one. Change no code, mockup, or document until the user approves a next step.
+**Multi-session handover for large reviews:** Single-feature reviews stay in chat unless the user asks for a file. When a review covers a broad area or produces **more than one remediation work package**, offer to save a temporary handover note at `.collab-swarm/handover/review-<scope>.md` (using [the review handover format](SLOP-CHECKLIST.md#multi-session-handover-note)) so follow-up sessions and `npx collab-swarm upkeep` track the remaining work packages cleanly across compaction. Delete the handover note once every approved work package has been planned or resolved. Change no product code, mockup, or project document until the user approves a next step.
 
 Done when all seven report sections are delivered with verified citations, no repository file was altered, and the user has clear options for the next step.

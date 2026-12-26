@@ -22,7 +22,9 @@ Run this checklist automatically whenever the reviewed scope touches any user-vi
 
 | Check area | What to verify visually in the running app |
 | --- | --- |
-| **Mockup parity** | Compare live rendered screens side-by-side against approved mockups (`html` or `figma`) and the design brief: overall layout, visual hierarchy, sections, tables/columns, drawers, modals, and previews |
+| **Mockup parity** | Compare live rendered screens side-by-side against approved mockups (`html` — served over local HTTP if `file://` blocks scripts or assets — or `figma`) and the design brief: layout, visual hierarchy, sections, tables/columns, drawers, modals, and previews; capture screenshots when visual drift is non-obvious |
+| **Browser console and network** | Confirm zero uncaught console errors, zero failed `4xx`/`5xx` API or asset requests, and zero cross-origin or proxy errors while exercising each screen |
+| **Multi-role and persona views** | Verify every relevant role or access tier (signed-out, free, paid, admin, or age/track variants) using synthetic or development accounts so role-gated screens and controls are not hollow or broken |
 | **Content and field completeness** | Confirm real data, labels, badges, counts, and form fields render visibly rather than blank panels, empty boxes, raw keys, or `undefined`/`NaN`/`0` placeholders |
 | **Media and asset rendering** | Confirm images, illustrations, icons, and audio/video players load cleanly (no broken image icons, missing thumbnails, or silent HTTP 404 audio) |
 | **Interactive controls and feedback** | Verify visible controls (add, edit, delete, reorder, filter, tab switches, preview toggles, save, cancel, retry) exist, look interactive, and respond properly |
@@ -81,3 +83,29 @@ List any screen, Figma frame, service, external integration, or flow that could 
 ### 7. Next concrete action
 
 Ask the user which proposed work package to start first (or whether to adjust scope or priorities), using interactive pop-up questions when supported (else numbered options) with the recommended option first.
+
+## Multi-session handover note
+
+When a review produces more than one remediation work package and the user wants to track them across sessions, save `.collab-swarm/handover/review-<scope>.md` in the format `npx collab-swarm upkeep` reads:
+
+```markdown
+# Handover: Implementation review — <scope>
+
+| Item | Value |
+| --- | --- |
+| Work | Remediate <count> work packages for <scope> |
+| Agreed | Not yet |
+| Reviewed on | <YYYY-MM-DD> |
+
+## Work packages
+
+| Order | Work package | Route | Status | Plan or change |
+| --- | --- | --- | --- | --- |
+| 1 | <Work package title> | `deliver-change` | Pending | — |
+
+## Key findings summary
+
+Concise bullet list of verified root-cause findings and citations for follow-up sessions.
+```
+
+Update `Agreed` when the user approves the remediation order, mark each work package as its plan or change is created, and delete `.collab-swarm/handover/review-<scope>.md` once every work package has a home.

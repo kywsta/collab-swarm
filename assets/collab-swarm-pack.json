@@ -196,6 +196,7 @@
     },
     {
       "name": "implementation-auditor",
+      "kind": "judge",
       "skill": "review-implementation",
       "brief": "IMPLEMENTATION-AUDITOR.md",
       "description": "Read-only auditor for the review-implementation skill. Audits built code, data, contracts, tests, and UI against requirements, documentation, and mockups to expose broken behaviour or slop without editing files."

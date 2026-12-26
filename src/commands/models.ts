@@ -252,10 +252,10 @@ export async function askModelsForTarget(
     await input(`${targetId} reader model (source-reader)`, current.reader ?? defaults.reader ?? 'none'),
   );
   const checker = normaliseOptionalValue(
-    await input(`${targetId} checker model (document review team)`, current.checker ?? defaults.checker ?? 'none'),
+    await input(`${targetId} checker model (document review team, mockup checker)`, current.checker ?? defaults.checker ?? 'none'),
   );
   const judge = normaliseOptionalValue(
-    await input(`${targetId} judge model (competing drafts)`, current.judge ?? defaults.judge ?? 'none'),
+    await input(`${targetId} judge model (competing drafts, implementation auditor)`, current.judge ?? defaults.judge ?? 'none'),
   );
   return { reader, checker, judge };
 }
