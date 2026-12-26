@@ -20,7 +20,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 2. Look for an API contract or design specs here. If there is one, ask me
    whether this repository defines it or consumes it from elsewhere. If it has
    Git submodules, tell me init will coordinate them as its code repositories.
-3. Install it: npm install -D github:kywsta/collab-swarm#v0.22.0
+3. Install it: npm install -D github:kywsta/collab-swarm#v0.23.0
 4. Run init without prompts, passing my answers:
    npx collab-swarm init --yes --target <ids> [--owns api,design]
 5. Open collab-swarm.yml and run every command under `checks:`. Fix or remove
@@ -35,7 +35,7 @@ Set up collab-swarm (https://github.com/kywsta/collab-swarm) in this repository.
 Or by hand:
 
 ```bash
-npm install -D github:kywsta/collab-swarm#v0.22.0
+npm install -D github:kywsta/collab-swarm#v0.23.0
 npx collab-swarm init
 ```
 
@@ -86,6 +86,7 @@ And the skills that produce and consume them, in the place each of your agents a
 | *"Map this codebase"* | For a product built before its documents: every way into the code, as observations you answer one by one | [3](docs/guide/03-write-the-documents.md#a-product-that-already-has-code) |
 | *"Review the documents"* | The audit, then three read-only checkers: consistency, the users, the domain (plus the conditional mockup checker when UI is impacted) | [4](docs/guide/04-review-the-documents.md) |
 | *"Check if the mockups match the docs"* | Compares configured UI mockups (HTML/CSS/JS or Figma) against domain documentation for UI-impacting changes, asks to align conflicts, and updates approved HTML/CSS/JS mockups | [4](docs/guide/04-review-the-documents.md#align-ui-mockups) |
+| *"Review the courses implementation against docs and mockups"* | Audits built features or application areas across code, live APIs/data/assets, and visual UI parity to expose broken behaviour or slop, then proposes ordered fixes without editing files | [7](docs/guide/07-smaller-work.md#review-an-implemented-feature-or-area) |
 | *"We need customers to be able to gift a voucher"* | Shapes a capability nobody has written down, writes it into the documents, then adds the rows | [5](docs/guide/05-plan-the-backlog.md#a-feature-nobody-has-written-down) |
 | *"Turn these product requirements into a delivery plan"* / *"What's next?"* | Writes the backlog; reads the board and claims a row | [5](docs/guide/05-plan-the-backlog.md) |
 | *"Make a plan to implement password recovery"* / *"Deliver password recovery"* | Claims, plans, resolves non-critical blockers with specialist sub-agents, builds test-first, reviews, verifies, records resolutions in project documents, opens the pull request, polls CI, and merges non-stop by default (any gate can be set to `ask`) | [6](docs/guide/06-deliver-a-feature.md) |

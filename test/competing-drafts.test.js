@@ -279,12 +279,12 @@ describe('what sync installs for competing drafts', () => {
   const plan = (targets) => planSync(tempRepo(), parseConfig(`project: Demo\ntargets: [${targets.join(', ')}]`), '0.0.0');
 
   it('declares one judge, with a brief inside the skill, and no drafter as a named agent', () => {
-    const judges = corePack().agents.filter((agent) => agent.kind === 'judge');
+    const judges = corePack().agents.filter((agent) => agent.kind === 'judge' && agent.skill === 'competing-drafts');
     assert.deepEqual(judges.map((agent) => agent.name), ['draft-judge']);
     assert.equal(judges[0].skill, 'competing-drafts');
     assert.ok(existsSync(join(ASSETS, 'skills', 'competing-drafts', judges[0].brief)));
     assert.ok(SKILL.includes(`(${judges[0].brief})`));
-    assert.deepEqual(corePack().agents.map((agent) => agent.kind).sort(), ['checker', 'checker', 'checker', 'checker', 'judge', 'reader']);
+    assert.deepEqual(corePack().agents.map((agent) => agent.kind).sort(), ['checker', 'checker', 'checker', 'checker', 'judge', 'judge', 'reader']);
   });
 
   it('writes the judge as a read-only sub-agent for Claude Code, in words of its own', () => {

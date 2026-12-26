@@ -41,6 +41,7 @@ const EXPECTED_MODEL_INVOKED = new Set([
   'refactor',
   'review-documents',
   'align-mockups',
+  'review-implementation',
   'to-decision-table',
   'answer-review',
   'security-review',

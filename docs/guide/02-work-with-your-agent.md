@@ -44,6 +44,7 @@ The diagram shows the common routes. The table below lists them all.
 | *"Show a zero price as Free"* | `small-change` | [7](./07-smaller-work.md#make-a-small-change) |
 | *"The total is 1 cent too low on some orders"* | `investigate-defect` | [7](./07-smaller-work.md#find-the-cause-of-a-defect) |
 | *"What should we refactor?"* | `refactor` | [7](./07-smaller-work.md#refactor-delivered-code) |
+| *"Review the courses implementation against docs and mockups"* | `review-implementation` | [7](./07-smaller-work.md#review-an-implemented-feature-or-area) |
 | *"Is the refund flow safe?"* | `security-review` | [7](./07-smaller-work.md#check-that-it-is-safe) |
 | *"Open a pull request for password recovery"* | `open-pull-request` | [8](./08-ship-and-learn.md#open-the-pull-request) |
 | *"Answer the review on the pull request"* | `answer-review` | [8](./08-ship-and-learn.md#answer-the-reviewers) |

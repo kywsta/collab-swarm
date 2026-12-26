@@ -85,6 +85,10 @@
       "role": "stage"
     },
     {
+      "name": "review-implementation",
+      "role": "stage"
+    },
+    {
       "name": "implement",
       "role": "stage"
     },
@@ -189,6 +193,13 @@
       "skill": "align-mockups",
       "brief": "MOCKUP-CHECKER.md",
       "description": "Read-only checker for the align-mockups and review-documents skills. Compares UI mockups (HTML/CSS/JS or Figma) against domain documentation for UI-impacting scopes and reports verified contradictions without editing files."
+    },
+    {
+      "name": "implementation-auditor",
+      "kind": "judge",
+      "skill": "review-implementation",
+      "brief": "IMPLEMENTATION-AUDITOR.md",
+      "description": "Read-only auditor for the review-implementation skill. Audits built code, data, contracts, tests, and UI against requirements, documentation, and mockups to expose broken behaviour or slop without editing files."
     },
     {
       "name": "source-reader",

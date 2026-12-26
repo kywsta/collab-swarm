@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0
+
+- **Implementation review skill (`review-implementation`), strong-tier `implementation-auditor` sub-agent, and delivery slop guardrails.**
+  - Added the `review-implementation` skill (`assets/skills/review-implementation/SKILL.md`, `IMPLEMENTATION-AUDITOR.md`, `SLOP-CHECKLIST.md`) to audit completed features or application areas against requirements, documentation, UI mockups (`html` or `figma`), live local APIs/data/assets, and visual parity — exposing the seven common slop patterns (hollow UI, mockup drift, dead HTTP 404 assets or stub seeds, cross-layer schema mismatches, broken workflows, ignored decisions, and theatrical tests) and proposing concrete, ordered remediation work packages routed to `deliver-change`, `small-change`, `investigate-defect`, `align-mockups`, `to-decision-table`, or `security-review` without editing files.
+  - Added automatic visual assessment rules whenever the reviewed scope includes user-visible UI or mockups, including checks for uncaught browser console errors, failed `4xx`/`5xx` network/asset/proxy requests, multi-role/persona views, and serving local HTML mockups over local HTTP when `file://` blocks scripts or assets.
+  - Added the read-only `implementation-auditor` sub-agent across Claude Code, Cursor, OpenAI Codex, OpenCode, and Google Antigravity (`src/targets/index.ts`), routed to the strong `judge` model tier (`pro` / `opus` / `gpt-5.4` under `balanced`) so implementation audits never downgrade to weaker tiers.
+  - Added optional `upkeep`-compatible multi-session handover note tracking (`.collab-swarm/handover/review-<scope>.md`) for broad reviews that produce multiple remediation work packages.
+  - Wired slop and visual-parity guardrails directly into `verify-feature` (live HTTP 200 media/assets, browser console/network health, and visual mockup parity) and `code-review` (blocking hollow UI, placeholder assets, no-op handlers, schema mismatches, and theatrical tests).
+  - Updated generated `AGENTS.md` routing and Graphify code-graph guidance (`src/targets/memory.ts`, staying within the 10,500-character context budget), `npx collab-swarm models` prompts, workflow contracts, `README.md`, user guides, and added `test/review-implementation.test.js`. Run `npx collab-swarm sync` in existing projects to install the new skill and sub-agent.
+
 ## 0.22.1
 
 - **Actionable Graphify guidance, search hygiene, and linked Git worktree submodule hook fixes.**
